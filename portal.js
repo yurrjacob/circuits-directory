@@ -132,13 +132,13 @@ function renderRecruit(){
     : ME.talent_status === 'Denied'   ? '<span class="badge">Not approved</span>'
     : '<span class="badge pending">Awaiting approval by Circuits.com</span>';
   box.innerHTML = `<div class="pf-form pt-actions">
-      <button type="button" class="btn btn-primary me-save" data-list="on" ${listed ? 'disabled title="Already listed. Pause it under Your Listings, Resumes Posted."' : ''}>List Me on the Talent Board</button>
+      <button type="button" class="btn btn-primary me-save" data-list="on" ${listed ? 'disabled title="Already listed. Pause it under Resumes Posted below."' : ''}>List Me on the Talent Board</button>
       <a class="btn btn-outline" href="/talent" target="_blank" rel="noopener">View Talent Board</a>
       <a class="btn btn-outline" href="/resume?u=${encodeURIComponent(ME.handle || '')}" target="_blank" rel="noopener">Export resume (PDF)</a>
       ${status}
       <span class="pf-note me-msg" style="margin:0"></span>
     </div>
-    ${listed ? '<p class="pf-note">You are listed as open to work. Pause or resume it under Your Listings, Resumes Posted.</p>'
+    ${listed ? '<p class="pf-note">You are listed as open to work. Pause or resume it under Resumes Posted below.</p>'
              : ME.talent_status === 'Denied' ? '<p class="pf-note">Not approved last time. Reply through the <a href="/contact">Contact page</a> if you think this is a mistake.</p>' : ''}`;
 }
 
@@ -496,7 +496,9 @@ function renderFresh(){
   wireDirtyTracking();
   markClean();
   renderListings();
-  renderPromote();
+  renderShare();
+  renderProjectList();
+  wireProjectsUi();
   const jobs = el('pt-jobs'); if(jobs) jobs.innerHTML = freshNote();
 }
 
@@ -516,12 +518,12 @@ function applyPageMode(co){
   document.body.classList.toggle('club-mode', club);
   /* Club became Project across the site (2026-11-23 list); the data stays kind='club' */
   tabLabel('club', club ? 'Project Details' : 'Projects');
-  tabLabel('listings', club ? 'Project Keywords' : 'Your Listings');
+  tabLabel('listings', club ? 'Project Keywords' : 'Listings');
   const h = el('pt-club-h'); if(h) h.textContent = club ? 'Project Details' : 'Your Project';
   const intro = el('pt-club-intro');
   if(intro) intro.textContent = club
-    ? 'Everything on your project\'s page: its name, about, organization, contact person, team members, logo, Join link, promo hub and project showcase. Only you can edit it. Team Members are added on the Team Members tab.'
-    : 'This is the complete Profile Page for Your Project, and includes the: Project\u2019s Title, Organization, Logo, Contact Person, About, a Promo Hub, and the Project Showcase. Only you, the creator, can edit it. Team members can be added and invited on the Team Members tab.';
+    ? 'Everything on your project\'s page: its name, about, organization, contact person, team members, logo, Join link, promo hub and project showcase. Only you can edit it. Team Members are added at the bottom of this page.'
+    : 'This is the complete Profile Page for Your Project, and includes the: Project\u2019s Title, Organization, Logo, Contact Person, About, a Promo Hub, and the Project Showcase. Only you, the creator, can edit it. Team members are added and invited at the bottom of the project page.';
   /* labels that read differently on a project page carry data-club-text */
   document.querySelectorAll('[data-club-text]').forEach(n => {
     if(!('personText' in n.dataset)) n.dataset.personText = n.innerHTML;
@@ -630,7 +632,7 @@ function wireDirtyTracking(){
      raised no unsaved warning and an old "Profile Saved" stayed up after them
      (2026-11-23 list: "the data did not save"). The Add a Project box saves
      with its own button and stays out. */
-  ['tab-club', 'tab-members', 'tab-branding'].forEach(id => {
+  ['tab-club', 'tab-members'].forEach(id => {
     const p = el(id);
     if(!p || p.__dirtyWired) return;
     p.__dirtyWired = true;
@@ -676,6 +678,8 @@ function wireTabs(){
   document.querySelectorAll('.pt-tab').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.pt-tab').forEach(x => { const on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); x.tabIndex = on ? 0 : -1; });
     document.querySelectorAll('.pt-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + b.dataset.tab));
+    /* Jobs is one tab (2026-12-01): I'm looking for work is its other half */
+    if(b.dataset.tab === 'seeking'){ const j = document.querySelector('.pt-tab[data-tab="hiring"]'); if(j) j.classList.add('active'); }
     /* a reload stays on this tab (Jacob, 2026-09-15): the tab rides in the
        address, and is remembered for the reloads that arrive without one */
     let hash = b.dataset.tab;
@@ -733,10 +737,12 @@ async function loadCompany(slug){
   markClean();
   renderListings();
   renderUpgrades();
-  renderPromote();
   renderJobs();
   syncClubTab();
   renderProjects();
+  renderShare();
+  renderProjectList();
+  wireProjectsUi();
 }
 
 /* Applying used to end in silence: the supplier refreshed the portal hoping,
@@ -1712,18 +1718,18 @@ function wireClubFields(c){
   box.checked = isClub;
   fold.classList.toggle('pt-club-on', isClub);
   const sc = el('pt-club-showcase'); if(sc) sc.classList.toggle('pt-club-on', isClub);
-  const create = el('pt-club-create'); if(create) create.hidden = isClub;
+  const create = el('pt-club-create'); if(create) create.hidden = isClub || !PT.newProject;   // shown by + New project on Listings (2026-12-01)
   /* where the club lives sits in Your Details, beside Preview Profile
      (Jacob, 2026-10-28) */
   const lives = el('pt-lives');
   if(lives) lives.innerHTML = isClub
-    ? `<b>${escapeHtml(c.name || 'This club')}</b> lives at <a href="${escapeHtml(profileUrl(c.handle) || '#')}" target="_blank" rel="noopener">circuits.com/${escapeHtml(c.handle || '')}</a>. Your own profile is a separate page; switch between them with the picker at the top.`
+    ? `<b>${escapeHtml(c.name || 'This club')}</b> lives at <a href="${escapeHtml(profileUrl(c.handle) || '#')}" target="_blank" rel="noopener">circuits.com/${escapeHtml(c.handle || '')}</a>. Your own profile is a separate page; Back to Listings returns to it.`
     : '';
   /* on your own page, the clubs you already run are one click away */
   const mine = el('pt-club-mine');
   const clubs = isClub ? [] : (PT.pages || []).filter(p => p.kind === 'club');
   if(mine){
-    mine.hidden = !clubs.length;
+    mine.hidden = true;   // projects open from Listings since 2026-12-01; this note is kept for an easy restore
     mine.innerHTML = clubs.map(p => `<p><b>${escapeHtml(p.name || p.handle)}</b> is your club's page. Its Club Details, with the Save Club button, open when the picker at the top is set to it.
       <button type="button" class="btn btn-outline" data-open-page="${escapeHtml(p.slug)}">Open ${escapeHtml(p.name || 'the club')}</button></p>`).join('');
     mine.onclick = async e => {
@@ -1883,6 +1889,7 @@ function wireClubCreate(){
     btn.disabled = false;
     if(r.error){ say(r.error, true); return; }
     say('Created. Opening the club\'s page settings…', false);
+    PT.newProject = false; { const nb = el('pt-new-project'); if(nb) nb.textContent = '+ New project'; }
     await refreshPages(r.slug);
     activateTab('club');
     toast('Project page created at circuits.com/' + handle + '. Fill in the rest and press Save Project.', true);
@@ -2165,7 +2172,6 @@ async function saveProfile(){
   const opt = el('pt-company') && el('pt-company').querySelector(`option[value="${PT.slug}"]`);
   if(opt) opt.textContent = pickerLabel(PT.co) + (PT.co.kind === 'club' ? ' (project)' : '');
   renderProfileForm();
-  renderPromote();
   renderRecruitingListings();   // Resumes Posted reads the refreshed profile
   markClean();
 }
@@ -2217,42 +2223,137 @@ function renderClubKeywords(){
     </section>`;
 }
 
-function renderListings(){
-  renderClubKeywords();
-  const rows = PT.listings.map((l, i) => { const open = PT.editing === l.id; return `
+/* A part number is a listing written as one code with letters and digits
+   ("STM32F103C8T6", "KYN28-12"); everything else is a keyword. Both are the
+   same listing in the database until a parts inventory exists, so this only
+   decides which section of Listings it shows in (2026-12-01). */
+function isPartNumber(k){
+  const t = String(k || '').trim();
+  return t.length >= 5 && !/\s/.test(t) && /\d/.test(t) && /[A-Za-z]/.test(t) && /^[A-Za-z0-9][A-Za-z0-9\-\/.#+]*$/.test(t);
+}
+function listingRows(list){
+  return list.map((l, i) => { const open = PT.editing === l.id; const extras = [
+      l.badge ? `<span class="lb" style="${badgeStyle(l.badge.color)}">${escapeHtml(l.badge.text)}</span>` : '',
+      l.locked_position ? `<b class="pt-pos">Locked #${escapeHtml(String(l.locked_position))}</b>` : '',
+      l.banner ? '<span class="pt-extra">Sponsor Banner</span>' : ''].filter(Boolean).join(' ');
+    return `
     <tr class="pt-krow ${open ? 'is-open' : ''}">
       <td class="rank" data-label="#">${i + 1}</td>
-      <td data-label="Keyword"><button type="button" class="pt-chevron" data-open="${l.id}" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${escapeHtml(l.keyword || '')}">${open ? '&#9662;' : '&#9656;'}</button>
+      <td data-label="Listing"><button type="button" class="pt-chevron" data-open="${l.id}" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${escapeHtml(l.keyword || '')}">${open ? '&#9662;' : '&#9656;'}</button>
         <b>${escapeHtml(l.keyword || '(no keyword)')}</b> ${listingStatusChip(l)}</td>
-      <td data-label="Free listing">${TICK}</td>
-      <td data-label="Trust Badge">${l.badge ? `<span class="lb" style="${badgeStyle(l.badge.color)}">${escapeHtml(l.badge.text)}</span>` : DASH}</td>
-      <td data-label="Sponsor Banner">${l.banner ? TICK : DASH}</td>
-      <td data-label="Locked Position">${l.locked_position ? `<b class="pt-pos">#${escapeHtml(String(l.locked_position))}</b>` : DASH}</td>
+      <td data-label="Extras">${extras || DASH}</td>
       <td class="row-actions" data-label="">
+        ${l.status === 'Approved' ? `<button type="button" class="mini-btn pt-up-link" data-go-tab="upgrades">Upgrade</button>` : ''}
         ${l.status === 'Approved' ? `<label class="switch pt-list-sw"><input type="checkbox" data-live="${l.id}" ${l.paused ? '' : 'checked'}><span class="knob" aria-hidden="true"></span><span class="sw-text">${l.paused ? 'Inactive' : 'Active'}</span></label>` : ''}
         <button class="mini-btn" data-edit="${l.id}">${open ? 'Close' : 'Edit'}</button>
       </td>
     </tr>
-    ${open ? `<tr class="pt-editor-row"><td colspan="7">${listingEditor(l)}</td></tr>` : ''}`; }).join('');
-
-  el('pt-listings').innerHTML = PT.listings.length ? `<div class="table-wrap"><table class="listings-table pt-ktable">
-      <thead><tr>
-        <th class="rank">#</th><th>Keyword</th><th>Free listing</th>
-        <th>Trust Badge</th><th>Sponsor Banner</th><th>Locked Position</th><th></th>
-      </tr></thead>
-      <tbody>${rows}</tbody>
-    </table></div>` : PT.listingsFailed ? `<div class="pt-empty"><b>Could not load your listings</b><p>The connection dropped. <a href="/portal#listings">Reload to try again.</a></p></div>` : '';
-  /* no keyword yet: the Get Listed box says so itself, one box instead of
-     two stacked (Jacob, 2026-09-14) */
-  const gh = el('pt-getlisted-h'), gp = el('pt-getlisted-p');
-  if(gh && gp){
-    gh.textContent = 'Choose Your Free Directory Keywords';
-    gp.textContent = PT.listings.length
-      ? 'Add Up to 10 Circuits-Keywords\u2122'
-      : 'No listings yet. Add Up to 10 Circuits-Keywords\u2122 with Get Listed For Free. Once Circuits.com approves a keyword, it appears here.';
+    ${open ? `<tr class="pt-editor-row"><td colspan="4">${listingEditor(l)}</td></tr>` : ''}`; }).join('');
+}
+/* Listings (dashboard simplification, 2026-12-01): Keywords and Part Numbers,
+   each its own section with its own add button and table */
+function listingSection(title, sub, addLabel, list, empty){
+  const head = `<div class="pt-lsec-head"><div><h3 class="pt-lsec-h">${title}</h3><p class="pt-lsec-sub">${sub}</p></div>
+      <a class="btn btn-primary" href="/join">${addLabel}</a></div>`;
+  const body = list.length ? `<div class="table-wrap"><table class="listings-table pt-ktable">
+      <thead><tr><th class="rank">#</th><th>${title === 'Part Numbers' ? 'Part number' : 'Keyword'}</th><th>Extras</th><th></th></tr></thead>
+      <tbody>${listingRows(list)}</tbody></table></div>`
+    : `<p class="pf-note pt-lsec-empty">${empty}</p>`;
+  return `<section class="pt-lsec">${head}${body}</section>`;
+}
+function renderListings(){
+  renderClubKeywords();
+  const root = el('pt-listings'); if(!root) return;
+  if(PT.listingsFailed){
+    root.innerHTML = `<div class="pt-empty"><b>Could not load your listings</b><p>The connection dropped. <a href="/portal#listings">Reload to try again.</a></p></div>`;
+  } else {
+    const parts = PT.listings.filter(l => isPartNumber(l.keyword)), kws = PT.listings.filter(l => !isPartNumber(l.keyword));
+    root.innerHTML =
+      listingSection('Keywords', 'The services and products you are found for. Up to 10 free Circuits-Keywords&trade;.', '+ Add keywords', kws,
+        'No keywords yet. Add up to 10 free Circuits-Keywords&trade;; once Circuits.com approves one, it appears here.') +
+      listingSection('Part Numbers', 'Parts you stock or make, found by their exact part number.', '+ Add part numbers', parts,
+        'No part numbers yet. Add the parts you stock or make, free.');
   }
-
   wireListings();
+}
+
+/* Projects as listings (2026-12-01): each project page this account runs is a
+   row here; Open shows it as one page (details, keywords, team, showcase)
+   with Back to Listings. + New project opens the create form in place. */
+function renderProjectList(){
+  const host = el('pt-projects-list'); if(!host) return;
+  const mine = (PT.pages || []).filter(p => p.kind === 'club');
+  host.innerHTML = mine.length ? `<div class="table-wrap"><table class="listings-table pt-ktable">
+      <thead><tr><th class="rank">#</th><th>Project</th><th>Address</th><th></th></tr></thead>
+      <tbody>${mine.map((p, i) => `<tr>
+        <td class="rank" data-label="#">${i + 1}</td>
+        <td data-label="Project"><b>${escapeHtml(p.name || p.handle || p.slug)}</b></td>
+        <td data-label="Address" class="cell-muted">${p.handle ? 'circuits.com/' + escapeHtml(p.handle) : ''}</td>
+        <td class="row-actions" data-label="">
+          ${p.handle ? `<a class="mini-btn" href="${escapeHtml(profileUrl(p.handle))}" target="_blank" rel="noopener">View page</a>` : ''}
+          <button type="button" class="btn btn-outline btn-sm" data-open-project="${escapeHtml(p.slug)}">Open</button>
+        </td></tr>`).join('')}</tbody></table></div>`
+    : `<p class="pf-note pt-lsec-empty">No projects yet. A project gets its own page at circuits.com/its-name, listed on Global Projects, with its own keywords and team members.</p>`;
+}
+function ownPageSlug(){
+  const own = (PT.pages || []).find(p => p.kind !== 'club');
+  return own ? own.slug : null;
+}
+async function openPage(slug, tab){
+  if(!slug || slug === PT.slug){ if(tab) activateTab(tab); return; }
+  if(PT_DIRTY && !confirm('You have unsaved changes. Leave this page and lose them?')) return;
+  markClean();
+  const picker = el('pt-company'); if(picker) picker.value = slug;
+  await loadCompany(slug);
+  if(tab) activateTab(tab);
+  window.scrollTo(0, 0);
+}
+function wireProjectsUi(){
+  if(wireProjectsUi.done) return; wireProjectsUi.done = true;
+  /* the create form lives under + New project on Listings */
+  const host = el('pt-proj-new-host'), form = el('pt-club-create');
+  if(host && form) host.appendChild(form);
+  const nb = el('pt-new-project');
+  if(nb) nb.addEventListener('click', () => {
+    PT.newProject = !PT.newProject;
+    if(form) form.hidden = !PT.newProject;
+    nb.textContent = PT.newProject ? 'Close' : '+ New project';
+    if(PT.newProject && el('nc-name')) el('nc-name').focus();
+  });
+  const list = el('pt-projects-list');
+  if(list) list.addEventListener('click', e => {
+    const b = e.target.closest('[data-open-project]'); if(!b) return;
+    openPage(b.dataset.openProject, 'club');
+  });
+  const back = el('pt-proj-back-btn');
+  if(back) back.addEventListener('click', () => openPage(ownPageSlug(), 'listings'));
+}
+
+/* Share your profile (2026-12-01): the link and a QR code, all that was used of
+   the Branding tab. */
+function renderShare(){
+  const host = el('pt-share'); if(!host) return;
+  const h = PT.co && PT.co.handle;
+  if(!h || PT.co.kind === 'club'){ host.innerHTML = ''; return; }
+  const url = 'https://circuits.com/' + h;
+  host.innerHTML = `<section class="pt-share">
+      <div class="pt-share-qr" role="img" aria-label="QR code for circuits.com/${escapeHtml(h)}">${qrSvg(url)}</div>
+      <div class="pt-share-txt"><b>Share your profile</b><span>circuits.com/${escapeHtml(h)}</span></div>
+      <div class="pt-share-btns"><button type="button" class="btn btn-outline" id="pt-share-copy">Copy link</button>
+        <button type="button" class="btn btn-outline" id="pt-share-qr">Download QR</button></div>
+    </section>`;
+  el('pt-share-copy').onclick = async () => {
+    try{ await navigator.clipboard.writeText(url); toast('Link copied: ' + url, true); }
+    catch(e){ toast('Copy this link: ' + url, true); }
+  };
+  el('pt-share-qr').onclick = () => {
+    const svg = host.querySelector('.pt-share-qr svg'); if(!svg) return;
+    const blob = new Blob([svg.outerHTML], { type: 'image/svg+xml' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'circuits-' + h + '-qr.svg';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
 }
 
 /* Resumes Posted (Jacob, 2026-09-14): the person's own listing on Your
@@ -2283,7 +2384,7 @@ function renderRecruitingListings(){
       </div>
       <div class="pt-applicants" id="resume-jobs" style="display:none"></div>
     </div>`
-    : `<div class="pt-empty pt-getlisted"><div><b>No resume posted yet</b><p>Fill in the position you want and the keywords a recruiter would search on the Post Free Resume tab, and list yourself as open to work. Free.</p></div><button type="button" class="btn btn-primary btn-sm" data-go-form="pt-experience">Post Free Resume</button></div>`);
+    : `<div class="pt-empty pt-getlisted"><div><b>No resume posted yet</b><p>Fill in the position you want and the keywords a recruiter would search in the form above, and list yourself as open to work. Free.</p></div><button type="button" class="btn btn-primary btn-sm" data-go-form="pt-experience">Post Free Resume</button></div>`);
   seek.onclick = e => { const b = e.target.closest('[data-go-form]'); if(!b) return; activateTab('seeking'); const f = el(b.dataset.goForm); if(f){ gentleScroll(f, 'start'); const first = f.querySelector('input, textarea'); if(first) first.focus({ preventScroll: true }); } };
   if(!seek.__wired){
     seek.__wired = true;
@@ -2322,7 +2423,7 @@ function renderRecruitingListings(){
     seek.addEventListener('change', async e => {
       const sw = e.target.closest('[data-resume-live]'); if(!sw) return;
       const on = sw.checked;
-      if(on && !isValidPhone(ME.phone || '')){ sw.checked = false; toast('Add a phone number on the Post Free Resume tab first. It is shown to signed-in companies only.', false); return; }
+      if(on && !isValidPhone(ME.phone || '')){ sw.checked = false; toast('Add a phone number in the resume form first. It is shown to signed-in companies only.', false); return; }
       sw.disabled = true;
       const err = await updateMyProfile({ talent_listed: on });
       sw.disabled = false;
@@ -2824,11 +2925,9 @@ async function drawThread(id, q){
 }
 
 
-/* ---------- branding (the Promote tab until 2026-09-11): printable artwork ----------
-   Drawn in real inches so it prints at true size; the previews are the same
-   markup scaled down. Light or dark is a class on the wrapper, so one toggle
-   restyles every piece. */
-let KIT_STYLE = 'light';
+/* ---------- QR code for Share your profile ----------
+   The Branding tab's print kit used this too; that tab went on 2026-12-01
+   and lives in backups/branding-2026-12-01/. */
 
 function qrSvg(text){
   if(typeof qrcode !== 'function') return '<span class="kit-qr-missing">QR unavailable</span>';
@@ -2870,7 +2969,7 @@ async function renderJobs(){
       </div>
       <div class="pt-applicants" id="apps-${escapeHtml(j.id)}" style="display:none"></div>
     </div>`;
-  }).join('') : `<div class="pt-empty pt-getlisted"><div><b>No jobs posted yet</b><p>Post an open role under the Circuits-Keywords\u2122 you hire for on the Post Free Job tab. Free, live for 30 days once approved.</p></div><button type="button" class="btn btn-primary btn-sm" data-go-tab="hiring">Post Free Job</button></div>`;
+  }).join('') : `<div class="pt-empty pt-getlisted"><div><b>No jobs posted yet</b><p>Post an open role under the Circuits-Keywords\u2122 you hire for with the form above. Free, live for 30 days once approved.</p></div><button type="button" class="btn btn-primary btn-sm" data-go-tab="hiring">Post Free Job</button></div>`;
   /* the status beside the buttons on Post Free Job (Jacob, 2026-09-15: "Live on
      the Job Board", like the resume's): the job being edited, else the latest */
   const note = el('job-live-note');
@@ -3006,7 +3105,7 @@ function wireJobs(){
     const kw = await setJobKeywords(id, keywords);
     if(kw.error){ msg.textContent = (editingId ? 'Saved' : 'Posted') + ', but the keywords were refused: ' + kw.error; msg.style.color = '#b3261e'; renderJobs(); return; }
     setMode(null);
-    msg.textContent = editingId ? 'Saved.' : 'Listed. It goes live on the Job Board once Circuits.com approves it, free. See it under Your Listings, Jobs Posted.'; msg.style.color = '#3f6300';
+    msg.textContent = editingId ? 'Saved.' : 'Listed. It goes live on the Job Board once Circuits.com approves it, free. See it under Jobs Posted below.'; msg.style.color = '#3f6300';
     renderJobs();
   });
 }
@@ -3026,235 +3125,6 @@ function wireMarketSearch(){
   });
 }
 
-function renderPromote(){
-  const kit = el('promo-kit');
-  if(!kit) return;
-  const co = PT.co;
-  if(!co || !co.handle){
-    kit.innerHTML = `<div class="pt-empty"><b>Pick your address first</b>
-      <p>Everything here is built around circuits.com/&lt;your name&gt;. Set it under Profile Details, save, and these appear.</p></div>`;
-    return;
-  }
-
-  const url   = 'https://circuits.com/' + co.handle;
-  const short = 'circuits.com/' + co.handle;
-  const name  = escapeHtml(co.name);
-  const qr    = qrSvg(url);
-  const live  = PT.listings.filter(l => l.status === 'Approved' && !l.paused).map(l => l.keyword).filter(Boolean);
-  const kws   = live.slice(0, 3).join(' · ');
-  const tag   = co.tagline ? escapeHtml(co.tagline) : (kws ? escapeHtml(kws) : 'Find us on Circuits.com');
-
-  const mark = isLogoUrl(co.logo)
-    ? `<img class="kit-logo" src="${escapeHtml(co.logo)}" alt="">`
-    : `<span class="kit-logo kit-logo-text">${escapeHtml((co.name || '?').slice(0,1).toUpperCase())}</span>`;
-
-  const qrBox = (cls) => `<div class="kit-qrbox ${cls || ''}">${qr}</div>`;
-
-  /* --- the pieces --- */
-  const card = `<div class="kit-art kit-card" data-art="card">
-      <span class="kit-accent"></span>
-      <div class="kit-card-l">
-        ${mark}
-        <div class="kit-card-name">${name}</div>
-        <div class="kit-card-tag">${tag}</div>
-        <div class="kit-card-url">${escapeHtml(short)}</div>
-      </div>
-      <div class="kit-card-r">${qrBox()}<span class="kit-scan">Scan for parts &amp; contacts</span></div>
-    </div>`;
-
-  const round = `<div class="kit-st kit-st-round">${qrBox('sm')}<b>${escapeHtml(short)}</b></div>`;
-  const wide  = `<div class="kit-st kit-st-wide">${qrBox('sm')}
-      <div><b>${escapeHtml(short)}</b><span>Scan for parts &amp; contacts</span></div></div>`;
-  const tiny  = `<div class="kit-st kit-st-tiny">${qrBox('xs')}<b>${escapeHtml(co.handle)}</b></div>`;
-
-  const stickers = `<div class="kit-art kit-sheet" data-art="stickers">
-      <div class="kit-row kit-row-wide">${wide.repeat(4)}</div>
-      <div class="kit-row kit-row-round">${round.repeat(6)}</div>
-      <div class="kit-row kit-row-tiny">${tiny.repeat(10)}</div>
-    </div>`;
-
-  const sign = `<div class="kit-art kit-sign" data-art="sign">
-      ${mark}
-      <div class="kit-sign-name">${name}</div>
-      <div class="kit-sign-lead">${tag}</div>
-      ${qrBox('big')}
-      <div class="kit-sign-url">${escapeHtml(short)}</div>
-      <div class="kit-sign-foot">Scan for parts, documents and contacts</div>
-    </div>`;
-
-  const shelf = `<div class="kit-art kit-shelf" data-art="shelf">
-      ${Array.from({length:8}, () => `<div class="kit-shelf-row">
-        ${qrBox('xs')}
-        <div class="kit-shelf-txt"><b>${name}</b><span>${escapeHtml(short)}</span></div>
-        <div class="kit-shelf-blank">Part / bin</div>
-      </div>`).join('')}
-    </div>`;
-
-  const decal = `<div class="kit-art kit-decal" data-art="decal">
-      <span class="kit-accent"></span>
-      ${mark}
-      <div class="kit-decal-txt"><b>${name}</b><span>${escapeHtml(short)}</span></div>
-      ${qrBox()}
-    </div>`;
-
-  /* id, title, size label, what it is for, markup, paper, [width in, height in, preview scale] */
-  const ITEMS = [
-    ['card',     'Business card back',     '3.5 × 2 in',     'Hand it over and they can pull up everything you stock.',        card,     '3.5in 2in', 3.5, 2,    0.80],
-    ['decal',    'Window decal',           '6 × 2 in',       'Shop window, van door, workshop entrance.',                      decal,    '6in 2in',   6,   2,    0.62],
-    ['stickers', 'Sticker sheet',          'Letter · 20 up', 'Reels, bins, toolboxes, shipping boxes, hard hats.',             stickers, 'letter',    7.8, 5.2,  0.46],
-    ['shelf',    'Shelf &amp; bin labels', 'Letter · 8 up',  'Trade counter shelving and stores. Write the part in the blank.', shelf,    'letter',    7.8, 9.8,  0.30],
-    ['sign',     'Counter sign',           'Letter',         'Trade show table, trade counter, noticeboard.',                  sign,     'letter',    7.8, 10.1, 0.30]
-  ];
-
-  kit.className = 'kit kit-' + KIT_STYLE;
-  kit.innerHTML = `
-  <div class="kit-bar">
-    <span>Style</span>
-    <div class="kit-toggle">
-      <button type="button" data-style="light" class="${KIT_STYLE === 'light' ? 'on' : ''}">Light</button>
-      <button type="button" data-style="dark" class="${KIT_STYLE === 'dark' ? 'on' : ''}">Dark</button>
-    </div>
-  </div>
-
-  ${ITEMS.map(([id, title, size, why, art, page, w, h, s]) => `
-    <div class="kit-item">
-      <div class="kit-head">
-        <div>
-          <h3>${title} <span class="kit-size">${size}</span></h3>
-          <p class="pf-note">${why}</p>
-        </div>
-        <button class="mini-btn green" data-print="${id}" data-page="${page}">Print</button>
-      </div>
-      <div class="kit-stage" role="button" tabindex="0" aria-label="Enlarge ${title}"
-           data-zoom data-w="${w}" data-h="${h}">
-        <div class="kit-scaler" style="--s:${s};--w:${w}in;--h:${h}in">${art}</div>
-        <span class="kit-zoom-hint">Click to enlarge</span>
-      </div>
-    </div>`).join('')}
-
-  <div class="kit-item">
-    <div class="kit-head"><div><h3>Email Signature</h3>
-      <p class="pf-note">Nothing to print. Paste it once and it goes out on every email you send.</p></div></div>
-    <div class="kit-sig">
-      <label>Plain text</label>
-      <textarea id="sig-text" rows="3" readonly>${escapeHtml(co.name + (co.contact ? ', ' + co.contact : ''))}
-${escapeHtml(short)}${co.phone ? '\n' + escapeHtml(co.phone) : ''}</textarea>
-      <button class="mini-btn" data-copy="sig-text">Copy plain text</button>
-
-      <label style="margin-top:14px">Formatted (Outlook, Gmail)</label>
-      <div class="kit-sig-html" id="sig-html"><b>${name}</b>${co.contact ? ', ' + escapeHtml(co.contact) : ''}<br>
-        <a href="${escapeHtml(url)}">${escapeHtml(short)}</a>${co.phone ? '<br>' + escapeHtml(co.phone) : ''}</div>
-      <button class="mini-btn" data-copy-rich="sig-html">Copy formatted</button>
-    </div>
-  </div>`;
-
-  wirePromote();
-}
-
-function wirePromote(){
-  const kit = el('promo-kit');
-  if(!kit || kit.__wired) return;
-  kit.__wired = true;
-
-  kit.addEventListener('keydown', e => {
-    if(e.key !== 'Enter' && e.key !== ' ') return;
-    const stage = e.target.closest('[data-zoom]');
-    if(stage){ e.preventDefault(); zoomArt(stage); }
-  });
-
-  kit.addEventListener('click', async e => {
-    const styleBtn = e.target.closest('[data-style]');
-    const printBtn = e.target.closest('[data-print]');
-    const copyBtn  = e.target.closest('[data-copy]');
-    const richBtn  = e.target.closest('[data-copy-rich]');
-
-    if(styleBtn){ KIT_STYLE = styleBtn.dataset.style; renderPromote(); return; }   // the delegated listener survives innerHTML, never re-bind it
-    if(printBtn){ printArt(printBtn.dataset.print, printBtn.dataset.page); return; }
-
-    const stage = e.target.closest('[data-zoom]');
-    if(stage){ zoomArt(stage); return; }
-
-    if(copyBtn){
-      const ta = el(copyBtn.dataset.copy);
-      try{ await navigator.clipboard.writeText(ta.value); copyBtn.textContent = 'Copied'; }
-      catch(err){ ta.select(); copyBtn.textContent = 'Press Ctrl+C'; }
-      setTimeout(() => { copyBtn.textContent = 'Copy plain text'; }, 2200);
-    }
-
-    if(richBtn){
-      const box = el(richBtn.dataset.copyRich);
-      try{
-        await navigator.clipboard.write([new ClipboardItem({
-          'text/html':  new Blob([box.innerHTML], { type: 'text/html' }),
-          'text/plain': new Blob([box.innerText],  { type: 'text/plain' })
-        })]);
-        richBtn.textContent = 'Copied';
-      }catch(err){
-        const r = document.createRange(); r.selectNodeContents(box);
-        const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-        richBtn.textContent = 'Press Ctrl+C';
-      }
-      setTimeout(() => { richBtn.textContent = 'Copy formatted'; }, 2200);
-    }
-  });
-}
-
-/* Click a preview to see it big. The artwork is cloned and re-scaled to fit the
-   window, so it stays crisp, it is live markup, not an image. */
-function zoomArt(stage){
-  const art = stage.querySelector('.kit-art');
-  if(!art) return;
-  const w = parseFloat(stage.dataset.w), h = parseFloat(stage.dataset.h);
-  const fit = Math.min((window.innerWidth - 120) / (w * 96),
-                       (window.innerHeight - 150) / (h * 96));
-  const s = Math.max(0.2, Math.min(fit, 2));
-
-  const box = document.createElement('div');
-  box.className = 'kit-lb' + (el('promo-kit').classList.contains('kit-dark') ? ' kit-dark' : '');
-  box.innerHTML = `<button class="kit-lb-x" aria-label="Close">×</button>
-    <div class="kit-scaler" style="--s:${s};--w:${w}in;--h:${h}in"></div>
-    <p class="kit-lb-note">${w} × ${h} in at full size · click anywhere or press Esc to close</p>`;
-  box.querySelector('.kit-scaler').appendChild(art.cloneNode(true));
-
-  const close = () => {
-    box.remove();
-    document.removeEventListener('keydown', onKey);
-    document.body.style.overflow = '';
-  };
-  const onKey = ev => { if(ev.key === 'Escape') close(); };
-
-  box.addEventListener('click', close);
-  document.addEventListener('keydown', onKey);
-  document.body.style.overflow = 'hidden';
-  document.body.appendChild(box);
-  box.querySelector('.kit-lb-x').focus();
-}
-
-/* Print exactly one piece at its own paper size. @page cannot be switched with
-   a class, so the rule is injected for the duration of the print. */
-function printArt(kind, page){
-  const art = document.querySelector(`[data-art="${kind}"]`);
-  if(!art) return;
-  document.querySelectorAll('.kit-art').forEach(a => a.classList.remove('kit-art-active'));
-  art.classList.add('kit-art-active');
-
-  const style = document.createElement('style');
-  style.textContent = `@page { size: ${page}; margin: ${page.includes('letter') ? '0.35in' : '0'}; }`;
-  document.head.appendChild(style);
-  document.body.setAttribute('data-printing', kind);
-
-  const cleanup = () => {
-    document.body.removeAttribute('data-printing');
-    art.classList.remove('kit-art-active');
-    style.remove();
-    window.removeEventListener('afterprint', cleanup);
-  };
-  window.addEventListener('afterprint', cleanup);
-  window.print();
-  setTimeout(() => { if(document.body.hasAttribute('data-printing')) cleanup(); }, 1000);
-}
-
-/* ---------- reviews ---------- */
 function renderReviews(){
   el('pt-reviews').innerHTML = (PT.reviews.map(r => `
     <div class="pt-item">

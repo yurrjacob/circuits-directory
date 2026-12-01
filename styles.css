@@ -2656,7 +2656,6 @@ body.club-mode .pt-tab[data-tab="admin"]{order:6}
 .adm-mode-btn{border:0;background:transparent;font:inherit;font-weight:700;font-size:.9rem;padding:8px 16px;border-radius:9px;color:var(--muted);cursor:pointer}
 .adm-mode-btn.on{background:var(--dark);color:#fff}
 .adm-mode-btn:focus-visible{outline:3px solid var(--green);outline-offset:2px}
-#tab-admin:not(.adm-clubs) .adm-tab.adm-club,#tab-admin.adm-clubs .adm-tab:not(.adm-club){display:none}
 .adm-sub{margin:4px 0 10px;font-size:.92rem;font-weight:800}
 .adm-sub:not(:first-child){margin-top:22px}
 
@@ -2913,10 +2912,8 @@ body.admin-view #pt-review-note,body.admin-view .pt-suspended,body.admin-view #p
 .admin-head .adm-title{margin:0 0 4px;font-size:1.6rem}
 
 /* ---- Stats (2026-10-30): tiles, one blue for every chart mark ---- */
-#tab-admin:not(.adm-stats-mode) .adm-tab.adm-stats{display:none}
 /* the count tiles stay on Stats too, so the Directory Admin / Club Admin / Stats
    switch sits in the same place on all three (Jacob, 2026-10-30) */
-#tab-admin.adm-stats-mode .adm-tabs{display:none}
 .stats-panel{--st-mark:#2a78d6;--st-track:#eef0f3}
 .stats-panel .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .st-range{display:inline-flex;align-items:center;gap:8px;font-size:.84rem;font-weight:700;color:var(--muted)}
@@ -2955,3 +2952,57 @@ body.admin-view #pt-review-note,body.admin-view .pt-suspended,body.admin-view #p
 .st-fbar .st-btrack{height:14px}
 .st-tip{position:fixed;z-index:60;pointer-events:none;background:#0f0f0f;color:#fff;font-size:.8rem;font-weight:600;padding:6px 10px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:280px}
 @media(max-width:900px){.st-grid2{grid-template-columns:1fr}}
+
+/* ===== Dashboard simplification (2026-12-01) =====
+   Five tabs: Profile, Listings, Upgrades, Jobs, Settings (plus Admin for
+   staff). Search Work is the other half of Jobs; a project opens from
+   Listings as one page with Back to Listings, so its tabs and the page
+   picker never show. */
+.pt-tab-hidden{display:none!important}
+#pt-company-wrap{display:none!important}
+.pt-proj-back{display:none}
+body.club-mode:not(.admin-view) .pt-proj-back{display:block;margin:0 0 16px}
+body.club-mode:not(.admin-view) .pt-tabs{display:none}
+body.club-mode:not(.admin-view) .pt-panel{display:none}
+body.club-mode:not(.admin-view) #tab-club,
+body.club-mode:not(.admin-view) #tab-listings,
+body.club-mode:not(.admin-view) #tab-members{display:block}
+body.club-mode:not(.admin-view) #tab-listings,
+body.club-mode:not(.admin-view) #tab-members{padding-top:26px}
+
+/* Listings: Keywords, Part Numbers, Projects */
+.pt-lsec{margin:0 0 30px}
+.pt-lsec-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.pt-lsec-h{margin:0;font-size:1.2rem}
+.pt-lsec-sub{margin:4px 0 0;font-size:.9rem;color:var(--muted)}
+.pt-lsec-head .btn{flex:none}
+.pt-lsec-empty{margin:0;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.pt-extra{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:700;background:var(--bg-soft);border:1px solid var(--line)}
+.pt-up-link{color:var(--green-dark);font-weight:700}
+#pt-proj-new-host .cb-create{margin:0 0 14px}
+
+/* Jobs: I'm hiring / I'm looking for work */
+.pt-jobs-switch{display:inline-flex;gap:4px;padding:4px;margin:0 0 18px;background:var(--bg-soft);border:1px solid var(--line);border-radius:12px}
+.pt-jobs-switch button{border:0;background:transparent;font:inherit;font-size:.95rem;padding:9px 18px;border-radius:9px;color:var(--muted);cursor:pointer}
+.pt-jobs-switch button.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pt-jobs-switch button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+
+/* Share your profile */
+.pt-share{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:14px 18px;margin:0 0 18px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.pt-share-qr{width:64px;height:64px;flex:none;background:#fff;padding:4px;border-radius:6px;box-sizing:border-box}
+.pt-share-qr svg{width:100%;height:100%;display:block}
+.pt-share-txt{flex:1 1 220px;display:flex;flex-direction:column;gap:3px}
+.pt-share-txt span{color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
+.pt-share-btns{display:flex;gap:8px;flex-wrap:wrap}
+
+/* tabs scroll sideways on a phone instead of wrapping */
+@media (max-width:640px){
+  .pt-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+}
+
+/* Admin: one group's sub-tabs at a time (2026-12-01) */
+#tab-admin[data-adm-mode="review"] .adm-tab:not([data-group="review"]),
+#tab-admin[data-adm-mode="profiles"] .adm-tab:not([data-group="profiles"]),
+#tab-admin[data-adm-mode="projects"] .adm-tab:not([data-group="projects"]),
+#tab-admin[data-adm-mode="activity"] .adm-tab:not([data-group="activity"]),
+#tab-admin:not([data-adm-mode]) .adm-tab:not([data-group="profiles"]){display:none}

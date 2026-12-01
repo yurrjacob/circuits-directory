@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="canonical" href="https://circuits.com/talent">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="styles.css?v=c61b880c48">
+<link rel="stylesheet" href="styles.css?v=a276bb7125">
 <script src="/nav.js?v=048876fa5a"></script>
 <script async src="/analytics.js?v=70049a2947"></script>
 </head>
@@ -100,7 +100,7 @@
   const user = await currentUser();
   const note = document.getElementById('tal-access-note');
   note.innerHTML = user
-    ? 'Resumes and contact details are free to view. Hiring? Post a job from the Hire Talent tab of <a href="/portal">your dashboard</a>.'
+    ? 'Resumes and contact details are free to view. Hiring? Post a job from the Jobs tab of <a href="/portal#hiring">your dashboard</a>.'
     : '<a href="/portal">Sign in</a> to view resumes and contact details, free. Not on Circuits.com yet? <a href="/register">Create a free profile</a>.';
 
   body.innerHTML = loadingHtml('Searching…');

@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://circuits.com/assets/og-card.png">
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="styles.css?v=c61b880c48">
+<link rel="stylesheet" href="styles.css?v=a276bb7125">
 <script src="/nav.js?v=048876fa5a"></script>
 </head>
 <body>
@@ -57,7 +57,7 @@
 
 <div id="success" class="success">
 <b>Request received.</b> We have emailed you a copy. Our team reviews every keyword request and you hear back by email, usually within one business day.
-Each keyword shows as Pending under <a href="/portal#listings">Your Listings</a> until then.
+Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on your dashboard until then.
 </div>
 
 <form id="join-form" autocomplete="off" novalidate style="display:none">
@@ -371,7 +371,7 @@ Each keyword shows as Pending under <a href="/portal#listings">Your Listings</a>
     const k = cleanKw(input.value);
     if(!k) return;
     if(kws.includes(k)){ input.value = ''; return; }
-    if(mine.some(l => l.keyword_norm === normKw(k))){ say('You already have a listing for "' + k + '". See it under Your Listings.'); return; }
+    if(mine.some(l => l.keyword_norm === normKw(k))){ say('You already have a listing for "' + k + '". See it under Listings on your dashboard.'); return; }
     if(kws.length >= 10){ say('Ten keywords at a time. Remove one to add another.'); return; }
     kws.push(k); Object.values(picks).forEach(set => set.add(k));
     input.value = ''; say(''); draw(); input.focus();
