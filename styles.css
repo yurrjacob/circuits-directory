@@ -3109,37 +3109,20 @@ body.club-mode:not(.admin-view)[data-ptab="team"] #tab-members{display:block;pad
 .pt-proj-save{display:none}
 body.club-mode:not(.admin-view) .pt-proj-save{display:block;margin-top:8px}
 
-/* Dashboard head (2026-12-01): the circuit-board banner of the profile
-   pages, the account's logo standing on it, its name large, its address,
-   and three chips for what is live */
-.dash-head{position:relative;overflow:hidden;align-items:center;padding:26px 28px;border-radius:18px;color:#fff;
-  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none' stroke='%2376c000' stroke-width='1.2' stroke-linecap='round'><path d='M10 40h50l20 20h40M40 10v30M120 60v50h30M60 120H20v-30M100 150v-30l-20-20' opacity='.38'/><circle cx='10' cy='40' r='2.5' fill='%2376c000' stroke='none' opacity='.6'/><circle cx='150' cy='110' r='2.5' fill='%2376c000' stroke='none' opacity='.6'/><circle cx='40' cy='10' r='2' fill='%2376c000' stroke='none' opacity='.45'/></svg>") 0 0/160px 160px,
-    radial-gradient(120% 160% at 100% 0%,rgba(118,192,0,.5) 0%,rgba(118,192,0,0) 55%),
-    linear-gradient(115deg,#0f0f0f 0%,#151a0c 45%,#243a05 100%)}
-.dash-id{display:flex;align-items:center;gap:20px;min-width:0}
-.dash-avatar{width:76px;height:76px;flex:none;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 3px rgba(118,192,0,.9),0 8px 24px rgba(0,0,0,.35)}
+/* Dashboard head (2026-12-01, toned down the same day): a small logo, the
+   name and the address on one quiet row; the counts stay off */
+.dash-head{align-items:center;padding:0 0 18px;border-bottom:1px solid var(--line)}
+.dash-id{display:flex;align-items:center;gap:14px;min-width:0}
+.dash-avatar{width:48px;height:48px;flex:none;border-radius:12px;background:var(--bg-soft);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .dash-avatar img{width:100%;height:100%;object-fit:cover}
-.dash-avatar span{font-size:2rem;font-weight:800;color:var(--green-dark)}
+.dash-avatar span{font-size:1.25rem;font-weight:800;color:var(--green-dark)}
 .dash-text{min-width:0}
-.dash-eyebrow{margin:0 0 4px!important;font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#a6e04a!important}
-.dash-head h1{color:#fff;font-size:2rem;line-height:1.1;margin:0;overflow-wrap:anywhere}
-.dash-head #pt-sub{margin:6px 0 0}
-.dash-addr{color:#d6dbd0;font-size:.95rem;text-decoration:none;border-bottom:1px dashed rgba(214,219,208,.5)}
-.dash-addr:hover{color:#fff;border-bottom-color:#fff}
-.dash-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.dash-stat{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;font-size:.82rem;color:#e8ece3;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16)}
-.dash-stat b{color:#fff}
-.dash-stat.is-live{background:rgba(118,192,0,.2);border-color:rgba(118,192,0,.6)}
-.dash-stat.is-live b{color:#b9f15a}
-.dash-stat.is-wait b{color:#ffd36b}
-.dash-head .console-view{background:var(--green);border-color:var(--green);color:#0f0f0f}
-.dash-head .console-view:hover{background:#8ad400;border-color:#8ad400}
-.dash-head .console-signout{color:#d6dbd0}
-.dash-head .console-signout:hover{color:#fff;background:rgba(255,255,255,.1)}
-@media(max-width:640px){
-  .dash-head{padding:20px 18px;border-radius:14px}
-  .dash-avatar{width:58px;height:58px;border-radius:14px}
-  .dash-head h1{font-size:1.5rem}
+.dash-eyebrow{display:none}
+.dash-head h1{font-size:1.45rem;line-height:1.2;margin:0;overflow-wrap:anywhere}
+.dash-head #pt-sub{margin:2px 0 0}
+.dash-addr{color:var(--muted);font-size:.9rem;text-decoration:none}
+.dash-addr:hover{color:var(--green-dark);text-decoration:underline}
+.dash-stats{display:none}
 }
 /* the head already names the project and links its page */
 body.club-mode:not(.admin-view) #tab-club > .pt-tab-head{display:none}
