@@ -5,9 +5,19 @@
    /clubs): every typed word must start a word of the row, singular and
    plural alike (normKw folds both, 2026-11-23 list). */
 function searchKeys(s){ return String(s || '').split(/[^A-Za-z0-9]+/).filter(Boolean).map(normKw).filter(Boolean); }
-function matchesAllWords(qKeys, text){
-  const hay = searchKeys(text);
-  return qKeys.every(w => hay.some(h => h.startsWith(w)));
+/* the twin of search_listing_ids in tools/search-plurals.sql (2026-12-01):
+   singular and plural alike, every typed word must match, and spaces do not
+   matter, so "circuitboards" finds "Circuit Boards". A typed word, or the
+   whole query with its spaces taken out, may start at any word of the text
+   and run on across the words after it. */
+function matchesQuery(q, text){
+  const ws = searchKeys(q);
+  if(!ws.length) return true;
+  const hs = String(text || '').split(/[^A-Za-z0-9]+/).filter(Boolean);
+  const heads = hs.map(normKw), tails = hs.map((_, i) => normKw(hs.slice(i).join('')));
+  const whole = normKw(q);
+  if(whole && tails.some(t => t.startsWith(whole))) return true;
+  return ws.every(w => heads.some(h => h.startsWith(w)) || tails.some(t => t.startsWith(w)));
 }
 /* any search bar: an approved company's (or, with kind 'club', project's)
    exact name opens its circuits.com page instead of searching (2026-11-23 list) */
@@ -400,14 +410,22 @@ function loadingHtml(label){
    A keyword with at least one real (non-sample) listing is indexable; an
    empty page, an outage, or the test fixture is not. Google honours a
    JS-set noindex, and this also gives every result page a real title. */
-function setResultsMeta(q, indexable){
+/* One address per keyword (Google, 2026-11-29: "Duplicate without
+   user-selected canonical"). "PCB Design", "pcb design" and "pcb designs"
+   are one page: the canonical is the keyword's own spelling, lowercased and
+   single-spaced, and where two spellings exist the first in sort order wins.
+   tools/build-profiles.js writes the sitemap with the same rule. */
+function canonicalKeyword(spellings){
+  return spellings.map(s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim()).filter(Boolean).sort()[0] || '';
+}
+function setResultsMeta(q, indexable, canon){
   document.title = q ? (q + ' suppliers | Circuits.com') : 'Search | Circuits.com';
   let m = document.querySelector('meta[name="robots"]');
   if(!m){ m = document.createElement('meta'); m.name = 'robots'; document.head.appendChild(m); }
   m.content = indexable ? 'index, follow' : 'noindex, follow';
   let c = document.querySelector('link[rel="canonical"]');
   if(!c){ c = document.createElement('link'); c.rel = 'canonical'; document.head.appendChild(c); }
-  c.href = 'https://circuits.com/results?q=' + encodeURIComponent(q || '');
+  c.href = 'https://circuits.com/results?q=' + encodeURIComponent(canon || q || '');
 }
 
 /* ---- typo tolerance ----
@@ -933,7 +951,8 @@ async function initResults(forcedTerm){
      empty page are not Google's business. */
   /* only listings under the keyword itself make the page worth indexing:
      word matches are a convenience, not a page Google should hold */
-  setResultsMeta(q, listings.some(l => l.exact !== false && !/^sample-/.test(l.company_slug || '')));
+  { const own = listings.filter(l => l.exact !== false && !/^sample-/.test(l.company_slug || ''));
+    setResultsMeta(q, own.length > 0, canonicalKeyword(own.map(l => l.keyword))); }
 
   /* The Exclusive Sponsor is the banner AND a row in the list (Jacob,
      2026-09-03: "users should still be listed on the main list if they have a

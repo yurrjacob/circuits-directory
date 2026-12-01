@@ -1290,7 +1290,19 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
     assert.ok(/create or replace function public\.search_listing_ids/.test(sql) && /security invoker/.test(sql), 'the all-words search function is not recorded under tools/');
     assert.ok(/sb\.rpc\('search_listing_ids'/.test(stSrc) && /select\(APP_PUBLIC_COLS\)\.in\('id'/.test(stSrc), 'the main search does not use the all-words search, or reads rows without the column list');
     const ap = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
-    assert.ok(/function matchesAllWords\(qKeys, text\)/.test(ap) && ['global.html', 'clubs.html'].every(f => /matchesAllWords\(ws, /.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))), '/global or /clubs does not match singular and plural alike');
+    assert.ok(/function matchesQuery\(q, text\)/.test(ap) && ['global.html', 'clubs.html'].every(f => /matchesQuery\(/.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))), '/global or /clubs does not match singular and plural alike');
+    /* one address per keyword page (Google, 2026-11-29) */
+    assert.ok(/c\.href = 'https:\/\/circuits\.com\/results\?q=' \+ encodeURIComponent\(canon \|\| q/.test(ap) && /canonicalKeyword\(own\.map/.test(ap), 'keyword pages no longer share one canonical address');
+    assert.ok(!/results\?q=[^<%]*[A-Z]/.test(fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8')), 'the sitemap lists a keyword page with capitals; canonical addresses are lowercase');
+    /* keywords only, and spaces do not matter (Mike, 2026-12-01) */
+    assert.ok(/matchesQuery\(q, r\.keyword\)/.test(fs.readFileSync(path.join(ROOT, 'global.html'), 'utf8')), '/global matches company names again, not just keywords');
+    assert.ok(/const hay = c => \(c\.keywords \|\| \[\]\)\.join\(' '\);/.test(fs.readFileSync(path.join(ROOT, 'clubs.html'), 'utf8')), '/clubs matches project names again, not just keywords');
+    assert.ok(!/a\.company/.test(sql.slice(sql.lastIndexOf('create or replace function public.search_listing_ids'))), 'the main search matches company names again, not just keywords');
+    { const fx = ap.slice(ap.indexOf('function searchKeys('), ap.indexOf('\n}\n', ap.indexOf('function matchesQuery(')) + 3);
+      const t = {}; new Function('out', 'normKw', fx + '; out.m = matchesQuery;')(t, sandbox.normKw);
+      for (const [q, k, want] of [['circuitboards', 'Circuit Boards', true], ['circuit boards', 'Circuitboards', true], ['flexpcb', 'Rigid Flex PCB', true],
+        ['pcb', 'PCB Assembly', true], ['assembly pcb', 'PCB Assembly', true], ['circuit design', 'Circuit Board Design', true], ['led', 'Controlled Impedance', false], ['pcb', 'Circuit Design SRL', false]])
+        assert.strictEqual(t.m(q, k), want, `matchesQuery("${q}", "${k}") should be ${want}`); }
     assert.ok(/companyPageFor\(q\)/.test(ap) && ['global.html', 'clubs.html', 'jobs.html', 'talent.html'].every(f => /goUnlessCompany\(/.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))), 'a search bar does not send an exact company name to its page'); }
   /* a project page's changes count as unsaved, like a profile's (2026-11-23 list) */
   assert.ok(/\['tab-club', 'tab-members', 'tab-branding'\]\.forEach\(id => \{/.test(fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8')), 'edits on a project page no longer count as unsaved changes');
