@@ -3117,7 +3117,7 @@ body.club-mode:not(.admin-view) .pt-proj-save{display:block;margin-top:8px}
 .dash-avatar img{width:100%;height:100%;object-fit:cover}
 .dash-avatar span{font-size:1.25rem;font-weight:800;color:var(--green-dark)}
 .dash-text{min-width:0}
-.dash-eyebrow{display:none}
+.dash-eyebrow{margin:0 0 2px!important;font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--green-dark)!important}
 .dash-head h1{font-size:1.45rem;line-height:1.2;margin:0;overflow-wrap:anywhere}
 .dash-head #pt-sub{margin:2px 0 0}
 .dash-addr{color:var(--muted);font-size:.9rem;text-decoration:none}
