@@ -650,3 +650,97 @@ begin
    where kind = 'club' and jsonb_typeof(team) = 'array' and jsonb_array_length(team) > 0;
   perform set_config('circuits.club_invite', 'off', true);
 end $$;
+
+-- ---- Team invites must be accepted (2026-12-01) ----------------------------
+-- A project owner adding someone by their circuits.com address no longer puts
+-- them on the team outright: club_people_guard already marks a new entry
+-- confirmed=false, and now
+--   1. the person gets a notification (recipient: the profiles row that owns
+--      that handle, never anything the browser sent);
+--   2. their dashboard lists the invite with Accept and Decline
+--      (my_team_invites, respond_team_invite);
+--   3. until they accept, the public page and the badges skip them
+--      (profile.js livePeople, store.js live: confirmed must not be false).
+-- Entries from before this have confirmed null and count as accepted. Someone
+-- who joins through the team invite link accepted by doing so (confirmed true).
+create or replace function public.notify_team_invite()
+ returns trigger
+ language plpgsql
+ security definer
+ set search_path to 'public'
+as $function$
+declare e jsonb; u uuid; olds jsonb;
+begin
+  if new.kind is distinct from 'club' or current_setting('circuits.club_invite', true) = 'on' then return new; end if;
+  olds := case when tg_op = 'UPDATE' then coalesce(old.members, '[]'::jsonb) else '[]'::jsonb end;
+  for e in select value from jsonb_array_elements(coalesce(new.members, '[]'::jsonb)) loop
+    if jsonb_typeof(e) <> 'object' or coalesce(e->>'handle', '') = '' or (e->>'confirmed') is distinct from 'false' then continue; end if;
+    if exists (select 1 from jsonb_array_elements(olds) o where lower(o.value->>'handle') = lower(e->>'handle')) then continue; end if;
+    select p.user_id into u from profiles p where lower(p.handle) = lower(e->>'handle');
+    if u is null or exists (select 1 from company_users cu where cu.company_slug = new.slug and cu.user_id = u) then continue; end if;
+    perform notify_user(u, 'You are invited to join ' || new.name,
+      new.name || ' invited you to its team on Circuits.com. Accept to be listed as a team member on the project page and to show the project on your profile; decline and you are taken off.',
+      '/portal#invites', new.name, nullif(new.logo, ''));
+  end loop;
+  return new;
+end $function$;
+drop trigger if exists companies_team_invite_trg on public.companies;
+create trigger companies_team_invite_trg after insert or update of members on public.companies
+  for each row execute function public.notify_team_invite();
+
+-- the signed-in person's open invites
+create or replace function public.my_team_invites()
+ returns table(slug text, name text, handle text, logo text)
+ language sql
+ stable
+ security definer
+ set search_path to 'public'
+as $function$
+  select c.slug, c.name, c.handle, c.logo
+  from companies c, profiles p
+  where p.user_id = auth.uid() and p.handle is not null
+    and c.kind = 'club' and c.suspended_at is null
+    and exists (select 1 from jsonb_array_elements(coalesce(c.members, '[]'::jsonb)) m
+                where lower(m.value->>'handle') = lower(p.handle) and m.value->>'confirmed' = 'false')
+  order by c.name
+$function$;
+
+-- accept (confirmed true) or decline (taken off the list); the owners are told
+create or replace function public.respond_team_invite(p_slug text, p_accept boolean)
+ returns text
+ language plpgsql
+ security definer
+ set search_path to 'public'
+as $function$
+declare p profiles%rowtype; c companies%rowtype; lst jsonb; idx int; who text; u uuid;
+begin
+  select * into p from profiles where user_id = auth.uid();
+  if p.user_id is null or p.handle is null then raise exception 'no_profile' using errcode = 'no_data_found'; end if;
+  select * into c from companies where slug = p_slug and kind = 'club';
+  if c.slug is null then raise exception 'no_invite' using errcode = 'no_data_found'; end if;
+  lst := coalesce(c.members, '[]'::jsonb);
+  select (x.o - 1)::int into idx from jsonb_array_elements(lst) with ordinality as x(v, o)
+   where lower(coalesce(x.v->>'handle', '')) = lower(p.handle) and x.v->>'confirmed' = 'false'
+   order by x.o limit 1;
+  if idx is null then raise exception 'no_invite' using errcode = 'no_data_found'; end if;
+  if p_accept then lst := jsonb_set(lst, array[idx::text], (lst->idx) || jsonb_build_object('confirmed', true));
+  else lst := lst - idx; end if;
+  perform set_config('circuits.club_invite', 'on', true);
+  update companies set members = lst, updated_at = now() where slug = c.slug;
+  perform set_config('circuits.club_invite', 'off', true);
+  who := coalesce(nullif(p.display_name, ''), p.handle);
+  for u in select cu.user_id from company_users cu where cu.company_slug = c.slug loop
+    perform notify_user(u, who || case when p_accept then ' joined ' else ' declined to join ' end || c.name,
+      who || ' (circuits.com/' || p.handle || ')' || case when p_accept then ' accepted your invite to ' else ' declined your invite to ' end || c.name || '.',
+      '/portal');
+  end loop;
+  if p_accept and coalesce(lst->idx->>'status', '') = 'Pending' then
+    perform notify_staff('New project team member to approve: ' || c.name,
+      who || ' (circuits.com/' || p.handle || ') accepted an invite to ' || c.name || '.', '/portal#admin:clubppl');
+  end if;
+  return c.handle;
+end $function$;
+revoke all on function public.my_team_invites() from public;
+revoke all on function public.respond_team_invite(text, boolean) from public;
+grant execute on function public.my_team_invites() to authenticated;
+grant execute on function public.respond_team_invite(text, boolean) to authenticated;

@@ -353,7 +353,7 @@ function projectBuildHtml(p){
 /* who shows on the club page: approved people, and everyone listed before
    approvals existed (no status). Pending and denied stay off. */
 function livePeople(list){
-  return (Array.isArray(list) ? list : []).filter(t => t && ((t.name || '').trim() || (t.handle || '').trim()) && (!t.status || t.status === 'Approved'));
+  return (Array.isArray(list) ? list : []).filter(t => t && ((t.name || '').trim() || (t.handle || '').trim()) && (!t.status || t.status === 'Approved') && t.confirmed !== false);   // an invite not yet accepted stays off (2026-12-01)
 }
 /* Team Members (2026-11-27; it was Officers & Members): every approved team
    member, each linked to their own profile. Officers are gone. */

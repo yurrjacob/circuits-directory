@@ -732,6 +732,7 @@ async function loadCompany(slug){
   renderShare();
   renderProjectList();
   wireProjectsUi();
+  renderInvites();
 }
 
 /* Applying used to end in silence: the supplier refreshed the portal hoping,
@@ -1777,7 +1778,8 @@ async function loadPeople(c){
   renderPeople('members', c.members, c.slug);
 }
 function peopleState(p){
-  const conf = p.confirmed ? '<span class="pp-pill pp-yes">Yes</span>' : '<span class="pp-pill pp-no">No</span>';
+  /* confirmed false is an invite still waiting on the person (2026-12-01) */
+  const conf = p.confirmed ? '<span class="pp-pill pp-yes">Yes</span>' : p.confirmed === false && p.handle ? '<span class="pp-pill pp-no">Invite sent</span>' : '<span class="pp-pill pp-no">No</span>';
   const st = !p.id || !p.saved ? '' : p.status === 'Pending' ? '<span class="pp-st">Awaiting approval</span>' : p.status === 'Denied' ? '<span class="pp-st pp-st-bad">Not approved</span>' : '<span class="pp-st pp-st-ok">Approved</span>';
   return conf + st;
 }
@@ -2259,6 +2261,29 @@ function listingSection(title, sub, addLabel, list, empty){
   return `<section class="pt-lsec">${head}${body}</section>`;
 }
 /* the dashboard head (2026-12-01): logo, name, address and what is live */
+/* Team invites (2026-12-01): a project that added this person waits for them
+   to Accept or Decline, here at the top of every tab of their own dashboard */
+async function renderInvites(){
+  const host = el('pt-invites'); if(!host) return;
+  const list = await fetchTeamInvites();
+  host.hidden = !list.length;
+  host.innerHTML = list.map(c => `<div class="pt-invite">
+      <span class="pt-invite-logo" aria-hidden="true">${isLogoUrl(c.logo) ? `<img src="${escapeHtml(c.logo)}" alt="">` : escapeHtml((c.name || 'P').slice(0, 1).toUpperCase())}</span>
+      <div class="pt-invite-t"><b>${escapeHtml(c.name)}</b> invited you to its team.
+        <a href="${escapeHtml(profileUrl(c.handle) || '#')}" target="_blank" rel="noopener">See the project</a></div>
+      <div class="pt-invite-b"><button type="button" class="btn btn-primary btn-sm" data-invite-yes="${escapeHtml(c.slug)}">Accept</button>
+        <button type="button" class="btn btn-outline btn-sm" data-invite-no="${escapeHtml(c.slug)}">Decline</button></div>
+    </div>`).join('');
+  host.onclick = async e => {
+    const y = e.target.closest('[data-invite-yes]'), n = e.target.closest('[data-invite-no]');
+    const b = y || n; if(!b) return;
+    b.disabled = true;
+    const err = await respondTeamInvite(b.dataset.inviteYes || b.dataset.inviteNo, !!y);
+    if(err){ b.disabled = false; toast(err, false); return; }
+    toast(y ? 'You joined the team. It shows on your profile once Circuits.com approves it.' : 'Invite declined.', true);
+    renderInvites();
+  };
+}
 function renderHead(){
   const co = PT.co || {}, club = co.kind === 'club';
   const logo = el('pt-head-logo');
