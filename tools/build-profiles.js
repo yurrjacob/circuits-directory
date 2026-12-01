@@ -165,7 +165,6 @@ if (require.main !== module) {
 
   const snap = DATA ? JSON.parse(fs.readFileSync(DATA, 'utf8')) : null;
   const live = snap ? snap.live : await api('applications?status=eq.Approved&select=company_slug,paused,keyword,keyword_norm,is_club');
-  const slugs = [...new Set(live.filter(r => r.company_slug && !r.paused).map(r => r.company_slug))];
 
   /* Keyword result pages worth indexing: at least one live, non-sample listing.
      robots.txt allows /results and app.js noindexes empty pages, so the sitemap
@@ -188,13 +187,17 @@ if (require.main !== module) {
   }
   const keywordsOf = co => [...(kwBySlug.get(co.slug) || new Map()).values()].sort((a, b) => a.localeCompare(b));
 
+  /* Every published page gets a real file, not only companies with a live
+     listing (Search Console, 2026-12-01): an approved project, or a company
+     page with no listing yet, was drawn by 404.html and so answered Google
+     with a 404 it could never index. A project counts once staff approve it. */
+  const pageWanted = c => c.handle && (c.kind !== 'club' || c.club_status === 'Approved');
   let companies = [];
-  if (snap) companies = snap.companies.filter(c => c.handle && slugs.includes(c.slug));
-  else if (slugs.length) {
+  if (snap) companies = snap.companies.filter(pageWanted);
+  else {
     companies = (await api(
-      'companies?select=slug,handle,name,tagline,description,logo,updated_at,kind,contact,title_source&published=is.true&suspended_at=is.null' +
-      '&slug=in.(' + slugs.map(encodeURIComponent).join(',') + ')'
-    )).filter(c => c.handle);
+      'companies?select=slug,handle,name,tagline,description,logo,updated_at,kind,contact,title_source,club_status&published=is.true&suspended_at=is.null&handle=not.is.null'
+    )).filter(pageWanted);
   }
 
   // what the new sitemap will hold, worked out before anything is written
