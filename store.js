@@ -853,7 +853,8 @@ async function fetchClubRoles(handle){
   /* only an approved person carries the badge (2026-10-28; people from
      before approvals have no status and count as approved). Its text and
      colour are what staff set, else the officer's title or the club's name. */
-  const live = p => p && (!p.status || p.status === 'Approved');
+  /* and, since 2026-12-01, only once they accepted the invite (confirmed false = not yet) */
+  const live = p => p && (!p.status || p.status === 'Approved') && p.confirmed !== false;
   const color = p => (p && p.badge && /^#[0-9a-f]{6}$/i.test(p.badge.color || '')) ? p.badge.color : '';
   const find = (list, k) => (Array.isArray(list) ? list : []).find(t => t && String(t.handle || '').toLowerCase() === k);
   const out = new Map();
@@ -919,6 +920,19 @@ async function fetchClubEmails(slugs){
   return out;
 }
 /* the whole set for one club: rows given are written, any other row goes */
+/* Team invites (2026-12-01): the projects that invited the signed-in person,
+   and Accept or Decline. The database finds the person from the session. */
+async function fetchTeamInvites(){
+  if(!sb) return [];
+  const { data, error } = await sb.rpc('my_team_invites');
+  if(error){ console.warn('fetchTeamInvites', error.message); return []; }
+  return data || [];
+}
+async function respondTeamInvite(slug, accept){
+  if(!sb) return 'No connection';
+  const { error } = await sb.rpc('respond_team_invite', { p_slug: slug, p_accept: !!accept });
+  return error ? (/no_invite/.test(error.message) ? 'That invite is no longer open.' : error.message) : '';
+}
 async function saveClubEmails(slug, list){
   if(!sb) return 'No connection';
   const keep = (list || []).filter(x => x && x.person_id && x.email);

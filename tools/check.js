@@ -364,7 +364,7 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     assert.ok(/if\(t\)\{ sub\.hidden = true; await acceptPendingInvite\(user, t, info\); return; \}/.test(wc) && /body\.wc-invite \.wc-lede,body\.wc-invite \.wc-wrap-cards\{display:none\}/.test(fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')), 'the invite landing still shows the address line, the free line or the start cards');
     assert.ok(/id="cp-pending-body"/.test(ph) && /id="cp-body"/.test(ph) && (ph.match(/<th>Organization<\/th><th>Name<\/th><th>Role<\/th><th>Email<\/th><th>Profile URL<\/th><th>Confirmed<\/th><th>Badge<\/th><th>Actions<\/th>/g) || []).length === 2, 'Project Admin Team Members is not waiting and live boxes with a Badge column');
     assert.ok(/function personBadgeDefault\(r\)\{ return r\.c\.name \|\| 'Team Member'; \}/.test(aj), 'a team member badge no longer falls back to the project name');
-    assert.ok(/const live = p => p && \(!p\.status \|\| p\.status === 'Approved'\);/.test(st), 'a person waiting for approval would carry a badge');
+    assert.ok(/const live = p => p && \(!p\.status \|\| p\.status === 'Approved'\) && p\.confirmed !== false;/.test(st), 'a person waiting for approval, or who has not accepted the invite, would carry a badge');
     assert.ok(/r\.badge \|\| r\.role \|\| 'Officer'/.test(pf), 'the officer badge ignores the badge staff set');
   }
   /* Club Details and Add a Project (Jacob, 2026-10-28) */

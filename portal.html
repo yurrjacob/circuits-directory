@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="/styles.css?v=ff61ea310d">
+<link rel="stylesheet" href="/styles.css?v=e1560a9f29">
 <!-- A confirmation link is meant for /welcome, the on-boarding page. If the
      project's redirect allow list sends it here instead, forward it before
      supabase-js reads the tokens out of the address bar, hash and all, so the
@@ -112,6 +112,8 @@
   <!-- profile completeness (Jacob, 2026-10-01): one bar above the tabs,
        each missing piece a chip that jumps to its field; Hide keeps it away
        for 24 hours, in this browser only -->
+  <!-- team invites waiting on this person (2026-12-01) -->
+  <div class="pt-invites" id="pt-invites" hidden></div>
   <div id="pt-progress" hidden></div>
   <!-- a project page opens from Listings like a listing (2026-12-01): one page, one way back -->
   <div class="pt-proj-back" id="pt-proj-back"><button type="button" class="btn btn-outline" id="pt-proj-back-btn">&larr; Back to Listings</button></div>
@@ -1038,9 +1040,9 @@
 
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
 <script src="/vendor/qrcode-generator-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
-<script src="/store.js?v=03c3808e26"></script>
-<script src="/app.js?v=8d04f30ccc"></script>
-<script src="/portal.js?v=0893d754eb"></script>
+<script src="/store.js?v=1aa0d4ebd8"></script>
+<script src="/app.js?v=d0dd9edd72"></script>
+<script src="/portal.js?v=e9a825f211"></script>
 <script src="/admin.js?v=668d3d4fd9"></script>
 <script>
 /* Save profile, Save club and Save members all run the one save. Save club
