@@ -360,10 +360,10 @@ function livePeople(list){
 function officersHtml(co){
   const members = livePeople(co.members);
   if(!members.length) return '';
-  return section('Team Members', `<details class="pf-members-dd" open><summary>Team Members &middot; ${members.length}</summary>
-      <ul class="pf-members-list">${members.map(m => `<li>${(m.handle || '').trim()
+  /* a plain list, no dropdown (2026-12-01) */
+  return section(`Team Members \u00b7 ${members.length}`, `<ul class="pf-members-list">${members.map(m => `<li>${(m.handle || '').trim()
         ? `<a class="web-link" href="${handleLink(m.handle)}">${escapeHtml((m.name || m.handle).trim())}</a>`
-        : escapeHtml((m.name || '').trim())}</li>`).join('')}</ul></details>`, ' id="officers"');
+        : escapeHtml((m.name || '').trim())}</li>`).join('')}</ul>`, ' id="officers"');
 }
 /* the student's side: skills they typed, badges they earned, projects they are on */
 function badgeIcon(kind){

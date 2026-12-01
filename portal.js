@@ -2148,7 +2148,10 @@ async function saveProfile(){
     if(eb){ btn.disabled = false; saveNote('Saved the project, but not its pictures, videos, documents or parts: ' + eb, false); return; }
   }
   btn.disabled = false;
-  if(fields.team && PT.peopleEmails){
+  /* team member emails (private, club_emails): saved with every project
+     save. This waited on fields.team, which stopped being written when
+     officers went (2026-11-27), so the emails were dropped on save. */
+  if(clubPage && fields.members && PT.peopleEmails){
     const e3 = await saveClubEmails(PT.slug, PT.peopleEmails);
     if(e3){ saveNote('Saved, but the team member emails were not: ' + e3, false); return; }
   }

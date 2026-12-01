@@ -3129,3 +3129,6 @@ body.club-mode:not(.admin-view) #tab-club > .pt-tab-head{display:none}
 /* the keyword call inside the profile card (2026-12-01) */
 .pg-kw{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:14px 0 12px;padding:12px 14px;border-radius:12px;background:#f3fae6;border:1px solid #cfe9a3;font-size:.92rem}
 .pg-kw .btn{white-space:nowrap}
+/* team members as a plain list on a project page (2026-12-01) */
+#officers .pf-members-list{padding:2px 0 0}
+#officers .pf-members-list li{font-size:1rem}
