@@ -95,3 +95,47 @@ as $function$
 $function$;
 revoke all on function public.search_listing_ids(text) from public;
 grant execute on function public.search_listing_ids(text) to anon, authenticated;
+
+-- ---- 2026-12-01: keywords only, and spaces do not matter (Mike's list) ----
+-- 1. A keyword search looks at the keyword alone. A company whose NAME holds
+--    the words no longer matches (Circuit Design SRL showed ten times under
+--    "circuit design"). Typing a company's exact name still opens its page;
+--    that is companyPageFor in store.js, not this function.
+-- 2. Spaces do not change the answer: "circuitboards" finds "Circuit Boards"
+--    and "flexpcb" finds "Rigid Flex PCB". The query with its spaces taken out
+--    may start at any word of the keyword and run across the following words;
+--    each typed word may do the same. The old word-by-word match still holds.
+--    app.js matchesQuery() is the JavaScript twin used by /global and /clubs.
+create or replace function public.search_listing_ids(p_q text)
+ returns table(id uuid, exact boolean)
+ language sql
+ stable
+ security invoker
+ set search_path to 'public', 'pg_temp'
+as $function$
+  with q as (
+    select norm_kw(left(coalesce(p_q, ''), 200)) as whole,
+           array_agg(distinct norm_kw(w)) filter (where norm_kw(w) <> '') as ws
+    from regexp_split_to_table(left(coalesce(p_q, ''), 200), '[^A-Za-z0-9]+') w
+  ), k as (
+    select a.id, a.keyword_norm,
+           array(select h from regexp_split_to_table(coalesce(a.keyword, ''), '[^A-Za-z0-9]+') h where h <> '') as hs
+    from public.applications a
+    where a.status = 'Approved' and not a.paused and not a.is_club
+  )
+  select k.id, k.keyword_norm = q.whole
+  from k, q
+  where coalesce(array_length(q.ws, 1), 0) between 1 and 8
+    and (
+      exists (select 1 from generate_subscripts(k.hs, 1) i
+              where norm_kw(array_to_string(k.hs[i:], '')) like q.whole || '%')
+      or not exists (
+        select 1 from unnest(q.ws) w
+        where not exists (
+          select 1 from generate_subscripts(k.hs, 1) i
+          where norm_kw(k.hs[i]) like w || '%'
+             or norm_kw(array_to_string(k.hs[i:], '')) like w || '%')))
+  limit 500
+$function$;
+revoke all on function public.search_listing_ids(text) from public;
+grant execute on function public.search_listing_ids(text) to anon, authenticated;

@@ -181,7 +181,10 @@ if (require.main !== module) {
     }
     if (r.keyword_norm === 'sample' || /^sample-/.test(r.company_slug || '')) continue;
     if (r.is_club) continue;   // project keywords are searched on /clubs, not /results
-    if (!kwSeen.has(r.keyword_norm)) kwSeen.set(r.keyword_norm, r.keyword);
+    /* one address per keyword, the same rule as canonicalKeyword() in app.js:
+       lowercased, single-spaced, first in sort order (Google, 2026-11-29) */
+    const spelled = String(r.keyword || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    if (spelled && (!kwSeen.has(r.keyword_norm) || spelled < kwSeen.get(r.keyword_norm))) kwSeen.set(r.keyword_norm, spelled);
   }
   const keywordsOf = co => [...(kwBySlug.get(co.slug) || new Map()).values()].sort((a, b) => a.localeCompare(b));
 
