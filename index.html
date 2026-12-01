@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script>document.documentElement.classList.add('js')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Circuits.com | The Circuits Industry Directory</title>
 <meta name="description" content="Search the circuits and electronics industry: suppliers, distributors, design engineers, semiconductors, PCB assembly and test. Claim your Circuits-Keyword™.">
@@ -17,8 +18,8 @@
 <meta name="twitter:description" content="Search the circuits and electronics industry: suppliers, distributors, design engineers, semiconductors, PCB assembly and test. Claim your Circuits-Keyword™.">
 <meta name="twitter:image" content="https://circuits.com/assets/og-card.png">
 <link rel="icon" href="assets/favicon.png">
-<link rel="stylesheet" href="styles.css?v=e1560a9f29">
-<script src="/nav.js?v=048876fa5a"></script>
+<link rel="stylesheet" href="styles.css?v=9a9ca5b708">
+<script src="/nav.js?v=c6f0bfcd02"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -108,7 +109,7 @@
     <!-- One Popular line per index; the one that matches the search shows.
          Directory is the default, so it is the one a reader with no
          JavaScript gets. -->
-    <div class="popular" data-for="directory">
+    <div class="popular pop-loading" data-for="directory" aria-busy="true">
       Popular:
       <a href="/results?q=aerospace">Aerospace</a>&middot;
       <a href="/results?q=pcb+design">PCB Design</a>&middot;
@@ -191,20 +192,24 @@
 <script>
 initHome();
 /* ten random Global Directory rows; the section goes away if it cannot load */
+/* the Directory Popular line waits as a blank placeholder until the live
+   top keywords are known, instead of flashing the shipped ones (2026-12-01) */
+const popReady = () => { const p = document.querySelector('.popular[data-for=directory]'); if(p){ p.classList.remove('pop-loading'); p.removeAttribute('aria-busy'); } };
+setTimeout(popReady, 4000);   // never longer than this, whatever the network does
 fetchGlobalDirectory().then(list => {
   for(let i = list.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
   const body = document.getElementById('home-dir-rows');
   body.innerHTML = list.slice(0, 10).map(dirRowHtml).join('');
   const sec = document.getElementById('home-dir');
   sec.removeAttribute('aria-busy');
-  if(!list.length){ sec.hidden = true; return; }
+  if(!list.length){ sec.hidden = true; popReady(); return; }
   revolveRows(body);
   /* the Directory Popular line: the eight most listed keywords, counted
      without regard to case, with the Global Directory link in the middle */
   const n = {}, label = {};
   list.forEach(r => { const k = r.keyword.trim().toLowerCase(); n[k] = (n[k] || 0) + 1; if(!label[k] || /[A-Z]/.test(r.keyword) && !/[A-Z]/.test(label[k])) label[k] = r.keyword.trim(); });
   const top = Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b)).slice(0, 8);
-  if(top.length < 8) return;
+  if(top.length < 8){ popReady(); return; }
   const cap = s => s.replace(/\b[a-z]/g, c => c.toUpperCase());
   const a = top.map(k => '<a href="/results?q=' + encodeURIComponent(k).replace(/%20/g, '+') + '">' + escapeHtml(cap(label[k])) + '</a>');
   a.splice(4, 0, '<a class="pop-list-link" href="/global">Global Directory</a>');
@@ -214,7 +219,8 @@ fetchGlobalDirectory().then(list => {
   const now = [...pop.querySelectorAll('a')].map(x => x.getAttribute('href')).join();
   const want = a.map(x => /href="([^"]+)"/.exec(x)[1]).join();
   if(now !== want) pop.innerHTML = 'Popular: ' + a.join('&middot; ');
-}).catch(() => { document.getElementById('home-dir').hidden = true; });
+  popReady();
+}).catch(() => { document.getElementById('home-dir').hidden = true; popReady(); });
 </script>
 </body>
 </html>

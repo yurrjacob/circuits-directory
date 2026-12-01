@@ -254,7 +254,9 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   /* one Popular line per index (Jacob, 2026-09-03): Directory shows by
      default, Hire Talent and Search Jobs are hidden until chosen. Every item
      runs a search on the matching page, never opens a page. */
-  const pops = [...home.matchAll(/<div class="popular" data-for="([a-z]+)"( hidden)?>([\s\S]*?)<\/div>/g)];
+  /* the Directory line waits as a placeholder until the live keywords are in (2026-12-01) */
+  const pops = [...home.matchAll(/<div class="popular(?: pop-loading)?" data-for="([a-z]+)"(?: aria-busy="true")?( hidden)?>([\s\S]*?)<\/div>/g)];
+  assert.ok(/<div class="popular pop-loading" data-for="directory" aria-busy="true">/.test(home) && /popReady\(\);\n\}\)\.catch\(\(\) => \{ document\.getElementById\('home-dir'\)\.hidden = true; popReady\(\); \}\);/.test(home), 'the Popular line flashes the shipped keywords again, or can stay a placeholder forever');
   /* since 2026-11-26 only Directory (which Parts borrows) and Projects (the
      club list) are on the home page; Hire Talent and Search Work went */
   assert.deepStrictEqual(pops.map(m => m[1]), ['directory', 'clubs'], 'the homepage should carry Popular lines for directory and clubs (Projects), in that order');
