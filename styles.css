@@ -3056,3 +3056,31 @@ body.club-mode #tab-club .cb-grid{grid-template-columns:minmax(0,1fr)}
 .pt-ckw-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
 /* the profile-complete bar asks for company details; a project page has none */
 body.club-mode #pt-progress{display:none!important}
+
+/* Listings and Projects tables (2026-12-01): four columns sized for what
+   they hold; the actions sit in a div so the row's rule runs full width */
+.pt-ltable{table-layout:auto}
+.pt-ltable th:nth-child(n){width:auto}
+.pt-ltable .rank{width:48px;text-align:left;padding-left:18px;padding-right:0}
+.pt-ltable th:nth-child(2){width:46%}
+.pt-ltable td.pt-acts-cell{text-align:right;white-space:nowrap}
+.pt-ltable .row-actions{display:inline-flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:nowrap}
+.pt-ltable .row-actions .pt-list-sw{margin-right:4px}
+.pt-ltable .pt-chevron{margin-right:6px}
+@media(max-width:640px){
+  .pt-ltable tr{padding:12px 14px}
+  .pt-ltable td.rank{display:none}
+  .pt-ltable td[data-label]::before{display:none}
+  .pt-ltable td[data-label="Listing"],.pt-ltable td[data-label="Project"]{font-size:1rem}
+  .pt-ltable td.is-empty{display:none}
+  .pt-ltable td.pt-acts-cell{text-align:left;padding-top:10px;white-space:normal}
+  .pt-ltable td{height:auto;padding:3px 0}
+  .pt-lsec .table-wrap{border:0;background:transparent;box-shadow:none}
+  .pt-ltable td[data-label="Listing"],.pt-ltable td[data-label="Project"]{align-items:center;gap:8px}
+  .pt-ltable .row-actions{flex-wrap:wrap}
+}
+
+/* the project page: one heading per section, nothing said twice */
+body.club-mode .pt-lives,
+body.club-mode #tab-club .cb-card:has(#pt-college-logo),
+body.club-mode #tab-members > .pt-tab-head{display:none}
