@@ -76,8 +76,8 @@
   var staff = false;
   try{ staff = localStorage.getItem('cx_staff') === '1'; }catch(e){}
   css.textContent = '.nav a.nav-signin{display:none}.nav a.nav-dash{display:block}.inbox-btn{display:inline-flex}'
-    /* Dashboard and Admin as one control, side by side (2026-12-01) */
-    + (staff ? '.nav a.nav-admin{display:inline-flex}.nav a.nav-dash{border-radius:8px 0 0 8px;margin-right:0}.nav a.nav-admin{border-radius:0 8px 8px 0;margin-left:-4px}' : '');
+    /* Admin sits right beside Dashboard, same height, no divider (2026-12-01) */
+    + (staff ? '.nav a.nav-admin{display:inline-flex}' : '');
   document.head.appendChild(css);
 })();
 
