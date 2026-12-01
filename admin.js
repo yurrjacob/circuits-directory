@@ -193,7 +193,7 @@ async function editBadge(id){
 /* the four numbers follow the side the switch is on (2026-10-19) */
 let adminMode = 'profiles';
 function renderStats(){
-  const club = adminMode === 'clubs';
+  const club = adminMode === 'projects';
   const ap = club ? clubApproved() : approved();
   $('s-listings').textContent  = ap.length;
   $('s-companies').textContent = club ? allClubs.length : new Set(ap.map(a=>a.company)).size;
@@ -1444,16 +1444,17 @@ function syncControls(){ document.querySelectorAll('.list-controls').forEach(bar
    Messages / Activity). Data still loads for every panel; only what is on screen changes. */
 /* Profiles Admin / Club Admin (2026-10-19): a sub-tab belongs to one side,
    marked adm-club for the club side. Showing a sub-tab shows its side too. */
-const sideOf = g => { const b = document.querySelector(`.adm-tab[data-adm="${g}"]`); return b && b.classList.contains('adm-club') ? 'clubs' : b && b.classList.contains('adm-stats') ? 'stats' : 'profiles'; };
+/* four groups since 2026-12-01: To Review, Profiles, Projects, Activity, named by each sub-tab's data-group */
+const sideOf = g => { const b = document.querySelector(`.adm-tab[data-adm="${g}"]`); return (b && b.dataset.group) || 'profiles'; };
 function showAdminMode(mode){
   document.querySelectorAll('.adm-mode-btn').forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
-  const tab = document.getElementById('tab-admin'); if(tab){ tab.classList.toggle('adm-clubs', mode === 'clubs'); tab.classList.toggle('adm-stats-mode', mode === 'stats'); }
+  const tab = document.getElementById('tab-admin'); if(tab){ tab.dataset.admMode = mode; tab.classList.toggle('adm-clubs', mode === 'projects'); }
   if(adminMode !== mode){ adminMode = mode; renderStats(); }
 }
 document.querySelectorAll('.adm-mode-btn').forEach(b => b.addEventListener('click', () => {
   const mode = b.dataset.mode;
   let last = ''; try{ last = localStorage.getItem('cx_admin_group_' + mode) || ''; }catch(e){}
-  const first = document.querySelector(mode === 'clubs' ? '.adm-tab.adm-club' : mode === 'stats' ? '.adm-tab.adm-stats' : '.adm-tab:not(.adm-club):not(.adm-stats)');
+  const first = document.querySelector(`.adm-tab[data-group="${mode}"]`);
   showAdminGroup(last && sideOf(last) === mode && document.querySelector(`.adm-tab[data-adm="${last}"]`) ? last : first.dataset.adm, true);
 }));
 function showAdminGroup(g, fromClick){

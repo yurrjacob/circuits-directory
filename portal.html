@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="/styles.css?v=c61b880c48">
+<link rel="stylesheet" href="/styles.css?v=a276bb7125">
 <!-- A confirmation link is meant for /welcome, the on-boarding page. If the
      project's redirect allow list sends it here instead, forward it before
      supabase-js reads the tokens out of the address bar, hash and all, so the
@@ -86,7 +86,7 @@
   <div class="console-head">
     <div>
       <h1 id="pt-title">Dashboard</h1>
-      <p id="pt-sub">Everything on Circuits.com: Your Profile, Your Business Listings, Your Work Listings.<b id="pt-name" hidden></b></p>
+      <p id="pt-sub"><b id="pt-name"></b></p>
     </div>
     <div class="console-acts">
       <!-- switch between your own dashboard and each club you run (2026-10-30: labelled, so it reads as a switch) -->
@@ -106,17 +106,18 @@
        each missing piece a chip that jumps to its field; Hide keeps it away
        for two days, in this browser only -->
   <div id="pt-progress" hidden></div>
+  <!-- a project page opens from Listings like a listing (2026-12-01): one page, one way back -->
+  <div class="pt-proj-back" id="pt-proj-back"><button type="button" class="btn btn-outline" id="pt-proj-back-btn">&larr; Back to Listings</button></div>
   <div class="pt-tabs">
-    <button class="pt-tab active" data-tab="profile"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile Details</button>
-    <button class="pt-tab" data-tab="listings"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>Your Listings</button>
+    <button class="pt-tab active" data-tab="profile"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</button>
+    <button class="pt-tab" data-tab="listings"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>Listings</button>
     <button class="pt-tab pt-tab-upgrades" data-tab="upgrades"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Upgrades</button>
-    <button class="pt-tab" data-tab="hiring"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.5"/><path d="M3 20a7 7 0 0 1 14 0"/><circle cx="18" cy="15" r="2.5"/><path d="m20 17 2.5 2.5"/></svg>Hire Talent</button>
-    <button class="pt-tab" data-tab="seeking"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M8.5 7.5V5.8A1.8 1.8 0 0 1 10.3 4h3.4a1.8 1.8 0 0 1 1.8 1.8v1.7"/><path d="M3 12.5h18"/></svg>Search Work</button>
-    <button class="pt-tab" data-tab="club"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/><path d="M22 9v6"/></svg>Projects</button>
+    <button class="pt-tab" data-tab="hiring"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.5"/><path d="M3 20a7 7 0 0 1 14 0"/><circle cx="18" cy="15" r="2.5"/><path d="m20 17 2.5 2.5"/></svg>Jobs</button>
+    <button class="pt-tab pt-tab-hidden" data-tab="seeking"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M8.5 7.5V5.8A1.8 1.8 0 0 1 10.3 4h3.4a1.8 1.8 0 0 1 1.8 1.8v1.7"/><path d="M3 12.5h18"/></svg>Search Work</button>
+    <button class="pt-tab pt-tab-hidden" data-tab="club"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/><path d="M22 9v6"/></svg>Projects</button>
     <!-- Members: a club page's own tab (Jacob, 2026-10-12), shown in club mode only -->
-    <button class="pt-tab pt-tab-clubonly" data-tab="members"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.5 20a6.5 6.5 0 0 0-3-5.5"/></svg>Team Members</button>
-    <button class="pt-tab" data-tab="branding"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20a8 8 0 1 1 0-16 7 7 0 0 1 7 7 3 3 0 0 1-3 3h-1.5a1.5 1.5 0 0 0-1 2.6A2 2 0 0 1 12 20z"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="10" r="1" fill="currentColor" stroke="none"/></svg>Branding</button>
-    <button class="pt-tab" data-tab="account" id="pt-tab-account"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Account Settings</button>
+    <button class="pt-tab pt-tab-hidden" data-tab="members"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.5 20a6.5 6.5 0 0 0-3-5.5"/></svg>Team Members</button>
+    <button class="pt-tab" data-tab="account" id="pt-tab-account"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
     <!-- shown by portal.js only when the signed-in account is a Circuits.com admin -->
     <button class="pt-tab" data-tab="admin" id="pt-tab-admin" style="display:none"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20 6v6c0 5-3.4 8.6-8 9.5C7.4 20.6 4 17 4 12V6z"/><path d="m9 12 2 2 4-4"/></svg>Admin</button>
   </div>
@@ -124,6 +125,7 @@
   <!-- ===== seeking employment: Post Free Resume (Jacob, 2026-09-14). Box A the
        form, box B the buttons, box C Search the Job Board, top to bottom. ===== -->
   <section class="pt-panel" id="tab-seeking">
+    <div class="pt-jobs-switch" role="group" aria-label="Jobs"><button type="button" data-go-tab="hiring" aria-pressed="false">I&rsquo;m hiring</button><button type="button" data-go-tab="seeking" class="on" aria-pressed="true">I&rsquo;m looking for work</button></div>
     <div class="pt-tab-head">
       <div>
         <h2>Post Free Resume</h2>
@@ -147,6 +149,7 @@
       </div>
       <p class="pf-note">Open jobs posted by companies on Circuits.com, listed by the Circuits-Keywords&trade; they hire for.</p>
     </form>
+    <div class="pt-list-rec" id="pt-list-seeking"></div>
   </section>
 
   <!-- ===== account settings ===== -->
@@ -154,6 +157,8 @@
 
   <!-- ===== profile details: one form for the person or the company behind the account ===== -->
   <section class="pt-panel active" id="tab-profile">
+    <!-- Share your profile (2026-12-01): copy link and QR, what was worth keeping of the Branding tab -->
+    <div id="pt-share"></div>
     <div class="pf-form cb-plain">
       <div id="pt-fresh-note"></div>
       <section class="cb-card">
@@ -201,7 +206,7 @@
         <div class="auth-field"><label for="f-contact">Contact person <span class="req">*</span></label><input id="f-contact" type="text" required autocomplete="off">
           <p class="pf-note" data-club-text="">For a company: the person a buyer asks for.</p></div>
         <div class="auth-field"><label for="f-email">Public email <span class="req">*</span></label><input id="f-email" type="email" required autocomplete="off">
-          <p class="pf-note" data-club-text="Shown on your project&rsquo;s URL profile. Your sign-in email is under the Account Settings tab.">Shown on your profile. Your sign-in email is under Account Settings.</p></div>
+          <p class="pf-note" data-club-text="Shown on your project&rsquo;s URL profile. Your sign-in email is under Settings.">Shown on your profile. Your sign-in email is under Settings.</p></div>
       </div>
       <div class="pt-row">
         <div class="auth-field"><label for="f-website">Website</label><input id="f-website" type="text" placeholder="https://…" autocomplete="off"></div>
@@ -276,13 +281,14 @@
   <!-- hiring: Post Free Job (Jacob, 2026-09-14). Box A the form, box B the
        buttons, box C Search the Talent Board, top to bottom. Searching people happens on /talent. -->
   <section class="pt-panel" id="tab-hiring">
+    <div class="pt-jobs-switch" role="group" aria-label="Jobs"><button type="button" data-go-tab="hiring" class="on" aria-pressed="true">I&rsquo;m hiring</button><button type="button" data-go-tab="seeking" aria-pressed="false">I&rsquo;m looking for work</button></div>
     <div class="pt-section" style="margin-top:0;padding-top:0;border-top:0">
       <div class="pt-tab-head">
         <div>
           <h2>Post Free Job</h2>
           <p class="kit-intro">Post an open role under the Circuits-Keywords&trade; you hire for, free. Once Circuits.com
             approves it, the post runs for 30 days on the Job Board. Everyone who applies appears under
-            New Applicants on that post, under Your Listings.</p>
+            New Applicants on that post, under Jobs Posted below.</p>
         </div>
         <div class="pt-head-btns">
           <a class="btn btn-outline" href="/talent" target="_blank" rel="noopener">View Talent Board &#8599;</a>
@@ -327,102 +333,11 @@
         <p class="pf-note">Posted by people seeking employment, listed by the Circuits-Keywords&trade; that best describe their qualifications.</p>
       </form>
     </div>
-  </section>
-
-  <!-- Your Listings: every keyword listing with its stats, badges, banners and
-       upgrades, then the way to get more (the Get Listed page, Jacob 2026-09-03). -->
-  <section class="pt-panel" id="tab-listings">
-    <!-- Club Keywords (Jacob, 2026-10-28): a club page's own keyword tab.
-         Choose Your Free Club Keywords, then the pending and the live ones, in
-         the columns Club Admin uses. Filled by portal.js in club mode only;
-         everything else on this tab belongs to a person's page and hides. -->
-    <div id="pt-club-kw" class="pt-club-kw"></div>
-    <!-- One numbered row per keyword: the free listing itself, then which paid
-         extras it carries. Buying them happens on the Upgrades tab (Jacob,
-         2026-09-03), so this table only says where each keyword stands. -->
-    <div class="pt-upsell">
-      <div>
-        <b>Trust Badge, Sponsor Banner, Locked Position</b>
-        <p>Switch the extras you want on any keyword and send one request.</p>
-      </div>
-      <button type="button" class="btn btn-upgrade" id="pt-go-upgrades">Upgrade &rarr;</button>
-    </div>
-    <!-- with no keyword yet this one box carries the empty state too (Jacob, 2026-09-14);
-         moved to the top under the blue box (2026-11-23 list) -->
-    <div class="pt-empty pt-getlisted" id="pt-getlisted">
-      <div>
-        <b id="pt-getlisted-h">Choose Your Free Directory Keywords</b>
-        <p id="pt-getlisted-p">Add Up to 10 Circuits-Keywords&trade;</p>
-      </div>
-      <div class="pt-getlisted-btns">
-        <a class="btn btn-primary" href="/join">Get Listed For Free</a>
-      </div>
-    </div>
-    <!-- Choose Your Free Part Numbers (2026-11-23 list): the second door,
-         right under the keywords box. Part numbers go in through /join as
-         directory keywords until a parts inventory is built. -->
-    <div class="pt-empty pt-getlisted" id="pt-getparts">
-      <div>
-        <b>Choose Your Free Part Numbers</b>
-        <p>No Listings Yet. Add 10 Free Part Numbers</p>
-      </div>
-      <div class="pt-getlisted-btns">
-        <a class="btn btn-primary" href="/join">Add Part Numbers</a>
-      </div>
-    </div>
-    <h3 class="pt-sub-h cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>Directory Listings</h3>
-    <div class="pt-list" id="pt-listings"></div>
-    <!-- Both sides of Recruiting, back here (Jacob, 2026-09-13): the jobs a
-         company posted and the position a person wants, each at a glance.
-         Edit leads to the tab that changes it. -->
     <div class="pt-list-rec" id="pt-list-hiring">
       <h3 class="pt-sub-h cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M8.5 7.5V5.8A1.8 1.8 0 0 1 10.3 4h3.4a1.8 1.8 0 0 1 1.8 1.8v1.7"/><path d="M3 12.5h18"/></svg>Jobs Posted</h3>
       <div class="pt-list" id="pt-jobs"></div>
     </div>
-    <!-- Resumes Posted: the person's own listing, the same card as a job (Jacob, 2026-09-14) -->
-    <div class="pt-list-rec" id="pt-list-seeking"></div>
   </section>
-
-  <!-- Upgrades: the same keywords, with the paid extras switched on or off and
-       priced monthly or yearly. Nothing is charged here; a request goes to
-       Circuits.com, who confirm by email and take payment. -->
-  <section class="pt-panel" id="tab-upgrades">
-    <div class="pt-upgrade-head">
-      <div class="search-mode pt-billing" role="tablist" aria-label="Billing">
-        <button type="button" class="on" data-billing="month" role="tab" aria-selected="true">Monthly</button>
-        <button type="button" data-billing="year" role="tab" aria-selected="false">Yearly</button>
-      </div>
-      <span class="pt-billing-note" id="pt-billing-save"></span>
-    </div>
-    <div id="pt-upgrades"></div>
-  </section>
-
-
-  <!-- Members & Officers (Jacob, 2026-10-12, officers joined it 2026-10-28):
-       a club page's people and their invite links, a tab of their own. -->
-  <section class="pt-panel" id="tab-members">
-    <div class="pt-tab-head"><div><h2>Team Members</h2>
-      <p class="kit-intro">Everyone on the project. Add people by hand, or send an invite link: whoever signs up through it and confirms their email lands on the list Confirmed. Circuits.com approves each person before their badge shows on their own profile.</p></div></div>
-    <!-- Team Members only since 2026-11-27 (Officers removed; the one
-         officer on record moved into Team Members): a box and an invite link. Emails are private:
-         they are kept apart from the club page, readable by the owner and
-         Circuits.com only. Confirmed is set by the invite link, never typed. -->
-    <div class="cb-grid cb-people">
-          <section class="cb-card cb-span">
-            <h3 class="cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4.5-6.2"/></svg>Team Members <span class="pf-note" id="fold-members-n"></span></h3>
-            <p class="pf-note" style="margin:0 0 12px">A Team Member with a Circuits.com Profile URL gets a badge with the Project&rsquo;s name on their own profile, once approved.</p>
-            <div class="pt-people" id="f-members"></div>
-          </section>
-          <section class="cb-card cb-span">
-            <h3 class="cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></svg>Team Members Invite Link</h3>
-            <p class="pf-note" style="margin:0 0 12px">Send team members this link. Whoever creates an account through it, or signs in with it, is added to Team Members as Confirmed the moment their email is confirmed.</p>
-            <div id="pt-club-invites"></div>
-          </section>
-    </div>
-    <div class="pt-save-row cb-save"><button class="btn btn-primary pt-save-club cb-cta" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Save Team Members</span></button><span class="pt-save-msg" id="pt-members-msg" role="status"></span></div>
-  </section>
-
-  <!-- branding: the printable artwork (was the Promote tab until 2026-09-11) -->
 
   <!-- College Club (Jacob, 2026-10-01: its own tab, redrawn the same day).
        A switch at the top; the settings as three cards (the college, the
@@ -433,7 +348,7 @@
     <div class="pt-tab-head">
       <div>
         <h2 id="pt-club-h">Your Project</h2>
-        <p class="kit-intro" id="pt-club-intro">This is the complete Profile Page for Your Project, and includes the: Project&rsquo;s Title, Organization, Logo, Contact Person, About, a Promo Hub, and the Project Showcase. Only you, the creator, can edit it. Team members can be added and invited on the Team Members tab.</p>
+        <p class="kit-intro" id="pt-club-intro">This is the complete Profile Page for Your Project, and includes the: Project&rsquo;s Title, Organization, Logo, Contact Person, About, a Promo Hub, and the Project Showcase. Only you, the creator, can edit it. Team members are added and invited at the bottom of the project page.</p>
       </div>
       <div class="pt-head-btns"><a class="btn btn-outline" id="pt-projects-view" href="#" target="_blank" rel="noopener">View project page &#8599;</a></div>
     </div>
@@ -448,7 +363,7 @@
       <div class="cb-club-note" id="pt-club-mine" hidden></div>
       <section class="cb-card cb-create" id="pt-club-create">
         <h3 class="cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/><path d="M22 9v6"/></svg>Create Your Project&rsquo;s Page</h3>
-        <p class="pf-note" style="margin:0 0 14px">Your own profile stays as it is. The project gets a page of its own at circuits.com/<b>its-address</b>, owned by this account. You switch between your pages with the picker at the top of the dashboard.</p>
+        <p class="pf-note" style="margin:0 0 14px">Your own profile stays as it is. The project gets a page of its own at circuits.com/<b>its-address</b>, owned by this account. It shows under Projects on Listings, where you open it.</p>
         <div class="pt-row">
           <div class="auth-field"><label for="nc-name">Project Name <span class="req">*</span></label><input id="nc-name" type="text" maxlength="200" placeholder="IEEE Student Branch" autocomplete="off"></div>
           <div class="auth-field"><label for="nc-college">Organization or University Name <span class="req">*</span></label><input id="nc-college" type="text" maxlength="160" placeholder="University of Texas at Austin" autocomplete="off"></div>
@@ -557,11 +472,66 @@
     </div>
   </section>
 
-  <section class="pt-panel" id="tab-branding">
-    <p class="kit-intro">Print these and put your listing in front of people.
-    They pull your logo and link from your profile, so update it once and these follow.</p>
-    <div class="kit" id="promo-kit"></div>
+
+  <section class="pt-panel" id="tab-listings">
+    <!-- Club Keywords (Jacob, 2026-10-28): a project page's own keyword list,
+         filled by portal.js on a project page only; everything else on this
+         tab belongs to a person's page and hides there. -->
+    <div id="pt-club-kw" class="pt-club-kw"></div>
+    <!-- Listings (dashboard simplification, 2026-12-01): three sections, each
+         with its own add button. Keywords and Part Numbers are drawn by
+         renderListings() into #pt-listings; Projects are the project pages
+         this account runs, each opened like a listing. -->
+    <div class="pt-list" id="pt-listings"></div>
+    <section class="pt-lsec" id="pt-projects-sec">
+      <div class="pt-lsec-head">
+        <div><h3 class="pt-lsec-h">Projects</h3><p class="pt-lsec-sub">Project pages you run, each listed on Global Projects.</p></div>
+        <button type="button" class="btn btn-primary" id="pt-new-project">+ New project</button>
+      </div>
+      <div id="pt-proj-new-host"></div>
+      <div id="pt-projects-list"></div>
+    </section>
   </section>
+
+  <!-- Upgrades: the same keywords, with the paid extras switched on or off and
+       priced monthly or yearly. Nothing is charged here; a request goes to
+       Circuits.com, who confirm by email and take payment. -->
+  <section class="pt-panel" id="tab-upgrades">
+    <div class="pt-upgrade-head">
+      <div class="search-mode pt-billing" role="tablist" aria-label="Billing">
+        <button type="button" class="on" data-billing="month" role="tab" aria-selected="true">Monthly</button>
+        <button type="button" data-billing="year" role="tab" aria-selected="false">Yearly</button>
+      </div>
+      <span class="pt-billing-note" id="pt-billing-save"></span>
+    </div>
+    <div id="pt-upgrades"></div>
+  </section>
+
+
+  <!-- Members & Officers (Jacob, 2026-10-12, officers joined it 2026-10-28):
+       a club page's people and their invite links, a tab of their own. -->
+  <section class="pt-panel" id="tab-members">
+    <div class="pt-tab-head"><div><h2>Team Members</h2>
+      <p class="kit-intro">Everyone on the project. Add people by hand, or send an invite link: whoever signs up through it and confirms their email lands on the list Confirmed. Circuits.com approves each person before their badge shows on their own profile.</p></div></div>
+    <!-- Team Members only since 2026-11-27 (Officers removed; the one
+         officer on record moved into Team Members): a box and an invite link. Emails are private:
+         they are kept apart from the club page, readable by the owner and
+         Circuits.com only. Confirmed is set by the invite link, never typed. -->
+    <div class="cb-grid cb-people">
+          <section class="cb-card cb-span">
+            <h3 class="cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4.5-6.2"/></svg>Team Members <span class="pf-note" id="fold-members-n"></span></h3>
+            <p class="pf-note" style="margin:0 0 12px">A Team Member with a Circuits.com Profile URL gets a badge with the Project&rsquo;s name on their own profile, once approved.</p>
+            <div class="pt-people" id="f-members"></div>
+          </section>
+          <section class="cb-card cb-span">
+            <h3 class="cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></svg>Team Members Invite Link</h3>
+            <p class="pf-note" style="margin:0 0 12px">Send team members this link. Whoever creates an account through it, or signs in with it, is added to Team Members as Confirmed the moment their email is confirmed.</p>
+            <div id="pt-club-invites"></div>
+          </section>
+    </div>
+    <div class="pt-save-row cb-save"><button class="btn btn-primary pt-save-club cb-cta" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Save Team Members</span></button><span class="pt-save-msg" id="pt-members-msg" role="status"></span></div>
+  </section>
+
 
   <!-- admin: only rendered for staff, and every action behind it is enforced
        by the database, not by this tab being hidden -->
@@ -589,28 +559,32 @@
   <!-- Profiles Admin and Club Admin (Jacob, 2026-10-19): one switch, two sets
        of sub-tabs. Club Admin holds everything about student club pages, their
        keywords and the extras on them, so it can all be tested on its own. -->
+  <!-- Four groups (dashboard simplification, 2026-12-01): To Review holds
+       every kind of application, Profiles the accounts and listings, Projects
+       everything about project pages, Activity the notices and numbers. Each
+       sub-tab carries data-group; admin.js shows one group's sub-tabs. -->
   <div class="adm-mode" role="tablist" aria-label="Admin area">
-    <button type="button" class="adm-mode-btn on" data-mode="profiles" role="tab" aria-selected="true">Directory Admin</button>
-    <button type="button" class="adm-mode-btn" data-mode="clubs" role="tab" aria-selected="false">Project Admin</button>
-    <!-- Stats (Jacob, 2026-10-30): the numbers the founders watch -->
-    <button type="button" class="adm-mode-btn" data-mode="stats" role="tab" aria-selected="false">Stats</button>
+    <button type="button" class="adm-mode-btn" data-mode="review" role="tab" aria-selected="false">To Review</button>
+    <button type="button" class="adm-mode-btn on" data-mode="profiles" role="tab" aria-selected="true">Profiles</button>
+    <button type="button" class="adm-mode-btn" data-mode="projects" role="tab" aria-selected="false">Projects</button>
+    <button type="button" class="adm-mode-btn" data-mode="activity" role="tab" aria-selected="false">Activity</button>
   </div>
   <div class="adm-tabs" role="tablist">
-    <button type="button" class="adm-tab adm-stats" data-adm="stats">Stats</button>
-    <button type="button" class="adm-tab active" data-adm="companies"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2.2"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0M14 9h4M14 13h4"/></svg>All Profiles</button>
-    <button type="button" class="adm-tab" data-adm="accounts"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17.5 8.5v6M14.5 11.5h6"/></svg>Manage Accounts</button>
-    <button type="button" class="adm-tab" data-adm="listings"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>Listings</button>
-    <button type="button" class="adm-tab" data-adm="applications"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M8.5 13h7M8.5 16.5h5"/></svg>Website Applications</button>
-    <button type="button" class="adm-tab" data-adm="upgrades"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Upgrade Applications</button>
-    <button type="button" class="adm-tab" data-adm="employment"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M8.5 7.5V5.8A1.8 1.8 0 0 1 10.3 4h3.4a1.8 1.8 0 0 1 1.8 1.8v1.7"/><path d="M3 12.5h18"/></svg>Recruiting Applications</button>
-    <button type="button" class="adm-tab adm-club" data-adm="clubs"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/></svg>Projects</button>
-    <button type="button" class="adm-tab adm-club" data-adm="clubkw"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Project Keywords</button>
-    <button type="button" class="adm-tab adm-club" data-adm="clubapps"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M8.5 13h7M8.5 16.5h5"/></svg>Project Applications</button>
-        <button type="button" class="adm-tab adm-club" data-adm="clubppl"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.5 20a6.5 6.5 0 0 0-3-5.5"/></svg>Team Members</button>
-    <button type="button" class="adm-tab adm-club" data-adm="clubproj"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Showcase</button>
-    <button type="button" class="adm-tab adm-club" data-adm="clubup"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 15 8.5 22 9.3 16.8 14 18.2 21 12 17.6 5.8 21 7.2 14 2 9.3 9 8.5z"/></svg>Badges &amp; Upgrades</button>
-    <button type="button" class="adm-tab" data-adm="messages"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Notifications</button>
-    <button type="button" class="adm-tab" data-adm="activity"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Activity</button>
+    <button type="button" class="adm-tab adm-stats" data-adm="stats" data-group="activity">Stats</button>
+    <button type="button" class="adm-tab active" data-adm="companies" data-group="profiles"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2.2"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0M14 9h4M14 13h4"/></svg>All Profiles</button>
+    <button type="button" class="adm-tab" data-adm="accounts" data-group="profiles"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17.5 8.5v6M14.5 11.5h6"/></svg>Manage Accounts</button>
+    <button type="button" class="adm-tab" data-adm="listings" data-group="profiles"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>Listings</button>
+    <button type="button" class="adm-tab" data-adm="applications" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M8.5 13h7M8.5 16.5h5"/></svg>Website Applications</button>
+    <button type="button" class="adm-tab" data-adm="upgrades" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Upgrade Applications</button>
+    <button type="button" class="adm-tab" data-adm="employment" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M8.5 7.5V5.8A1.8 1.8 0 0 1 10.3 4h3.4a1.8 1.8 0 0 1 1.8 1.8v1.7"/><path d="M3 12.5h18"/></svg>Recruiting Applications</button>
+    <button type="button" class="adm-tab adm-club" data-adm="clubs" data-group="projects"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/></svg>Projects</button>
+    <button type="button" class="adm-tab adm-club" data-adm="clubkw" data-group="projects"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Project Keywords</button>
+    <button type="button" class="adm-tab adm-club" data-adm="clubapps" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M8.5 13h7M8.5 16.5h5"/></svg>Project Applications</button>
+        <button type="button" class="adm-tab adm-club" data-adm="clubppl" data-group="projects"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.5 20a6.5 6.5 0 0 0-3-5.5"/></svg>Team Members</button>
+    <button type="button" class="adm-tab adm-club" data-adm="clubproj" data-group="projects"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Showcase</button>
+    <button type="button" class="adm-tab adm-club" data-adm="clubup" data-group="projects"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 15 8.5 22 9.3 16.8 14 18.2 21 12 17.6 5.8 21 7.2 14 2 9.3 9 8.5z"/></svg>Badges &amp; Upgrades</button>
+    <button type="button" class="adm-tab" data-adm="messages" data-group="activity"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Notifications</button>
+    <button type="button" class="adm-tab" data-adm="activity" data-group="activity"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Activity</button>
   </div>
 
   <!-- Keyword Listings -->
@@ -1090,8 +1064,8 @@
 <script src="/vendor/qrcode-generator-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
 <script src="/store.js?v=03c3808e26"></script>
 <script src="/app.js?v=8d04f30ccc"></script>
-<script src="/portal.js?v=03f047a1b9"></script>
-<script src="/admin.js?v=0d85ca0830"></script>
+<script src="/portal.js?v=427ea96d20"></script>
+<script src="/admin.js?v=668d3d4fd9"></script>
 <script>
 /* Save profile, Save club and Save members all run the one save. Save club
    was never wired, so pressing it did nothing (Jacob, 2026-10-12: "Save

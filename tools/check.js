@@ -321,7 +321,9 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   /* Stats (Jacob, 2026-10-30): a third side beside Directory Admin and Club Admin */
   {
     const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8'), aj = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
-    assert.ok(/data-mode="clubs"[^>]*>Project Admin<\/button>[\s\S]{0,200}data-mode="stats"[^>]*>Stats<\/button>/.test(ph) && /<div class="panel stats-panel" data-adm="stats">/.test(ph), 'Stats is not a third option beside Directory Admin and Project Admin');
+    /* Admin in four groups since 2026-12-01; Stats sits under Activity */
+    assert.deepStrictEqual([...ph.matchAll(/class="adm-mode-btn[^"]*" data-mode="([a-z]+)"[^>]*>([^<]+)<\/button>/g)].map(m => m[1] + ':' + m[2]), ['review:To Review', 'profiles:Profiles', 'projects:Projects', 'activity:Activity'], 'Admin is not grouped into To Review, Profiles, Projects and Activity');
+    assert.ok(/data-adm="stats" data-group="activity"/.test(ph) && /<div class="panel stats-panel" data-adm="stats">/.test(ph), 'Stats is not under Activity');
     for(const step of ['Signed up', 'Confirmed their email', 'Have a page', 'Asked for any keyword', 'Have a live keyword'])
       assert.ok(aj.includes(`['${step}', f.`), 'the Stats funnel lost the step ' + step);
     assert.ok(/sb\.rpc\('admin_stats'/.test(fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8')) && /data-tip="\$\{esc\(p\.tip/.test(aj), 'the Stats page no longer reads admin_stats, or its charts lost their hover readout');
@@ -979,7 +981,9 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
   /* 2026-09-11 (Jacob): the Promote tab is called Branding. Same panel, the
      printable artwork; logo, about and social still live under Profile Details. */
   assert.ok(!portalHtml.includes('data-tab="promote"') && !portalHtml.includes('id="tab-promote"'), 'the Promote tab is back, it was renamed Branding');
-  assert.ok(/<button class="pt-tab" data-tab="branding">(?:<svg[\s\S]*?<\/svg>)?Branding<\/button>/.test(portalHtml) && portalHtml.includes('id="tab-branding"'), 'the dashboard lost its Branding tab');
+  /* 2026-12-01: the Branding tab is gone (archived in backups/branding-2026-12-01/); Share your profile keeps the link and QR */
+  assert.ok(!portalHtml.includes('data-tab="branding"') && !portalHtml.includes('id="tab-branding"') && fs.existsSync(path.join(ROOT, 'backups', 'branding-2026-12-01', 'print-kit.js')), 'the Branding tab is back, or its archive is missing');
+  assert.ok(portalHtml.includes('id="pt-share"') && /function renderShare\(\)/.test(fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8')), 'Share your profile is gone from the Profile tab');
   assert.ok(portalHtml.includes('data-tab="profile"'), 'the dashboard lost its Profile Details tab');
   // every company-level field still present in the one tab
   for (const id of ['f-handle', 'f-name', 'f-contact', 'f-email', 'f-phone', 'f-website',
@@ -1114,33 +1118,43 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
      listings table says what each keyword has, the tab beside it is where the
      paid extras are switched on. */
   /* Projects (2026-09-29) sits after Branding and is shown only to a club page */
-  assert.deepStrictEqual(tabs, ['profile', 'listings', 'upgrades', 'hiring', 'seeking', 'club', 'members', 'branding', 'account', 'admin'],
-    'the dashboard tabs are not Profile Details / Your Listings / Upgrades / Hire Talent / Search Work / Projects / Team Members / Branding / Account Settings / Admin');
+  /* dashboard simplification (2026-12-01): the visible tabs are Profile,
+     Listings, Upgrades, Jobs, Settings (and Admin); Search Work is the other
+     half of Jobs and Projects / Team Members open from Listings, so those
+     three buttons stay for the code that activates them but never show */
+  assert.deepStrictEqual(tabs, ['profile', 'listings', 'upgrades', 'hiring', 'seeking', 'club', 'members', 'account', 'admin'],
+    'the dashboard tab buttons are not profile / listings / upgrades / hiring / seeking / club / members / account / admin');
+  assert.deepStrictEqual([...tabStrip.matchAll(/<button class="pt-tab(?! pt-tab-hidden)[^"]*" data-tab="([a-z]+)"[^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]+)<\/button>/g)].map(m => m[2]),
+    ['Profile', 'Listings', 'Upgrades', 'Jobs', 'Settings', 'Admin'], 'the visible dashboard tabs are not Profile, Listings, Upgrades, Jobs, Settings, Admin');
+  assert.ok(['seeking', 'club', 'members'].every(t => new RegExp(`class="pt-tab pt-tab-hidden" data-tab="${t}"`).test(tabStrip)) && /\.pt-tab-hidden\{display:none!important\}/.test(fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')), 'Search Work, Projects or Team Members shows as a tab again');
   assert.ok(/data-tab="club">(?:<svg[\s\S]*?<\/svg>)?Projects</.test(portalHtml2) && portalHtml2.includes('id="tab-club"') && portalHtml2.includes('class="btn btn-primary pt-save-club cb-cta"'),
     'the Projects tab, or its own Save button, is missing');
   /* club mode (Jacob, 2026-10-12): a club page's tabs are Club Details, Club
      Keywords, Members, Branding, Account Settings, in that order; the person's
      own tabs are hidden; one owner adds officers, so only member invite links */
   { const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-    const order = ['club', 'listings', 'members', 'branding', 'account'].map(t => (css.match(new RegExp(`body\\.club-mode \\.pt-tab\\[data-tab="${t}"\\]\\{order:(\\d)\\}`)) || [])[1]);
-    assert.deepStrictEqual(order, ['1', '2', '3', '4', '5'], 'project mode tabs are not in the order Project Details, Project Keywords, Team Members, Branding, Account Settings');
-    assert.ok(/body\.club-mode \.pt-tab\[data-tab="profile"\],body\.club-mode \.pt-tab\[data-tab="upgrades"\],\s*body\.club-mode \.pt-tab\[data-tab="hiring"\],body\.club-mode \.pt-tab\[data-tab="seeking"\]\{display:none\}/.test(css), 'club mode still shows Profile Details, Upgrades, Hire Talent or Search Work');
-    assert.ok(/tabLabel\('club', club \? 'Project Details' : 'Projects'\);/.test(portalSrc2) && /tabLabel\('listings', club \? 'Project Keywords' : 'Your Listings'\);/.test(portalSrc2), 'project mode does not rename Project Details and Project Keywords');
+    /* a project page (2026-12-01) is one page: details, keywords, team members, with Back to Listings and no tabs */
+    assert.ok(/body\.club-mode:not\(\.admin-view\) \.pt-tabs\{display:none\}/.test(css) && /body\.club-mode:not\(\.admin-view\) #tab-club,\s*body\.club-mode:not\(\.admin-view\) #tab-listings,\s*body\.club-mode:not\(\.admin-view\) #tab-members\{display:block\}/.test(css), 'a project page is not one page of details, keywords and team members');
+    assert.ok(portalHtml2.indexOf('id="tab-club"') < portalHtml2.indexOf('id="tab-listings"') && portalHtml2.indexOf('id="tab-listings"') < portalHtml2.indexOf('id="tab-members"'), 'a project page does not read details, then keywords, then team members');
+    assert.ok(/id="pt-proj-back-btn">&larr; Back to Listings<\/button>/.test(portalHtml2) && /openPage\(ownPageSlug\(\), 'listings'\)/.test(portalSrc2), 'a project page has no way back to Listings');
+    assert.ok(/#pt-company-wrap\{display:none!important\}/.test(css), 'the page picker is back; projects open from Listings');
+    assert.ok(/tabLabel\('listings', club \? 'Project Keywords' : 'Listings'\);/.test(portalSrc2), 'the Listings tab is misnamed');
     /* officers are back on invite links, in their own box (Jacob, 2026-10-28) */
     /* Team Members only (2026-11-27): one invite link, no officer box or link anywhere */
     assert.ok(/\['member', 'Team Members', [^\]]*'pt-club-invites'\]\]/.test(portalSrc2) && !/pt-officer-invites|f-officers/.test(portalHtml2 + portalSrc2), 'an officer box or officer invite link is back on the dashboard');
-    const tm = portalHtml2.indexOf('id="tab-members"'), tb = portalHtml2.indexOf('id="tab-club"');
+    const tm = portalHtml2.indexOf('id="tab-members"'), tb = portalHtml2.indexOf('id="tab-admin"');
     assert.ok(['f-members', 'pt-club-invites'].every(id => { const i = portalHtml2.indexOf(`id="${id}"`); return i > tm && i < tb; }), 'Team Members and the Team Members Invite Link are not on the Team Members tab');
     assert.ok(/<label for="nc-name">Project Name <span class="req">\*<\/span><\/label>/.test(portalHtml2) && /<label for="nc-college">Organization or University Name <span class="req">\*<\/span><\/label>/.test(portalHtml2) && /Your Project&rsquo;s Circuits\.com URL <span class="req">\*<\/span>/.test(portalHtml2), 'the create-project fields are not marked required');
     assert.ok(/if\(!isClubPage\)\{\s*const mine = /.test(portalSrc2), 'saving a club page writes the club onto the owner\'s own profile');
     assert.ok(/document\.querySelectorAll\('\.pt-save, \.pt-save-club'\)\.forEach\(b => b\.addEventListener\('click', saveProfile\)\);/.test(portalHtml2), 'Save club and Save members are not wired to the save');
     assert.ok(/function pickerLabel\(c\)\{\s*return c\.kind === 'club' \? \(c\.name/.test(portalSrc2), 'the picker no longer names the person by their contact name and each club by its name'); }
   assert.ok(portalHtml2.indexOf('id="f-club"') > portalHtml2.indexOf('id="tab-club"') && portalHtml2.indexOf('id="pj-save"') > portalHtml2.indexOf('id="tab-club"')
-         && portalHtml2.indexOf('id="pj-save"') < portalHtml2.indexOf('id="tab-branding"'), 'the club settings and the project editor must both live inside the College Club tab');
+         && portalHtml2.indexOf('id="pj-save"') < portalHtml2.indexOf('id="tab-listings"'), 'the club settings and the project editor must both live inside the project page');
   /* the two Recruiting tabs are named for what they hold (Jacob, 2026-09-03,
      "respectively"): the jobs tab is Search Jobs, the recruit listing is Find
      Recruits; the ids stay hiring / seeking so nothing else moves */
-  assert.ok(/data-tab="hiring">(?:<svg[\s\S]*?<\/svg>)?Hire Talent</.test(portalHtml2) && /data-tab="seeking">(?:<svg[\s\S]*?<\/svg>)?Search Work</.test(portalHtml2), 'the Recruiting tabs are not named Hire Talent (jobs you post) and Search Jobs (your own listing)');
+  /* Jobs (2026-12-01): one tab, I'm hiring / I'm looking for work at the top of both halves */
+  assert.ok(/data-tab="hiring">(?:<svg[\s\S]*?<\/svg>)?Jobs</.test(portalHtml2) && (portalHtml2.match(/class="pt-jobs-switch"/g) || []).length === 2, 'Jobs is not one tab with the I\'m hiring / I\'m looking for work switch');
   assert.ok(!/tab-co|tab-ind|acct-company|acct-individual/.test(portalHtml2 + portalSrc2 + fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')),
     'the two-dashboard split is back (tab-co / tab-ind / acct-*)');
   assert.ok(!/account_type|cx_account_type/.test(portalSrc2 + fs.readFileSync(path.join(ROOT, 'nav.js'), 'utf8') + fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8')),
@@ -1274,8 +1288,10 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
      box under the keywords box, both at the top of Your Listings */
   for (const f of ['global.html', 'clubs.html']) assert.ok(/class="mini-btn green rv-btn"/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), `${f} lost its green Pause button`);
   { const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
-    assert.ok(ph.indexOf('id="pt-getlisted"') < ph.indexOf('id="pt-getparts"') && ph.indexOf('id="pt-getparts"') < ph.indexOf('>Directory Listings</h3>') && /Choose Your Free Part Numbers<\/b>/.test(ph),
-      'Your Listings does not open with Choose Your Free Directory Keywords, then Choose Your Free Part Numbers'); }
+    /* since 2026-12-01: Keywords, Part Numbers and Projects, each its own section with its own add button */
+    const pj = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
+    assert.ok(/listingSection\('Keywords', [^\n]*'\+ Add keywords'/.test(pj) && /listingSection\('Part Numbers', [^\n]*'\+ Add part numbers'/.test(pj) && /id="pt-new-project">\+ New project<\/button>/.test(ph) && ph.indexOf('id="pt-listings"') < ph.indexOf('id="pt-projects-sec"'),
+      'Listings is not Keywords, Part Numbers and Projects, each with its own add button'); }
   /* singular and plural meet (2026-11-23 list). normKw in store.js is the
      twin of norm_kw in tools/search-plurals.sql; this table is what the live
      database returned after the 2026-11-27 migration, so a change to one
@@ -1305,7 +1321,7 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
         assert.strictEqual(t.m(q, k), want, `matchesQuery("${q}", "${k}") should be ${want}`); }
     assert.ok(/companyPageFor\(q\)/.test(ap) && ['global.html', 'clubs.html', 'jobs.html', 'talent.html'].every(f => /goUnlessCompany\(/.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))), 'a search bar does not send an exact company name to its page'); }
   /* a project page's changes count as unsaved, like a profile's (2026-11-23 list) */
-  assert.ok(/\['tab-club', 'tab-members', 'tab-branding'\]\.forEach\(id => \{/.test(fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8')), 'edits on a project page no longer count as unsaved changes');
+  assert.ok(/\['tab-club', 'tab-members'\]\.forEach\(id => \{/.test(fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8')), 'edits on a project page no longer count as unsaved changes');
   /* a logo staff set in Website Applications reaches the profile */
   assert.ok(/logo    = case when new\.logo    is distinct from old\.logo/.test(fs.readFileSync(path.join(ROOT, 'tools', 'profile-sync.sql'), 'utf8')), 'the listing-to-profile mirror no longer carries the logo');
   /* Website Applications: the Trust Badge is a typed text box with Save Badge, nothing pre-filled (2026-11-23 list) */
@@ -1704,8 +1720,8 @@ const navSrc = fs.readFileSync(path.join(ROOT, 'nav.js'), 'utf8');
 const portalListings = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
 /* Your Listings (Jacob, 2026-09-03): the listings with their upgrades, then a
    Get Listed call to action pointing at the page; no inline request form */
-assert.ok(/data-tab="listings">(?:<svg[\s\S]*?<\/svg>)?Your Listings</.test(portalListings), 'the Listings tab is not called Your Listings');
-assert.ok(/class="pt-empty pt-getlisted"[\s\S]*?href="\/join"/.test(portalListings), 'Your Listings lost the Get Listed call to action');
+assert.ok(/data-tab="listings">(?:<svg[\s\S]*?<\/svg>)?Listings</.test(portalListings), 'the Listings tab is not called Listings');
+assert.ok(/<a class="btn btn-primary" href="\/join">\$\{addLabel\}<\/a>/.test(fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8')), 'Listings lost its add buttons to Get Listed');
 assert.ok(!/id="al-input"|id="pt-addkw"/.test(portalListings) && !/function wireAddListing/.test(fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8')), 'the inline Get another listing form is back, Get Listed is the page for that');
 const portalJsSrc = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
 assert.ok(/let tab = \(location\.hash \|\| ''\)\.replace\('#', ''\);[\s\S]{0,700}activateTab\(tab\)/.test(portalJsSrc), 'portal.js no longer opens the tab named in the hash (/portal#listings, /portal#seeking)');
@@ -2133,14 +2149,17 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
 /* --- Admin console order and Trust Badge attributes (Jacob, 2026-09-02) --- */
 {
   const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
-  const tabs = [...ph.matchAll(/class="adm-tab[^"]*" data-adm="([a-z]+)">(?:<svg[\s\S]*?<\/svg>)?([^<]+)</g)].map(m => m[1] + ':' + m[2]);
+  const tabs = [...ph.matchAll(/class="adm-tab[^"]*" data-adm="([a-z]+)" data-group="[a-z]+">(?:<svg[\s\S]*?<\/svg>)?([^<]+)</g)].map(m => m[1] + ':' + m[2]);
   assert.deepStrictEqual(tabs, ['stats:Stats', 'companies:All Profiles', 'accounts:Manage Accounts', 'listings:Listings', 'applications:Website Applications',
     'upgrades:Upgrade Applications', 'employment:Recruiting Applications', 'clubs:Projects', 'clubkw:Project Keywords', 'clubapps:Project Applications',
     'clubppl:Team Members', 'clubproj:Showcase', 'clubup:Badges &amp; Upgrades', 'messages:Notifications', 'activity:Activity'],
     'the admin sub-tabs are out of order or renamed: ' + tabs.join(', '));
   /* Profiles Admin / Club Admin (Jacob, 2026-10-19): a switch, and the five
      club sub-tabs marked adm-club so they show only under Club Admin */
-  assert.ok(/data-mode="profiles"[^>]*>Directory Admin<\/button>/.test(ph) && /data-mode="clubs"[^>]*>Project Admin<\/button>/.test(ph), 'the Directory Admin / Project Admin switch is gone');
+  /* four groups since 2026-12-01: each sub-tab names its group */
+  { const g = Object.fromEntries([...ph.matchAll(/data-adm="([a-z]+)" data-group="([a-z]+)"/g)].map(m => [m[1], m[2]]));
+    assert.deepStrictEqual(g, { stats: 'activity', companies: 'profiles', accounts: 'profiles', listings: 'profiles', applications: 'review', upgrades: 'review', employment: 'review',
+      clubs: 'projects', clubkw: 'projects', clubapps: 'review', clubppl: 'projects', clubproj: 'projects', clubup: 'projects', messages: 'activity', activity: 'activity' }, 'an admin sub-tab sits in the wrong group'); }
   assert.deepStrictEqual([...ph.matchAll(/class="adm-tab adm-club" data-adm="([a-z]+)"/g)].map(m => m[1]), ['clubs', 'clubkw', 'clubapps', 'clubppl', 'clubproj', 'clubup'], 'Project Admin is not Projects, Project Keywords, Project Applications, Team Members, Showcase (then Badges & Upgrades)');
   { const aj = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
     assert.ok(/const approved = \(\) => allApps\.filter\(a=>a\.status==='Approved' && !isClubApp\(a\)\);/.test(aj) && /const clubApproved = /.test(aj), 'club listings are not split from Profiles Admin');
@@ -2157,7 +2176,7 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
         ['Recruiting', /whoCell\(r\.display_name \|\| r\.handle,[^\n]*r\.photo_url\)/], ['Jobs', /whoCell\(j\.company_name,/]])
       assert.ok(re.test(aj), where + ' lost the profile pictures'); }
   assert.ok(/<th>Profile<\/th><th>Email<\/th><th>Created<\/th><th>Email Confirmed<\/th>/.test(ph) && /<h2>New Profiles<\/h2>/.test(ph), 'All Profiles lost its Created column, or New Profiles is gone from Website Applications');
-  assert.ok(/#tab-admin:not\(\.adm-clubs\) \.adm-tab\.adm-club,#tab-admin\.adm-clubs \.adm-tab:not\(\.adm-club\)\{display:none\}/.test(fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')), 'the admin switch no longer hides the other side\'s sub-tabs');
+  assert.ok(/#tab-admin\[data-adm-mode="review"\] \.adm-tab:not\(\[data-group="review"\]\)/.test(fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')), 'the admin groups no longer hide the other groups\' sub-tabs');
   for (const h of ['Keywords With Banners', 'Keywords With Badges']) {
     const i = ph.indexOf('<!-- ' + h + ' -->');
     assert.ok(i > 0 && /data-adm="listings"/.test(ph.slice(i, i + 120)), h + ' must live under the Listings tab');
@@ -2188,12 +2207,11 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
          Request button on the end. Its tab sits right of Listings and is blue,
          because it is the one tab that costs money. */
   const ptCss = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-  for (const th of ['Free listing', 'Trust Badge', 'Sponsor Banner', 'Locked Position']) {
-    assert.ok(pj.includes(`<th>${th}`), `the Your Listings table lost its ${th} column`);
-  }
+  /* since 2026-12-01 one Extras column carries the badge, the locked position and any banner, with Upgrade on the row */
+  assert.ok(pj.includes('<th>Extras</th>') && /Locked #\$\{escapeHtml\(String\(l\.locked_position\)\)\}/.test(pj) && /data-go-tab="upgrades">Upgrade<\/button>/.test(pj), 'the Listings table lost its Extras column or the Upgrade button on each row');
   assert.ok(/class="listings-table pt-ktable"/.test(pj) && /<td class="rank" data-label="#">\$\{i \+ 1\}<\/td>/.test(pj),
     'Your Listings is not a numbered table');
-  assert.ok(/class="pt-chevron" data-open=/.test(pj) && /class="pt-editor-row"><td colspan="7">\$\{listingEditor\(l\)\}/.test(pj),
+  assert.ok(/class="pt-chevron" data-open=/.test(pj) && /class="pt-editor-row"><td colspan="4">\$\{listingEditor\(l\)\}/.test(pj),
     'a listings row no longer opens into the editor');
   assert.ok(!/upgradePanel/.test(pj), 'the upgrades panel is back inside Your Listings; it has its own tab now');
   /* both sides of Recruiting sit under the keyword table (Jacob, 2026-09-03):
@@ -2203,14 +2221,13 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
      Posted and Resumes Posted under the keyword table; each tab keeps only
      its forms and a board search box. Recruiting is free: no upgrades,
      no fees, no paid preview. */
-  const seekTab = (ph.match(/<section class="pt-panel" id="tab-seeking">[\s\S]*?<\/section>/) || [''])[0];
-  const hireTab = (ph.match(/<section class="pt-panel" id="tab-hiring">[\s\S]*?<\/section>/) || [''])[0];
-  const listTab = (ph.match(/<section class="pt-panel" id="tab-listings">[\s\S]*?<\/section>/) || [''])[0];
-  assert.ok(/<h3 class="pt-sub-h[^"]*"[^>]*>(?:<svg[\s\S]*?<\/svg>)?Jobs Posted<\/h3>\s*<div class="pt-list" id="pt-jobs">/.test(listTab) && /id="pt-list-hiring"/.test(listTab), 'Jobs Posted is not on Your Listings');
-  assert.ok(/id="pt-list-seeking"/.test(listTab) && /Resumes Posted<\/h3>/.test(pj) && /data-resume-live="1"/.test(pj) && /data-new-jobs="1"/.test(pj), 'Resumes Posted is not on Your Listings as a job-shaped card');
-  assert.ok(/<h3 class="pt-sub-h[^"]*">(?:<svg[\s\S]*?<\/svg>)?Directory Listings<\/h3>\s*<div class="pt-list" id="pt-listings">/.test(listTab), 'the keyword table lost its Directory Listings title');
-  assert.ok(/<b id="pt-getlisted-h">Choose Your Free Directory Keywords<\/b>/.test(listTab) && /Add Up to 10 Circuits-Keywords&trade;<\/p>/.test(listTab) && !/data-go-tab="upgrades"/.test(listTab) && !/Sponsor Banner and Trust Badge upgrades/.test(listTab) && /pt-kw-pack/.test(pj), 'the Choose Your Free Directory Keywords box or the Upgrades keyword package is wrong (Jacob, 2026-09-16)');
-  assert.ok(!/pt-list-seeking|pt-jobs"/.test(seekTab + hireTab), 'a recruiting list is back on its old tab');
+  const panelOf = id => { const a = ph.indexOf(`<section class="pt-panel" id="${id}">`); const b = ph.indexOf('<section class="pt-panel"', a + 10); return a < 0 ? '' : ph.slice(a, b < 0 ? undefined : b); };
+  const seekTab = panelOf('tab-seeking'), hireTab = panelOf('tab-hiring'), listTab = panelOf('tab-listings');
+  /* since 2026-12-01 Jobs Posted sits under I'm hiring and Resumes Posted under I'm looking for work, on the Jobs tab */
+  assert.ok(/<h3 class="pt-sub-h[^"]*"[^>]*>(?:<svg[\s\S]*?<\/svg>)?Jobs Posted<\/h3>\s*<div class="pt-list" id="pt-jobs">/.test(hireTab) && /id="pt-list-hiring"/.test(hireTab), 'Jobs Posted is not on the Jobs tab');
+  assert.ok(/id="pt-list-seeking"/.test(seekTab) && /Resumes Posted<\/h3>/.test(pj) && /data-resume-live="1"/.test(pj) && /data-new-jobs="1"/.test(pj), 'Resumes Posted is not on the Jobs tab as a job-shaped card');
+  assert.ok(/<div class="pt-list" id="pt-listings"><\/div>/.test(listTab), 'the Listings tab lost its keyword and part number list');
+  assert.ok(!/pt-list-seeking|pt-jobs"/.test(listTab), 'a recruiting list is back on Listings');
   assert.ok(/<h2>Post Free Resume<\/h2>/.test(seekTab) && /Post A Resume<\/h3>/.test(pj) && /href="\/talent"[^>]*>View Talent Board</.test(pj) && /List Me on the Talent Board</.test(pj), 'the Search Jobs tab is not Post Free Resume with its two buttons');
   assert.ok((fs.readFileSync(path.join(ROOT, 'profile.js'), 'utf8').match(/' data-box="1"'/g) || []).length === 2, 'Jobs Posted and Resumes Posted are not their own boxes on a profile');
   assert.ok(/<h2>Post Free Job<\/h2>/.test(hireTab) && /<span id="job-form-h">Post Job<\/span>/.test(hireTab) && /id="job-post">List this Job on the Job Board</.test(hireTab) && /href="\/jobs"[^>]*>View Job Board</.test(hireTab) && /id="job-live-note"/.test(hireTab), 'the Hire Talent tab is not Post Free Job with its two buttons and the live note');
@@ -2458,8 +2475,8 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
   assert.ok(/const savingShort = u => `save \$\$\{u\.month \* 12 - u\.year\}`/.test(pj)
     && /const upHead = \(label, u\) =>/.test(pj) && /BILLING === 'year' \? ` <span class="th-save">\$\{savingShort\(u\)\}<\/span>` : ''/.test(pj),
     'the Trust Badge / Sponsor Banner / Locked Position headings do not show what yearly saves on each');
-  assert.ok(/id="pt-go-upgrades"/.test(ph) && /activateTab\('upgrades'\)/.test(pj),
-    'Your Listings has no call to action leading to the Upgrades tab');
+  assert.ok(/data-go-tab="upgrades">Upgrade<\/button>/.test(pj) && /const b = e\.target\.closest\('\[data-go-tab\]'\); if\(b\) activateTab\(b\.dataset\.goTab\);/.test(pj),
+    'Listings has no Upgrade button leading to the Upgrades tab');
   assert.ok(/\.pt-tab-upgrades\{color:#1f5fbf\}/.test(ptCss) && /\.btn-upgrade\{background:#1f5fbf/.test(ptCss),
     'the Upgrades tab and its buttons are no longer blue, which is what sets them apart');
   assert.ok(/month: BADGE_FEE,\s*year: BADGE_FEE_YEAR/.test(pj) && /month: LOCK_FEE,\s*year: LOCK_FEE_YEAR/.test(pj), 'the upgrade prices do not come from store.js');
