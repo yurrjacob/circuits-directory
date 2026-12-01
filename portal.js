@@ -763,7 +763,9 @@ function renderReviewStatus(){
     note.style.display = '';
     note.innerHTML = '<b>Still under review:</b> ' + kws.join(', ')
       + '. Your live listing' + (live.length > 1 ? 's are' : ' is') + ' unaffected.';
-  } else if(!live.length && PT.slug && !(PT.co && PT.co.kind === 'club')){
+  } else if(!live.length && PT.slug && !(PT.co && PT.co.kind === 'club') && progressDismissed()){
+    /* shown on its own only while the profile card is hidden; otherwise the
+       card carries it (2026-12-01: one box, not two) */
     /* no keywords at all (Jacob, 2026-10-30): most accounts stopped here.
        Say what is missing and put the way in at the top of every tab. */
     note.className = 'pt-kw-nudge';
@@ -1493,6 +1495,9 @@ function progressItems(){
     { label: 'Get listed under a keyword', done: live, href: '/join' }   // the keyword picker (Jacob, 2026-11-21)
   ];
 }
+function progressDismissed(){
+  try{ return (+localStorage.getItem(PROGRESS_KEY) || 0) > Date.now(); }catch(e){ return false; }
+}
 function renderProgress(){
   const box = el('pt-progress'); if(!box) return;
   if(!PT.slug){ box.hidden = true; return; }
@@ -1500,7 +1505,10 @@ function renderProgress(){
   const done = items.filter(i => i.done).length, pct = Math.round(done / items.length * 100);
   let until = 0; try{ until = +localStorage.getItem(PROGRESS_KEY) || 0; }catch(e){ until = 0; }
   if(pct >= 100 || until > Date.now()){ box.hidden = true; box.innerHTML = ''; return; }
-  const todo = items.filter(i => !i.done);
+  /* no keyword yet: the card says so with the button, in place of a chip and
+     the separate Buyers can't find you yet box (2026-12-01) */
+  const kwItem = items.find(i => i.href === '/join' && !i.done);
+  const todo = items.filter(i => !i.done && i !== kwItem);
   box.hidden = false;
   box.innerHTML = `<div class="pg">
       <div class="pg-head">
@@ -1511,11 +1519,14 @@ function renderProgress(){
       <div class="pg-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Profile ${pct}% complete">
         <span class="pg-fill" style="width:${pct}%"><i>${pct}%</i></span>
       </div>
-      <div class="pg-todo">${todo.map((t, i) => `<button type="button" class="pg-chip" data-pg="${i}">${escapeHtml(t.label)}</button>`).join('')}</div>
+      ${kwItem ? `<div class="pg-kw"><div><b>Buyers can't find you yet.</b> Pick up to 10 free Directory keywords and your page shows up when people search them.</div>
+        <a class="btn btn-primary" href="/join">Choose Your Free Directory Keywords</a></div>` : ''}
+      ${todo.length ? `<div class="pg-todo">${todo.map((t, i) => `<button type="button" class="pg-chip" data-pg="${i}">${escapeHtml(t.label)}</button>`).join('')}</div>` : ''}
     </div>`;
   el('pg-dismiss').onclick = () => {
     try{ localStorage.setItem(PROGRESS_KEY, String(Date.now() + PROGRESS_HIDE_MS)); }catch(e){}
     box.hidden = true;
+    renderReviewStatus();   // the keyword box stands alone while the card is hidden
   };
   box.querySelectorAll('[data-pg]').forEach(b => b.addEventListener('click', () => {
     const t = todo[+b.dataset.pg]; if(!t) return;
