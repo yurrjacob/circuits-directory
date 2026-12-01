@@ -2212,7 +2212,7 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
   const ptCss = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
   /* since 2026-12-01 one Extras column carries the badge, the locked position and any banner, with Upgrade on the row */
   assert.ok(pj.includes('<th>Upgrades</th>') && /Locked #\$\{escapeHtml\(String\(l\.locked_position\)\)\}/.test(pj) && /data-go-tab="upgrades">Upgrade<\/button>/.test(pj), 'the Listings table lost its Upgrades column or the Upgrade button on each row');
-  assert.ok(/class="listings-table pt-ktable"/.test(pj) && /<td class="rank" data-label="#">\$\{i \+ 1\}<\/td>/.test(pj),
+  assert.ok(/class="listings-table pt-ktable pt-ltable"/.test(pj) && /<td class="rank" data-label="#">\$\{i \+ 1\}<\/td>/.test(pj),
     'Your Listings is not a numbered table');
   assert.ok(/class="pt-chevron" data-open=/.test(pj) && /class="pt-editor-row"><td colspan="4">\$\{listingEditor\(l\)\}/.test(pj),
     'a listings row no longer opens into the editor');

@@ -515,6 +515,13 @@ function applyPageMode(co){
   const form = document.querySelector('#tab-profile > .pf-form, #pt-club-details-host > .pf-form');
   const host = club ? el('pt-club-details-host') : el('tab-profile');
   if(form && host && form.parentElement !== host) host.appendChild(form);
+  /* a project's organization sits beside its name (2026-12-01); the field
+     goes back to its own card for anything else */
+  const orgF = el('f-college') && el('f-college').closest('.auth-field'), nameF = el('f-name') && el('f-name').closest('.auth-field');
+  if(orgF && nameF){
+    if(!orgF.__home) orgF.__home = orgF.parentElement;
+    if(club) nameF.after(orgF); else if(orgF.parentElement !== orgF.__home) orgF.__home.appendChild(orgF);
+  }
   /* never leave the reader on a tab this page does not have */
   const active = document.querySelector('.pt-tab.active');
   const hidden = club ? ['profile', 'upgrades', 'hiring', 'seeking'] : ['members'];
@@ -2214,13 +2221,13 @@ function listingRows(list){
     <tr class="pt-krow ${open ? 'is-open' : ''}">
       <td class="rank" data-label="#">${i + 1}</td>
       <td data-label="Listing"><button type="button" class="pt-chevron" data-open="${l.id}" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${escapeHtml(l.keyword || '')}">${open ? '&#9662;' : '&#9656;'}</button>
-        <b>${escapeHtml(l.keyword || '(no keyword)')}</b> ${listingStatusChip(l)}</td>
-      <td data-label="Upgrades">${extras || DASH}</td>
-      <td class="row-actions" data-label="">
+        <b>${escapeHtml(l.keyword || '(no keyword)')}</b>${l.status === 'Approved' ? '' : ' ' + listingStatusChip(l)}</td>
+      <td data-label="Upgrades" class="${extras ? '' : 'is-empty'}">${extras || DASH}</td>
+      <td class="pt-acts-cell"><div class="row-actions">
+        ${l.status === 'Approved' ? `<label class="switch pt-list-sw"><input type="checkbox" data-live="${l.id}" ${l.paused ? '' : 'checked'}><span class="knob" aria-hidden="true"></span><span class="sw-text">${l.paused ? 'Paused' : 'Live'}</span></label>` : ''}
         ${l.status === 'Approved' ? `<button type="button" class="mini-btn pt-up-link" data-go-tab="upgrades">Upgrade</button>` : ''}
-        ${l.status === 'Approved' ? `<label class="switch pt-list-sw"><input type="checkbox" data-live="${l.id}" ${l.paused ? '' : 'checked'}><span class="knob" aria-hidden="true"></span><span class="sw-text">${l.paused ? 'Inactive' : 'Active'}</span></label>` : ''}
         <button class="mini-btn" data-edit="${l.id}">${open ? 'Close' : 'Edit'}</button>
-      </td>
+      </div></td>
     </tr>
     ${open ? `<tr class="pt-editor-row"><td colspan="4">${listingEditor(l)}</td></tr>` : ''}`; }).join('');
 }
@@ -2229,7 +2236,7 @@ function listingRows(list){
 function listingSection(title, sub, addLabel, list, empty){
   const head = `<div class="pt-lsec-head"><div><h3 class="pt-lsec-h">${title}</h3><p class="pt-lsec-sub">${sub}</p></div>
       <a class="btn btn-primary" href="/join">${addLabel}</a></div>`;
-  const body = list.length ? `<div class="table-wrap"><table class="listings-table pt-ktable">
+  const body = list.length ? `<div class="table-wrap"><table class="listings-table pt-ktable pt-ltable">
       <thead><tr><th class="rank">#</th><th>${title === 'Part Numbers' ? 'Part number' : 'Keyword'}</th><th>Upgrades</th><th></th></tr></thead>
       <tbody>${listingRows(list)}</tbody></table></div>`
     : `<p class="pf-note pt-lsec-empty">${empty}</p>`;
@@ -2257,16 +2264,16 @@ function renderListings(){
 function renderProjectList(){
   const host = el('pt-projects-list'); if(!host) return;
   const mine = (PT.pages || []).filter(p => p.kind === 'club');
-  host.innerHTML = mine.length ? `<div class="table-wrap"><table class="listings-table pt-ktable">
+  host.innerHTML = mine.length ? `<div class="table-wrap"><table class="listings-table pt-ktable pt-ltable">
       <thead><tr><th class="rank">#</th><th>Project</th><th>Address</th><th></th></tr></thead>
       <tbody>${mine.map((p, i) => `<tr>
         <td class="rank" data-label="#">${i + 1}</td>
         <td data-label="Project"><b>${escapeHtml(p.name || p.handle || p.slug)}</b></td>
         <td data-label="Address" class="cell-muted">${p.handle ? 'circuits.com/' + escapeHtml(p.handle) : ''}</td>
-        <td class="row-actions" data-label="">
+        <td class="pt-acts-cell"><div class="row-actions">
           ${p.handle ? `<a class="mini-btn" href="${escapeHtml(profileUrl(p.handle))}" target="_blank" rel="noopener">View page</a>` : ''}
-          <button type="button" class="btn btn-outline btn-sm" data-open-project="${escapeHtml(p.slug)}">Open</button>
-        </td></tr>`).join('')}</tbody></table></div>`
+          <button type="button" class="mini-btn pt-up-link" data-open-project="${escapeHtml(p.slug)}">Edit project</button>
+        </div></td></tr>`).join('')}</tbody></table></div>`
     : `<p class="pf-note pt-lsec-empty">No projects yet. A project gets its own page at circuits.com/its-name, listed on Global Projects, with its own keywords and team members.</p>`;
 }
 function ownPageSlug(){
