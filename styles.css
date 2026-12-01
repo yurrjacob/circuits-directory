@@ -3017,3 +3017,42 @@ body.club-mode:not(.admin-view) #tab-members{padding-top:26px}
 @media (max-width:720px){
   .pt-dgrid,.pt-brand-pair{grid-template-columns:minmax(0,1fr)}
 }
+
+/* A project page (2026-12-01) is one build: the company and club fields stay
+   in the form for companies but never show on a project page, and one Save
+   project at the bottom saves it all. */
+body.club-mode .pt-dgrid > .auth-field:has(#f-contact),
+body.club-mode .pt-dgrid > .auth-field:has(#f-email),
+body.club-mode .pt-dgrid > .auth-field:has(#f-website),
+body.club-mode .pt-dgrid > .auth-field:has(#f-phone),
+body.club-mode .pt-dgrid > .auth-field:has(#f-address),
+body.club-mode .pt-dgrid > .auth-field:has(#f-founded),
+body.club-mode .pt-dgrid > .auth-field:has(#f-employees),
+body.club-mode .pt-dgrid + .pf-note,
+body.club-mode .pt-brand-pair > .auth-field:has(#pt-cover),
+body.club-mode .pf-form .cb-card:has(#f-socials),
+body.club-mode .pf-form > .pt-save-row,
+body.club-mode #pt-club-intro,
+body.club-mode #tab-club .cb-logo-row:has(#pt-college-logo),
+body.club-mode #tab-club .auth-field:has(#f-other-link),
+body.club-mode #tab-club .cb-card:has(#f-join),
+body.club-mode #tab-club .cb-save:has(.pt-save-club){display:none}
+body.club-mode .pt-brand-pair{grid-template-columns:minmax(0,1fr)}
+body.club-mode #tab-club .cb-grid{grid-template-columns:minmax(0,1fr)}
+
+/* the build: pictures and videos as tiles, then + Add (upload or link) */
+.pj-media{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+.pj-tile{position:relative;width:120px;height:90px;border-radius:10px;overflow:hidden;background:var(--bg-soft);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700}
+.pj-tile img{width:100%;height:100%;object-fit:cover}
+.pj-tile i{position:absolute;left:6px;bottom:6px;font-style:normal;font-size:.72rem;background:var(--dark);color:#fff;padding:2px 6px;border-radius:6px}
+.pj-tile button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.pj-add-menu{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg-soft)}
+.pj-add-menu[hidden]{display:none}
+.pj-or{color:var(--muted);font-size:.9rem}
+.pj-link-row{display:flex;gap:8px;flex:1 1 320px}
+.pj-link-row input{flex:1;min-width:0}
+.pj-add-menu .field-hint{flex-basis:100%;margin:0}
+.pt-ckw-list{list-style:none;margin:0;padding:0}
+.pt-ckw-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+/* the profile-complete bar asks for company details; a project page has none */
+body.club-mode #pt-progress{display:none!important}

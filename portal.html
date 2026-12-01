@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="/styles.css?v=820ec808cc">
+<link rel="stylesheet" href="/styles.css?v=0331d2a182">
 <!-- A confirmation link is meant for /welcome, the on-boarding page. If the
      project's redirect allow list sends it here instead, forward it before
      supabase-js reads the tokens out of the address bar, hash and all, so the
@@ -162,7 +162,7 @@
     <div class="pf-form cb-plain">
       <div id="pt-fresh-note"></div>
       <section class="cb-card">
-      <h3 class="cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span data-club-text="Your Project&rsquo;s Details">Your details</span></h3>
+      <h3 class="cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span data-club-text="The project">Your details</span></h3>
       <div class="pt-addr-title">
       <div class="auth-field pt-addr-field">
         <label for="f-handle">Your Circuits.com address</label>
@@ -186,8 +186,8 @@
 
       <!-- Your details (2026-12-01): one two-column grid, tagline across both -->
       <div class="pt-dgrid">
-        <div class="auth-field"><label for="f-name">Name (Company, Club or Org) <span class="req">*</span></label><input id="f-name" type="text" maxlength="120" required autocomplete="off">
-          <p class="pf-note" data-club-text="Your company, organization or university&rsquo;s name. This is the heading on your project&rsquo;s profile and the name shown in search results.">Your name, or your company's. The heading on your profile and the name people see in search results.</p></div>
+        <div class="auth-field"><label for="f-name"><span data-club-text="Project name">Name (Company or Organization)</span> <span class="req">*</span></label><input id="f-name" type="text" maxlength="120" required autocomplete="off">
+          <p class="pf-note" data-club-text="The heading on your project page and its name on Global Projects.">Your name, or your company's. The heading on your profile and the name people see in search results.</p></div>
         <div class="auth-field"><label for="f-contact">Contact person <span class="req">*</span></label><input id="f-contact" type="text" required autocomplete="off">
           <p class="pf-note" data-club-text="">For a company: the person a buyer asks for.</p></div>
         <div class="auth-field"><label for="f-email">Public email <span class="req">*</span></label><input id="f-email" type="email" required autocomplete="off">
@@ -195,7 +195,7 @@
         <div class="auth-field"><label for="f-website">Website</label><input id="f-website" type="text" placeholder="https://…" autocomplete="off"></div>
         <div class="auth-field"><label for="f-phone">Public phone</label><input id="f-phone" type="text" autocomplete="off"></div>
         <div class="auth-field"><label for="f-address">Address (City, Country)</label><input id="f-address" type="text" placeholder="Austin, USA" autocomplete="off"></div>
-        <div class="auth-field pt-dspan"><label for="f-tagline">Tagline</label><input id="f-tagline" type="text" maxlength="160" placeholder="Authorised distributor of analog and power ICs" autocomplete="off"></div>
+        <div class="auth-field pt-dspan"><label for="f-tagline"><span data-club-text="One-line summary">Tagline</span></label><input id="f-tagline" type="text" maxlength="160" placeholder="Authorised distributor of analog and power ICs" autocomplete="off"></div>
         <div class="auth-field"><label for="f-founded">Founded</label><input id="f-founded" type="text" placeholder="1998" autocomplete="off"></div>
         <div class="auth-field"><label for="f-employees"><span data-club-text="Number of Team Members">Employees</span></label><input id="f-employees" type="text" placeholder="50 to 200" autocomplete="off"></div>
       </div>
@@ -206,10 +206,10 @@
            (merged here 2026-09-02, Jacob: fewer tabs). One form, one Save. -->
       </section>
       <section class="cb-card">
-      <h3 class="cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20a8 8 0 1 1 0-16 7 7 0 0 1 7 7 3 3 0 0 1-3 3h-1.5a1.5 1.5 0 0 0-1 2.6A2 2 0 0 1 12 20z"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="10" r="1" fill="currentColor" stroke="none"/></svg>About &amp; Branding</h3>
+      <h3 class="cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20a8 8 0 1 1 0-16 7 7 0 0 1 7 7 3 3 0 0 1-3 3h-1.5a1.5 1.5 0 0 0-1 2.6A2 2 0 0 1 12 20z"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="10" r="1" fill="currentColor" stroke="none"/></svg><span data-club-text="Logo and about">About &amp; Branding</span></h3>
       <!-- logo and banner side by side (2026-12-01) -->
       <div class="pt-brand-pair">
-        <div class="auth-field"><label for="pt-logo">Logo or profile picture</label>
+        <div class="auth-field"><label for="pt-logo"><span data-club-text="Project logo">Logo or profile picture</span></label>
           <div class="cb-logo-row">
             <div class="cb-logo-prev" id="pt-logo-prev"></div>
             <div class="cb-logo-acts">
@@ -241,7 +241,7 @@
         <p class="pf-note" data-club-text="Shown across the top of your project&rsquo;s profile with the logo standing on it. A wide picture, around 1200 by 300, looks best; up to 4 MB.">Shown across the top of your profile with the logo standing on it. A wide picture, around 1200 by 300, looks best; up to 4 MB.</p>
       </div>
       </div>
-      <div class="auth-field"><label for="f-desc">About</label>
+      <div class="auth-field"><label for="f-desc"><span data-club-text="About the project">About</span></label>
         <textarea id="f-desc" rows="6" maxlength="2000" placeholder="What you do, what you supply, who you serve." autocomplete="off"></textarea>
         <p class="pf-note" data-club-text="Shown on your project&rsquo;s profile page.">Shown on your profile page.</p>
       </div>
@@ -355,7 +355,7 @@
       <div class="pt-club-fields">
         <div class="cb-grid">
           <section class="cb-card">
-            <h3 class="cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/><path d="M22 9v6"/></svg>Your Organization</h3>
+            <h3 class="cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/><path d="M22 9v6"/></svg>Organization <span class="cell-muted">(optional)</span></h3>
             <div class="cb-logo-row">
               <div class="cb-logo-prev" id="pt-college-prev"><span class="rp-img-ph">Logo</span></div>
               <div class="cb-logo-acts">
@@ -387,66 +387,40 @@
         <div class="pt-save-row cb-save"><button class="btn btn-primary pt-save-club cb-cta" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Save Project</span></button><span class="pt-save-msg" id="pt-club-msg" role="status"></span></div>
       </div>
     </div>
+    <!-- The build (2026-12-01): a project is one build, not a club holding a
+         showcase of sub-projects. Its pictures, videos, documents and parts
+         are one projects row, edited here and saved by Save project. -->
     <div class="pt-club-fields" id="pt-club-showcase">
-      <section class="cb-card cb-showcase">
-        <h3 class="cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg>Project Showcase</h3>
-        <p class="pf-note" style="margin:0 0 12px">Each project is a thumbnail on your page that opens a card: the team, the build pictures, the documents, the videos.</p>
-        <div class="pt-project-list" id="pt-project-list"></div>
-      </section>
       <section class="cb-card" id="pj-form">
-        <h3 class="cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="pj-form-h">Add a project</span></h3>
         <input type="hidden" id="pj-id" value="">
-        <div class="cb-form2">
-          <div>
-            <div class="grid2">
-              <div class="auth-field"><label for="pj-title">Project title</label><input id="pj-title" type="text" maxlength="120" placeholder="Solar tracker" autocomplete="off"></div>
-              <div class="auth-field"><label for="pj-year">Year</label><input id="pj-year" type="text" maxlength="20" placeholder="2026" autocomplete="off"></div>
+        <h3 class="cb-h">Pictures and videos</h3>
+        <p class="pf-note" style="margin:0 0 12px">The first picture is the cover.</p>
+        <div class="pj-media" id="pj-media-list"></div>
+        <div class="pj-add">
+          <button type="button" class="btn btn-outline" id="pj-add-media" aria-expanded="false" aria-controls="pj-add-menu">+ Add pictures or videos</button>
+          <div class="pj-add-menu" id="pj-add-menu" hidden>
+            <label class="btn btn-outline cb-file">Upload a file<input id="pj-media-file" type="file" multiple accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime"></label>
+            <span class="pj-or">or</span>
+            <div class="pj-link-row">
+              <input id="pj-link" type="text" maxlength="300" placeholder="Paste a YouTube, Vimeo or video link" aria-label="Video link" autocomplete="off">
+              <button type="button" class="btn btn-primary" id="pj-link-add">Add link</button>
             </div>
-            <div class="auth-field"><label for="pj-summary">What it is and what it does</label>
-              <textarea id="pj-summary" rows="7" maxlength="2000" placeholder="The problem, the design, the result." autocomplete="off"></textarea></div>
-            <!-- Videos three ways (Jacob, 2026-10-28): upload one, a YouTube
-                 URL, or paste any other link -->
-            <div class="auth-field"><label for="pj-video-file">Videos</label>
-              <div class="pj-video-up">
-                <label class="btn btn-outline cb-file">Choose Video<input id="pj-video-file" type="file" accept="video/mp4,video/webm,video/quicktime"></label>
-                <span class="field-hint">MP4, WebM or MOV, up to 50 MB. It plays on the card.</span>
-              </div>
-              <div class="kw-tags cb-chips" id="pj-video-list"></div></div>
-            <div class="auth-field"><label for="pj-youtube">YouTube URL</label>
-              <input id="pj-youtube" type="text" maxlength="300" placeholder="https://youtu.be/…" autocomplete="off"></div>
-            <div class="auth-field"><label for="pj-videos">Or paste a video URL <span class="cell-muted">(one per line)</span></label>
-              <textarea id="pj-videos" rows="2" maxlength="2000" placeholder="https://vimeo.com/… or any other link" autocomplete="off"></textarea>
-              <p class="field-hint">YouTube and Vimeo links play on the card. Any other link is shown as a link.</p></div>
-          </div>
-          <div>
-            <div class="auth-field"><label for="pj-pics">Pictures</label>
-              <label class="cb-drop"><input id="pj-pics" type="file" multiple accept="image/png,image/jpeg,image/webp"><span class="cb-drop-btn">Choose Pictures</span><small>The first one is the cover. PNG or JPEG, up to 10 MB each.</small></label>
-              <div class="kw-tags cb-chips" id="pj-pics-list"></div></div>
-            <div class="auth-field"><label for="pj-docs">Build documents</label>
-              <label class="cb-drop"><input id="pj-docs" type="file" multiple accept="application/pdf,image/png,image/jpeg,image/webp"><span class="cb-drop-btn">Choose Documents</span><small>Schematics, reports, slides. PDF, PNG or JPEG, up to 10 MB each.</small></label>
-              <div class="kw-tags cb-chips" id="pj-docs-list"></div></div>
-            <div class="auth-field"><label for="pj-other">Other documents</label>
-              <label class="cb-drop"><input id="pj-other" type="file" multiple accept="application/pdf,image/png,image/jpeg,image/webp"><span class="cb-drop-btn">Choose Documents</span><small>Posters, datasheets, anything else worth attaching.</small></label>
-              <div class="kw-tags cb-chips" id="pj-other-list"></div></div>
+            <p class="field-hint">Pictures: PNG, JPEG or WebP, up to 10 MB. Videos: MP4, WebM or MOV up to 50 MB, or a link.</p>
           </div>
         </div>
+        <h3 class="cb-h" style="margin-top:22px">Documents</h3>
+        <label class="cb-drop"><input id="pj-docs" type="file" multiple accept="application/pdf,image/png,image/jpeg,image/webp"><span class="cb-drop-btn">+ Add documents</span><small>Schematics, reports, build notes. PDF, PNG or JPEG, up to 10 MB each.</small></label>
+        <div class="kw-tags cb-chips" id="pj-docs-list"></div>
         <!-- Project Parts (Jacob, 2026-10-28): up to 10 rows. Links holds
              Directory, our search for the part, and Datasheet, an upload. -->
-        <h4 class="cb-h cb-h-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Project Parts <span class="pf-note" id="pj-parts-n"></span></h4>
+        <h4 class="cb-h cb-h-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Parts used <span class="cell-muted">(optional)</span> <span class="pf-note" id="pj-parts-n"></span></h4>
         <p class="pf-note" style="margin:0 0 10px">Up to 10 parts. Directory searches Circuits.com for the part name; attach a datasheet to link it too.</p>
         <div class="pj-parts-wrap"><table class="pj-parts">
           <thead><tr><th>Part Name</th><th>What It Does</th><th>Quantity</th><th>Links</th><th>Remove Part</th></tr></thead>
           <tbody id="pj-parts"></tbody>
         </table></div>
         <button type="button" class="mini-btn green" id="pj-part-add">+ Add part</button>
-        <h4 class="cb-h cb-h-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4.5-6.2"/></svg>Project Team <span class="pf-note" id="fold-pjteam-n"></span></h4>
-        <p class="pf-note" style="margin:0 0 10px">Address is the member's circuits.com/<b>address</b>. Members without one are named only. Tagged members get a Project badge on their profile.</p>
-        <div class="pt-list cb-rows" id="f-pjteam"></div>
-        <div class="pt-save-row cb-save">
-          <button class="btn btn-primary cb-cta" type="button" id="pj-save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Save &amp; Add to Showcase</span></button>
-          <button class="mini-btn" type="button" id="pj-cancel" style="display:none">Cancel</button>
-          <span class="pf-note" id="pj-msg" style="margin:0"></span>
-        </div>
+        <span class="pf-note" id="pj-msg" style="margin:0"></span>
       </section>
     </div>
   </section>
@@ -508,7 +482,7 @@
             <div id="pt-club-invites"></div>
           </section>
     </div>
-    <div class="pt-save-row cb-save"><button class="btn btn-primary pt-save-club cb-cta" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Save Team Members</span></button><span class="pt-save-msg" id="pt-members-msg" role="status"></span></div>
+    <div class="pt-save-row cb-save"><button class="btn btn-primary pt-save-club cb-cta" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Save project</span></button><span class="pt-save-msg" id="pt-members-msg" role="status"></span></div>
   </section>
 
 
@@ -1043,7 +1017,7 @@
 <script src="/vendor/qrcode-generator-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
 <script src="/store.js?v=03c3808e26"></script>
 <script src="/app.js?v=8d04f30ccc"></script>
-<script src="/portal.js?v=af82b796b0"></script>
+<script src="/portal.js?v=6d3ff4f85c"></script>
 <script src="/admin.js?v=668d3d4fd9"></script>
 <script>
 /* Save profile, Save club and Save members all run the one save. Save club

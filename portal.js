@@ -315,37 +315,40 @@ async function initPortal(){
 /* ===== Projects (Jacob's hiring brief, 2026-09-29): the club's showcase =====
    One card per project on the club page; every team member with an address
    gets a Project badge on their own profile, linked back to the card. */
-const PJ = { list: [], pics: [], docs: [], other: [], vids: [], parts: [], wired: false };
+/* The build (2026-12-01): a project page is one build. Its pictures, videos,
+   documents and parts are one row in projects, the oldest the page has (a
+   page from the showcase days may hold more; only this one is edited and
+   shown). Save project saves the page and this row together. */
+const PJ = { row: null, pics: [], vids: [], links: [], docs: [], parts: [], wired: false };
 const PJ_YT_RE = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)[A-Za-z0-9_-]{6,}/i;
 async function renderProjects(){
-  const list = el('pt-project-list'); if(!list) return;
-  if(!PT.slug || !(PT.co && PT.co.kind === 'club')){
-    list.innerHTML = '<div class="cb-empty">Save the club settings above first. Projects go on the page once it is a club.</div>';
-    if(!PJ.wired){ PJ.wired = true; wireProjects(); pjSetMode(null); }
-    return;
-  }
-  PJ.list = await fetchProjects(PT.slug);
-  list.innerHTML = PJ.list.length ? PJ.list.map(p => {
-    const cover = isLogoUrl(p.cover_url) ? p.cover_url : '';
-    return `<div class="pt-project">
-      ${cover ? `<img src="${escapeHtml(cover)}" alt="">` : `<div class="pt-project-ph">${escapeHtml(p.title.slice(0, 1).toUpperCase())}</div>`}
-      <div class="pt-project-b"><b>${escapeHtml(p.title)}${p.year ? ` <span class="pf-year">${escapeHtml(String(p.year))}</span>` : ''}</b>
-        <span class="pf-note">${(p.team || []).length} on the team &middot; ${(p.parts || []).length} parts &middot; ${(p.pics || []).length} pictures &middot; ${(p.docs || []).length + (p.other_docs || []).length} documents &middot; ${(p.videos || []).length} videos</span>
-        <div class="pt-project-acts">
-          <button type="button" class="mini-btn" data-edit-pj="${escapeHtml(p.id)}">Edit</button>
-          <button type="button" class="mini-btn danger" data-del-pj="${escapeHtml(p.id)}">Delete</button>
-        </div></div></div>`; }).join('')
-    : '<div class="cb-empty">No projects yet. Add the first one below and it appears on your page as a thumbnail.</div>';
-  if(!PJ.wired){ PJ.wired = true; wireProjects(); pjSetMode(null); }
+  if(!el('pj-form')) return;
+  if(!PJ.wired){ PJ.wired = true; wireProjects(); }
+  if(!PT.slug || !(PT.co && PT.co.kind === 'club')){ pjLoad(null); return; }
+  const list = await fetchProjects(PT.slug);
+  pjLoad(list.length ? list[list.length - 1] : null);
+}
+function pjLoad(p){
+  PJ.row = p || null;
+  el('pj-id').value = p ? p.id : '';
+  PJ.pics = p && Array.isArray(p.pics) ? p.pics.slice() : [];
+  PJ.docs = [...(p && Array.isArray(p.docs) ? p.docs : []), ...(p && Array.isArray(p.other_docs) ? p.other_docs : [])];
+  const vids = p && Array.isArray(p.videos) ? p.videos.filter(Boolean) : [];
+  PJ.vids = vids.filter(u => UPLOADED_VIDEO_RE.test(u));
+  PJ.links = vids.filter(u => !UPLOADED_VIDEO_RE.test(u));
+  PJ.parts = p && Array.isArray(p.parts) ? p.parts.map(x => Object.assign({}, x)) : [];
+  pjDraw(); pjPartsDraw();
+  el('pj-msg').textContent = '';
 }
 function pjDraw(){
-  const pics = el('pj-pics-list'), docs = el('pj-docs-list');
-  if(pics) pics.innerHTML = PJ.pics.map((p, i) => `<span class="kw-tag"><img src="${escapeHtml(p.url)}" alt="" style="width:22px;height:22px;object-fit:cover;border-radius:4px">${escapeHtml(p.caption || 'Picture')}${i === 0 ? ' <i class="pf-note">cover</i>' : ''}<button type="button" data-rmpjpic="${i}" aria-label="Remove">&times;</button></span>`).join('');
+  const media = el('pj-media-list');
+  if(media) media.innerHTML = [
+    ...PJ.pics.map((p, i) => `<span class="pj-tile"><img src="${escapeHtml(p.url)}" alt="${escapeHtml(p.caption || 'Picture')}">${i === 0 ? '<i>Cover</i>' : ''}<button type="button" data-rmpjpic="${i}" aria-label="Remove this picture">&times;</button></span>`),
+    ...PJ.vids.map((u, i) => `<span class="pj-tile pj-tile-v"><span>Video ${i + 1}</span><button type="button" data-rmpjvid="${i}" aria-label="Remove this video">&times;</button></span>`),
+    ...PJ.links.map((u, i) => `<span class="pj-tile pj-tile-v"><a href="${escapeHtml(u)}" target="_blank" rel="noopener">${PJ_YT_RE.test(u) ? 'YouTube' : /vimeo\.com/i.test(u) ? 'Vimeo' : 'Video link'}</a><button type="button" data-rmpjlink="${i}" aria-label="Remove this link">&times;</button></span>`)
+  ].join('') || '<p class="pf-note" style="margin:0">No pictures or videos yet.</p>';
+  const docs = el('pj-docs-list');
   if(docs) docs.innerHTML = PJ.docs.map((d, i) => `<span class="kw-tag">${escapeHtml(d.name || 'Document')}<button type="button" data-rmpjdoc="${i}" aria-label="Remove">&times;</button></span>`).join('');
-  const other = el('pj-other-list');
-  if(other) other.innerHTML = PJ.other.map((d, i) => `<span class="kw-tag">${escapeHtml(d.name || 'Document')}<button type="button" data-rmpjother="${i}" aria-label="Remove">&times;</button></span>`).join('');
-  const vids = el('pj-video-list');
-  if(vids) vids.innerHTML = PJ.vids.map((u, i) => `<span class="kw-tag"><a href="${escapeHtml(u)}" target="_blank" rel="noopener">Video ${i + 1}</a><button type="button" data-rmpjvid="${i}" aria-label="Remove">&times;</button></span>`).join('');
 }
 /* Project Parts (Jacob, 2026-10-28): up to 10 rows of name, what it does,
    quantity; Links is Directory (our search for the name) over Datasheet (an
@@ -371,58 +374,54 @@ function pjPartsDraw(){
   const n = el('pj-parts-n'); if(n) n.textContent = PJ.parts.length ? '\u00b7 ' + PJ.parts.length + ' of ' + PJ_PARTS_MAX : '';
   const add = el('pj-part-add'); if(add) add.disabled = PJ.parts.length >= PJ_PARTS_MAX;
 }
-function pjSetMode(p){
-  el('pj-id').value = p ? p.id : '';
-  el('pj-form-h').textContent = p ? 'Edit project' : 'Add a project';
-  const lab = el('pj-save').querySelector('span'); if(lab) lab.textContent = p ? 'Save changes' : 'Save & Add to Showcase'; else el('pj-save').textContent = p ? 'Save changes' : 'Save & Add to Showcase';
-  el('pj-cancel').style.display = p ? '' : 'none';
-  el('pj-title').value = p ? p.title || '' : '';
-  el('pj-year').value = p ? p.year || '' : '';
-  el('pj-summary').value = p ? p.summary || '' : '';
-  PJ.pics = p && Array.isArray(p.pics) ? p.pics.slice() : [];
-  PJ.docs = p && Array.isArray(p.docs) ? p.docs.slice() : [];
-  PJ.other = p && Array.isArray(p.other_docs) ? p.other_docs.slice() : [];
-  /* the saved list splits back into the three ways it was added */
-  const vids = p && Array.isArray(p.videos) ? p.videos.filter(Boolean) : [];
-  PJ.vids = vids.filter(u => UPLOADED_VIDEO_RE.test(u));
-  const yt = vids.find(u => !UPLOADED_VIDEO_RE.test(u) && PJ_YT_RE.test(u)) || '';
-  el('pj-youtube').value = yt;
-  el('pj-videos').value = vids.filter(u => !UPLOADED_VIDEO_RE.test(u) && u !== yt).join('\n');
-  PJ.parts = p && Array.isArray(p.parts) ? p.parts.map(x => Object.assign({}, x)) : [];
-  pjDraw();
-  pjPartsDraw();
-  renderRepeater('pjteam', p && Array.isArray(p.team) ? p.team : [], ['handle', 'name', 'role'], ['Circuits.com address', 'Name', 'Role']);
-  el('pj-msg').textContent = '';
-}
 function wireProjects(){
   const say = (t, bad) => { const m = el('pj-msg'); m.textContent = t; m.style.color = bad ? '#b3261e' : '#3f6300'; };
-  const uploadList = async (input, into, picsOnly) => {
-    const files = [...(input.files || [])]; input.value = '';
+  const changed = () => { if(typeof markDirty === 'function') markDirty(); };
+  /* + Add pictures or videos: upload a file, or paste a link */
+  const addBtn = el('pj-add-media'), menu = el('pj-add-menu');
+  addBtn.addEventListener('click', () => { menu.hidden = !menu.hidden; addBtn.setAttribute('aria-expanded', String(!menu.hidden)); if(!menu.hidden) el('pj-link').focus(); });
+  el('pj-media-file').addEventListener('change', async () => {
+    const inp = el('pj-media-file'), files = [...(inp.files || [])]; inp.value = '';
+    for(const f of files){
+      if(/^image\/(png|jpeg|webp)$/.test(f.type)){
+        if(f.size > 10 * 1024 * 1024){ toast(f.name + ' is over 10 MB.', false); continue; }
+        say('Uploading ' + f.name + '…', false);
+        const d = await uploadDoc(f);
+        if(d && d.url) PJ.pics.push({ url: d.url, caption: d.name.replace(/\.[a-z0-9]+$/i, '') }); else toast('Could not upload ' + f.name + '.', false);
+      } else if(/^video\/(mp4|webm|quicktime)$/.test(f.type)){
+        if(f.size > 50 * 1024 * 1024){ toast(f.name + ' is over 50 MB. Put it on YouTube and paste the link instead.', false); continue; }
+        say('Uploading ' + f.name + '…', false);
+        const v = await uploadVideo(f);
+        if(v && v.url) PJ.vids.push(v.url); else toast('Could not upload ' + f.name + '.', false);
+      } else toast(f.name + ' is not a picture (PNG, JPEG, WebP) or a video (MP4, WebM, MOV).', false);
+    }
+    say('', false); pjDraw(); changed();
+  });
+  const addLink = () => {
+    let u = val('pj-link'); if(!u) return;
+    if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    if(!/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(u)){ say('That does not look like a web address. Paste the full link.', true); return; }
+    if(PJ.vids.length + PJ.links.length >= 10){ say('Up to 10 videos.', true); return; }
+    PJ.links.push(u); el('pj-link').value = ''; say('', false); pjDraw(); changed();
+  };
+  el('pj-link-add').addEventListener('click', addLink);
+  el('pj-link').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); addLink(); } });
+  el('pj-media-list').addEventListener('click', e => {
+    const p = e.target.closest('[data-rmpjpic]'), v = e.target.closest('[data-rmpjvid]'), l = e.target.closest('[data-rmpjlink]');
+    if(p) PJ.pics.splice(+p.dataset.rmpjpic, 1); else if(v) PJ.vids.splice(+v.dataset.rmpjvid, 1); else if(l) PJ.links.splice(+l.dataset.rmpjlink, 1); else return;
+    pjDraw(); changed();
+  });
+  el('pj-docs').addEventListener('change', async () => {
+    const inp = el('pj-docs'), files = [...(inp.files || [])]; inp.value = '';
     for(const f of files){
       if(f.size > 10 * 1024 * 1024){ toast(f.name + ' is over 10 MB.', false); continue; }
-      if(picsOnly && !/^image\/(png|jpeg|webp)$/.test(f.type)){ toast(f.name + ' is not a PNG, JPEG or WebP picture.', false); continue; }
       const d = await uploadDoc(f);
-      if(d && d.url) into.push(picsOnly ? { url: d.url, caption: d.name.replace(/\.[a-z0-9]+$/i, '') } : d);
-      else toast('Could not upload ' + f.name + '.', false);
+      if(d && d.url) PJ.docs.push(d); else toast('Could not upload ' + f.name + '.', false);
     }
-    pjDraw();
-  };
-  el('pj-pics').addEventListener('change', () => uploadList(el('pj-pics'), PJ.pics, true));
-  el('pj-docs').addEventListener('change', () => uploadList(el('pj-docs'), PJ.docs, false));
-  el('pj-other').addEventListener('change', () => uploadList(el('pj-other'), PJ.other, false));
-  el('pj-other-list').addEventListener('click', e => { const b = e.target.closest('[data-rmpjother]'); if(!b) return; PJ.other.splice(+b.dataset.rmpjother, 1); pjDraw(); });
-  el('pj-video-file').addEventListener('change', async () => {
-    const inp = el('pj-video-file'), f = inp.files && inp.files[0]; inp.value = '';
-    if(!f) return;
-    if(!/^video\/(mp4|webm|quicktime)$/.test(f.type)){ toast(f.name + ' is not an MP4, WebM or MOV video.', false); return; }
-    if(f.size > 50 * 1024 * 1024){ toast(f.name + ' is over 50 MB. Put it on YouTube and paste the link instead.', false); return; }
-    say('Uploading ' + f.name + '…', false);
-    const v = await uploadVideo(f);
-    if(v && v.url){ PJ.vids.push(v.url); say('', false); } else say('Could not upload ' + f.name + '.', true);
-    pjDraw();
+    pjDraw(); changed();
   });
-  el('pj-video-list').addEventListener('click', e => { const b = e.target.closest('[data-rmpjvid]'); if(!b) return; PJ.vids.splice(+b.dataset.rmpjvid, 1); pjDraw(); });
-  el('pj-part-add').addEventListener('click', () => { if(PJ.parts.length >= PJ_PARTS_MAX) return; PJ.parts.push({ name: '', does: '', qty: '' }); pjPartsDraw(); const ins = el('pj-parts').querySelectorAll('input[data-pf="name"]'); if(ins.length) ins[ins.length - 1].focus(); });
+  el('pj-docs-list').addEventListener('click', e => { const b = e.target.closest('[data-rmpjdoc]'); if(!b) return; PJ.docs.splice(+b.dataset.rmpjdoc, 1); pjDraw(); changed(); });
+  el('pj-part-add').addEventListener('click', () => { if(PJ.parts.length >= PJ_PARTS_MAX) return; PJ.parts.push({ name: '', does: '', qty: '' }); pjPartsDraw(); changed(); const ins = el('pj-parts').querySelectorAll('input[data-pf="name"]'); if(ins.length) ins[ins.length - 1].focus(); });
   el('pj-parts').addEventListener('input', e => {
     const t = e.target; if(!t.dataset.pf) return;
     const p = PJ.parts[+t.dataset.part]; if(!p) return;
@@ -431,8 +430,8 @@ function wireProjects(){
   });
   el('pj-parts').addEventListener('click', e => {
     const rm = e.target.closest('[data-rmpart]'), rds = e.target.closest('[data-rmds]');
-    if(rm){ PJ.parts.splice(+rm.dataset.rmpart, 1); pjPartsDraw(); }
-    if(rds){ const p = PJ.parts[+rds.dataset.rmds]; if(p) delete p.datasheet; pjPartsDraw(); }
+    if(rm){ PJ.parts.splice(+rm.dataset.rmpart, 1); pjPartsDraw(); changed(); }
+    if(rds){ const p = PJ.parts[+rds.dataset.rmds]; if(p) delete p.datasheet; pjPartsDraw(); changed(); }
   });
   el('pj-parts').addEventListener('change', async e => {
     const t = e.target; if(!t.dataset.ds) return;
@@ -440,44 +439,26 @@ function wireProjects(){
     if(!f || !p) return;
     if(f.size > 10 * 1024 * 1024){ toast(f.name + ' is over 10 MB.', false); return; }
     const d = await uploadDoc(f);
-    if(d && d.url){ p.datasheet = d; pjPartsDraw(); } else toast('Could not upload ' + f.name + '.', false);
+    if(d && d.url){ p.datasheet = d; pjPartsDraw(); changed(); } else toast('Could not upload ' + f.name + '.', false);
   });
-  el('pj-pics-list').addEventListener('click', e => { const b = e.target.closest('[data-rmpjpic]'); if(!b) return; PJ.pics.splice(+b.dataset.rmpjpic, 1); pjDraw(); });
-  el('pj-docs-list').addEventListener('click', e => { const b = e.target.closest('[data-rmpjdoc]'); if(!b) return; PJ.docs.splice(+b.dataset.rmpjdoc, 1); pjDraw(); });
-  el('pj-cancel').addEventListener('click', () => pjSetMode(null));
-  el('pt-project-list').addEventListener('click', async e => {
-    const ed = e.target.closest('[data-edit-pj]'), del = e.target.closest('[data-del-pj]');
-    if(ed){ const p = PJ.list.find(x => x.id === ed.dataset.editPj); if(p){ pjSetMode(p); el('pj-title').focus(); } return; }
-    if(del){
-      const p = PJ.list.find(x => x.id === del.dataset.delPj);
-      if(!confirm('Delete ' + (p ? '"' + p.title + '"' : 'this project') + '? It comes off the club page and off every team member\'s profile.')) return;
-      const err = await deleteProject(del.dataset.delPj);
-      if(err){ toast(err, false); return; }
-      toast('Project deleted.', true); if(el('pj-id').value === del.dataset.delPj) pjSetMode(null); renderProjects();
-    }
-  });
-  el('pj-save').addEventListener('click', async () => {
-    const title = val('pj-title');
-    if(!title){ say('A project needs a title.', true); el('pj-title').focus(); return; }
-    const team = cleanTeam(el('f-pjteam') && el('f-pjteam').__list);
-    const tp = teamProblem(team); if(tp){ say(tp, true); return; }
-    const yt = val('pj-youtube');
-    if(yt && !PJ_YT_RE.test(yt)){ say('The YouTube URL does not look like a YouTube video link. Paste it from the Share button on YouTube.', true); el('pj-youtube').focus(); return; }
-    const pasted = val('pj-videos').split(/\n+/).map(s => s.trim()).filter(Boolean);
-    const badVideo = pasted.find(v => !/^https?:\/\/\S+$/i.test(v));
-    if(badVideo){ say('"' + badVideo + '" is not a web address. Paste the full link, starting with https://.', true); el('pj-videos').focus(); return; }
-    const videos = [...PJ.vids, ...(yt ? [/^https?:\/\//i.test(yt) ? yt : 'https://' + yt] : []), ...pasted].slice(0, 10);
-    const parts = PJ.parts.map(p => ({ name: (p.name || '').trim(), does: (p.does || '').trim(), qty: String(p.qty || '').trim(), ...(p.datasheet && p.datasheet.url ? { datasheet: { name: p.datasheet.name || 'Datasheet', url: p.datasheet.url } } : {}) }))
-      .filter(p => p.name || p.does || p.datasheet).slice(0, PJ_PARTS_MAX);
-    if(parts.some(p => !p.name)){ say('Every part needs a Part Name, or remove the row.', true); return; }
-    el('pj-save').disabled = true; say('Saving…', false);
-    const r = await saveProject({ id: el('pj-id').value || null, company_slug: PT.slug, title, year: val('pj-year'), summary: val('pj-summary'),
-      cover_url: PJ.pics[0] ? PJ.pics[0].url : null, pics: PJ.pics, docs: PJ.docs, videos, other_docs: PJ.other, team, parts });
-    el('pj-save').disabled = false;
-    if(r.error){ say(r.error, true); return; }
-    say(el('pj-id').value ? 'Saved.' : 'Added to the showcase.', false);
-    pjSetMode(null); renderProjects();
-  });
+}
+/* the build half of Save project: '' when saved, else what went wrong */
+function pjProblem(){
+  const parts = PJ.parts.filter(p => (p.name || '').trim() || (p.does || '').trim() || p.datasheet);
+  if(parts.some(p => !(p.name || '').trim())) return 'every part needs a Part Name, or remove the row.';
+  return '';
+}
+async function saveBuild(name, summary){
+  const parts = PJ.parts.map(p => ({ name: (p.name || '').trim(), does: (p.does || '').trim(), qty: String(p.qty || '').trim(), ...(p.datasheet && p.datasheet.url ? { datasheet: { name: p.datasheet.name || 'Datasheet', url: p.datasheet.url } } : {}) }))
+    .filter(p => p.name).slice(0, PJ_PARTS_MAX);
+  const empty = !PJ.pics.length && !PJ.vids.length && !PJ.links.length && !PJ.docs.length && !parts.length;
+  if(empty && !PJ.row) return '';   // nothing to keep yet: no row needed
+  const r = await saveProject({ id: PJ.row ? PJ.row.id : null, company_slug: PT.slug, title: name, year: PJ.row ? PJ.row.year : null, summary: summary || null,
+    cover_url: PJ.pics[0] ? PJ.pics[0].url : null, pics: PJ.pics, docs: PJ.docs, other_docs: [], videos: [...PJ.vids, ...PJ.links].slice(0, 10),
+    team: PJ.row && Array.isArray(PJ.row.team) ? PJ.row.team : [], parts });
+  if(r.error) return r.error;
+  if(!PJ.row) PJ.row = { id: r.id, team: [] };
+  return '';
 }
 
 /* No profiles row and no company: the Profile Details form with nothing in it,
@@ -2042,9 +2023,11 @@ async function saveProfile(){
      Contact (Jacob, 2026-09-03: "required ... to populate both the listing and
      profile"). register_company seeds the email from the account but never a
      contact, which is how companies ended up listed with no one to call. */
-  if(!val('f-contact')){ btn.disabled = false; saveNote('Not saved: a contact person is needed. It is who buyers see on your listings.', false); el('f-contact').focus(); return; }
-  if(!val('f-email')){ btn.disabled = false; saveNote('Not saved: a public email is needed. It is how buyers reach you from your listings.', false); el('f-email').focus(); return; }
   const clubPage = PT.co && PT.co.kind === 'club';
+  /* a project page has no contact person or public email (2026-12-01) */
+  if(!clubPage && !val('f-contact')){ btn.disabled = false; saveNote('Not saved: a contact person is needed. It is who buyers see on your listings.', false); el('f-contact').focus(); return; }
+  if(!clubPage && !val('f-email')){ btn.disabled = false; saveNote('Not saved: a public email is needed. It is how buyers reach you from your listings.', false); el('f-email').focus(); return; }
+  if(clubPage){ const pp = pjProblem(); if(pp){ btn.disabled = false; saveNote('Not saved: ' + pp, false); return; } }
   if(handleChanged && wantHandle){
     const why = await handleAvailable(wantHandle, PT.slug, PT.user && PT.user.id);
     if(why){ btn.disabled = false; saveNote('Address not saved: ' + why + ' Your other changes were not saved either. Fix the address or put the old one back.', false); return; }
@@ -2139,8 +2122,13 @@ async function saveProfile(){
   }
 
   const err = await updateCompany(PT.slug, fields);
+  if(err){ btn.disabled = false; toast('Could not save: ' + err, false); return; }
+  /* a project page: its pictures, videos, documents and parts save with it */
+  if(clubPage){
+    const eb = await saveBuild(fields.name, fields.tagline);
+    if(eb){ btn.disabled = false; saveNote('Saved the project, but not its pictures, videos, documents or parts: ' + eb, false); return; }
+  }
   btn.disabled = false;
-  if(err){ toast('Could not save: ' + err, false); return; }
   if(fields.team && PT.peopleEmails){
     const e3 = await saveClubEmails(PT.slug, PT.peopleEmails);
     if(e3){ saveNote('Saved, but the team member emails were not: ' + e3, false); return; }
@@ -2159,7 +2147,7 @@ async function saveProfile(){
     const e2 = await updateMyProfile(mine);
     if(e2) console.warn('profile mirror', e2);
   }
-  saveNote(fresh && !isClubPage ? 'Profile Saved. Your page is at circuits.com/' + wantHandle : 'Profile Saved', true, true);
+  saveNote(fresh && !isClubPage ? 'Profile Saved. Your page is at circuits.com/' + wantHandle : isClubPage ? 'Project Saved' : 'Profile Saved', true, true);
   markClean();
   if(fresh){
     renderSeeking(await myProfile());
@@ -2191,35 +2179,21 @@ function listingStatusChip(l){
 
 /* Club Keywords: what a club page has asked for and what is live in Search
    Clubs (Jacob, 2026-10-28). The keyword form is /join?club=<slug>. */
+/* A project's keywords (2026-12-01): one list with each keyword's status,
+   and + Add keywords, in place of the pending and live tables */
 function renderClubKeywords(){
   const host = el('pt-club-kw'); if(!host) return;
   if(!(PT.co && PT.co.kind === 'club')){ host.innerHTML = ''; return; }
-  const name = PT.co.name || 'Your club', handle = PT.co.handle || PT.co.slug;
-  const club = `<b>${escapeHtml(name)}</b><br><span class="cell-muted">circuits.com/${escapeHtml(handle || '')}</span>`;
-  const when = d => d ? new Date(d).toLocaleDateString() : '';
-  const pend = PT.listings.filter(l => l.status !== 'Approved');
-  const live = PT.listings.filter(l => l.status === 'Approved');
-  const table = (heads, rows, empty) => rows.length
-    ? `<div class="table-wrap"><table class="listings-table"><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`
-    : `<p class="pf-note pt-ckw-empty">${empty}</p>`;
-  host.innerHTML = `
-    <div class="pt-empty pt-getlisted">
-      <div><b>Choose Your Free Project Keywords</b><p>Add Up to 10 Circuits-Keywords&trade;</p></div>
-      <div class="pt-getlisted-btns"><a class="btn btn-primary" href="/join?club=${encodeURIComponent(PT.co.slug)}">Select Project Keywords</a></div>
-    </div>
-    <section class="cb-card pt-ckw-box"><h3 class="cb-h">Pending Project Keywords</h3>
-      ${table(['Project', 'Keyword', 'Email', 'Asked', 'Status'], pend.map(l => `<tr><td>${club}</td><td class="kw"><b>${escapeHtml(l.keyword || '')}</b></td>
-        <td class="cell-muted">${escapeHtml(l.email || '')}</td><td class="cell-muted">${when(l.created_at)}</td>
-        <td><span class="badge ${l.status === 'Pending' ? 'pending' : ''}">${l.status === 'Pending' ? 'Waiting for approval' : escapeHtml(l.status || '')}</span></td></tr>`),
-        'No Project keywords waiting.')}
-    </section>
-    <section class="cb-card pt-ckw-box"><h3 class="cb-h">Live Project Keywords</h3>
-      ${table(['Project', 'Keyword', 'Banner', 'Badge', 'Lock', 'Status'], live.map(l => `<tr><td>${club}</td>
-        <td class="kw"><a href="/clubs?q=${encodeURIComponent(l.keyword || '')}" target="_blank" rel="noopener"><b>${escapeHtml(l.keyword || '')}</b></a></td>
-        <td>${l.banner ? TICK : DASH}</td><td>${l.badge ? `<span class="lb" style="${badgeStyle(l.badge.color)}">${escapeHtml(l.badge.text)}</span>` : DASH}</td>
-        <td>${l.locked_position ? '#' + escapeHtml(String(l.locked_position)) : DASH}</td>
-        <td><span class="badge ${l.paused ? '' : 'live'}">${l.paused ? 'Paused' : 'Live in Projects'}</span></td></tr>`),
-        'No live Project keywords yet. Approved keywords appear here and live in the Projects database and on the Global Projects List.')}
+  const n = PT.listings.filter(l => l.status === 'Approved' || l.status === 'Pending').length;
+  const status = l => l.status === 'Approved' ? (l.paused ? '<span class="badge">Paused</span>' : '<span class="badge live">Live</span>')
+    : l.status === 'Pending' ? '<span class="badge pending">In review</span>' : `<span class="badge">${escapeHtml(l.status || '')}</span>`;
+  host.innerHTML = `<section class="cb-card pt-ckw-box">
+      <div class="pt-lsec-head"><div><h3 class="cb-h" style="margin:0">Keywords <span class="pf-note">${n} of 10 free</span></h3>
+        <p class="pt-lsec-sub">How people find this project on Global Projects.</p></div>
+        <a class="btn btn-primary" href="/join?club=${encodeURIComponent(PT.co.slug)}">+ Add keywords</a></div>
+      ${PT.listings.length ? `<ul class="pt-ckw-list">${PT.listings.map(l => `<li><b>${l.status === 'Approved'
+          ? `<a href="/clubs?q=${encodeURIComponent(l.keyword || '')}" target="_blank" rel="noopener">${escapeHtml(l.keyword || '')}</a>` : escapeHtml(l.keyword || '')}</b>${status(l)}</li>`).join('')}</ul>`
+        : '<p class="pf-note pt-ckw-empty" style="margin:0">No keywords yet. Add up to 10, free; each goes live once Circuits.com approves it.</p>'}
     </section>`;
 }
 

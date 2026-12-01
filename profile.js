@@ -314,6 +314,42 @@ function openProjectCard(p, co){
   document.body.appendChild(box);
   box.querySelector('.pf-modal-x').focus();
 }
+/* A project page (2026-12-01) is one build: its head is the project's logo,
+   name, organization and summary, and the build (pictures, videos,
+   documents, parts) sits on the page itself, not behind a thumbnail.
+   clubHeroHtml, promoHubHtml and the showcase above stay dormant. */
+function projectHeroHtml(co){
+  const org = (co.college_name || '').trim();
+  const sum = (co.tagline || '').trim();
+  const cb = co.club_badge && typeof co.club_badge === 'object' ? co.club_badge : {};
+  const cbColor = /^#[0-9a-f]{6}$/i.test(cb.color || '') ? cb.color : '';
+  const cbText = (cb.text || '').trim();
+  const badge = co.club_status === 'Approved' && cbText ? `<span class="pf-club-badge"${cbColor ? ` style="background:${cbColor}"` : ''}>${escapeHtml(cbText)}</span>` : '';
+  const m = livePeople(co.members).length;
+  return `<div class="pf-head pf-head-covered pf-project-head">
+    <div class="pf-logo">${isLogoUrl(co.logo) ? `<img src="${escapeHtml(co.logo)}" alt="${escapeHtml(co.name)} logo">` : `<span class="pf-club-logo-ph">${escapeHtml((co.name || 'P').slice(0, 1).toUpperCase())}</span>`}</div>
+    <div class="pf-id">
+      <h1>${escapeHtml(co.name)}</h1>
+      ${badge}
+      ${org ? `<p class="pf-club-college">${escapeHtml(org)}</p>` : ''}
+      ${sum ? `<p class="pf-tagline">${escapeHtml(sum)}</p>` : ''}
+      ${m ? `<div class="pf-meta"><a class="pf-chip pf-chip-link" href="#officers">${iconHtml('Contact')}${m} team member${m === 1 ? '' : 's'}</a></div>` : ''}
+    </div>
+  </div>`;
+}
+function projectBuildHtml(p){
+  if(!p) return '';
+  const pics = (Array.isArray(p.pics) ? p.pics : []).filter(x => x && safeUrl(x.url));
+  const vids = Array.isArray(p.videos) ? p.videos : [];
+  const videos = vids.map(videoHtml).filter(Boolean), vlinks = vids.map(videoLinkHtml).filter(Boolean);
+  const media = (pics.length ? galleryHtml(pics, p.title || 'Project') : '')
+    + (videos.length ? `<div class="pf-videos"${pics.length ? ' style="margin-top:14px"' : ''}>${videos.join('')}</div>` : '')
+    + (vlinks.length ? `<div class="pf-ldocs" style="margin-top:10px">${vlinks.join('')}</div>` : '');
+  const docs = [...(Array.isArray(p.docs) ? p.docs : []), ...(Array.isArray(p.other_docs) ? p.other_docs : [])];
+  return (media ? section('Pictures and videos', media, ' id="build"') : '')
+    + section('Documents', docChips(docs))
+    + section('Parts used', partsTableHtml(p.parts));
+}
 /* who shows on the club page: approved people, and everyone listed before
    approvals existed (no status). Pending and denied stay off. */
 function livePeople(list){
@@ -474,7 +510,7 @@ async function initProfile(){
      with the head overlapping its bottom edge so the logo stands on it */
   const cover = isLogoUrl(co.cover_url) ? co.cover_url : '';
   CLUB_PROJECTS = isClub ? (projects || []) : [];
-  let html = coverHtml(cover, co.name) + (isClub ? clubHeroHtml(co) : `
+  let html = coverHtml(isClub ? '' : cover, co.name) + (isClub ? projectHeroHtml(co) : `
   <div class="pf-head pf-head-covered">
     <div class="pf-logo">${logo}</div>
     <div class="pf-id">
@@ -499,7 +535,8 @@ async function initProfile(){
      it has built, who runs it. Each section draws only when it has content. */
   /* order (Jacob, 2026-10-28): the showcase right under About, then
      Officers & Members, then the Promo Hub */
-  if(isClub) html += projectsShowcaseHtml(projects, co) + officersHtml(co) + promoHubHtml(co);
+  /* a project: the build (its oldest row, the one the dashboard edits), then the team (2026-12-01) */
+  if(isClub) html += projectBuildHtml((projects || []).filter(p => p && p.published !== false).slice(-1)[0]) + officersHtml(co);
 
   /* ---- keywords ----
      The badge belongs against the keyword it applies to, "PCB Design
@@ -518,7 +555,7 @@ async function initProfile(){
   const anyBanner = kws.some(k => k.banner);
   /* a club's keywords live in the club search (2026-10-28) */
   const kwHref = k => isClub ? '/clubs?q=' + encodeURIComponent(k.keyword) : `/results?q=${encodeURIComponent(k.keyword)}&hl=${encodeURIComponent(slug)}`;
-  html += section(isClub ? 'Project Keywords' : 'Keyword Listings', kws.length
+  html += section(isClub ? 'Keywords' : 'Keyword Listings', kws.length
     ? `<div class="kw-tags pf-kws">${kws.map(k =>
         `<a class="kw-tag${k.banner ? ' kw-sponsored' : ''}" href="${kwHref(k)}"${k.banner ? ` title="${SPONSOR_TITLE}"` : ''}>${escapeHtml(k.keyword)}${k.banner ? starHtml() : ''}`
         + badgeHtml(k.badge, 'kw-lb')
@@ -611,7 +648,8 @@ async function initProfile(){
   /* ---- sidebar: one place for everything a buyer needs to act ---- */
   html += `</div><aside class="pf-side">
     <div class="pf-side-card">
-      <h2 class="pf-sec-h">${isClub ? 'Contact the project' : 'Get in touch'}</h2>
+      ${isClub ? `<h2 class="pf-sec-h">Share this project</h2>
+      ${linkBoxHtml(co.handle, co)}` : `<h2 class="pf-sec-h">Get in touch</h2>
       ${looksEmail(co.email)
         ? `<a class="btn btn-primary pf-cta" id="pf-email-cta"
              href="mailto:${escapeHtml(co.email.trim())}?subject=${encodeURIComponent('Enquiry via Circuits.com: ' + co.name)}">Email ${escapeHtml(co.name)}</a>`
@@ -625,7 +663,7 @@ async function initProfile(){
         ${site ? row('Website', site.replace(/^https?:\/\//, '').replace(/\/$/, ''), { href: site, id: 'pf-site', ext: true }) : ''}
         ${fitsLine(co.address, 120) ? row('Address', co.address) : ''}
       </div>
-      ${socialLinks(co.socials)}
+      ${socialLinks(co.socials)}`}
     </div>
 
   </aside></div>
@@ -732,6 +770,8 @@ function wireProfile(slug, co){
   const want = (location.hash || '').match(/^#project-(.+)$/);
   if(want){ const i = CLUB_PROJECTS.findIndex(p => String(p.id) === decodeURIComponent(want[1])); if(i >= 0) openProjectCard(CLUB_PROJECTS[i], co); }
 
+  /* a project's build pictures open full size (2026-12-01) */
+  document.querySelectorAll('#build .bd-shot').forEach(b => b.addEventListener('click', () => openLightbox(b.dataset.full, b.dataset.cap)));
   /* Gallery photos open full size, a 140px thumbnail of a warehouse tells a
      buyer nothing. */
   document.querySelectorAll('.pf-gallery img[data-full]').forEach(img => {
