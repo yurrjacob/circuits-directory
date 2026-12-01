@@ -3006,3 +3006,14 @@ body.club-mode:not(.admin-view) #tab-members{padding-top:26px}
 #tab-admin[data-adm-mode="projects"] .adm-tab:not([data-group="projects"]),
 #tab-admin[data-adm-mode="activity"] .adm-tab:not([data-group="activity"]),
 #tab-admin:not([data-adm-mode]) .adm-tab:not([data-group="profiles"]){display:none}
+
+/* Profile (2026-12-01): Your details as one two-column grid, the tagline
+   across both; logo and banner side by side. Both stack on a phone. */
+.pt-dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px;margin-top:6px}
+.pt-dgrid .auth-field{margin:0}
+.pt-dspan{grid-column:1 / -1}
+.pt-brand-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.pt-brand-pair .auth-field{margin:0}
+@media (max-width:720px){
+  .pt-dgrid,.pt-brand-pair{grid-template-columns:minmax(0,1fr)}
+}

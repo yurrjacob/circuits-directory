@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="/styles.css?v=a276bb7125">
+<link rel="stylesheet" href="/styles.css?v=820ec808cc">
 <!-- A confirmation link is meant for /welcome, the on-boarding page. If the
      project's redirect allow list sends it here instead, forward it before
      supabase-js reads the tokens out of the address bar, hash and all, so the
@@ -182,53 +182,33 @@
         <p class="pf-note">Short and memorable. This is the link you put on adverts, business cards and
         email signatures. Changing it breaks any link already printed with the old one.</p>
       </div>
-      <!-- Profile Title (Jacob, 2026-10-28): the name at the top of the public
-           profile. A business shows its company name, a student their own
-           name. Exactly one box, required; the field beside them shows the
-           name it picks, straight from the form below. Not on a club page,
-           which is always headed by the club's name. -->
-      <div class="auth-field pt-title-field" id="f-title-box">
-        <label for="f-title-show">Profile Title <span class="req">*</span></label>
-        <div class="pt-title-line">
-          <div class="pt-title-opts" role="group" aria-label="Profile Title">
-            <label class="terms"><input type="checkbox" id="f-title-company" value="company" autocomplete="off"> <span>Use Company Name (For Businesses)</span></label>
-            <label class="terms"><input type="checkbox" id="f-title-contact" value="contact" autocomplete="off"> <span>Use Contact Person (For Project Team Members)</span></label>
-          </div>
-          <input id="f-title-show" type="text" readonly tabindex="-1" placeholder="Tick one" autocomplete="off">
-        </div>
-        <p class="pf-note">The name at the top of your profile page.</p>
-      </div>
       </div>
 
-      <div class="pt-row">
+      <!-- Your details (2026-12-01): one two-column grid, tagline across both -->
+      <div class="pt-dgrid">
         <div class="auth-field"><label for="f-name">Name (Company, Club or Org) <span class="req">*</span></label><input id="f-name" type="text" maxlength="120" required autocomplete="off">
           <p class="pf-note" data-club-text="Your company, organization or university&rsquo;s name. This is the heading on your project&rsquo;s profile and the name shown in search results.">Your name, or your company's. The heading on your profile and the name people see in search results.</p></div>
         <div class="auth-field"><label for="f-contact">Contact person <span class="req">*</span></label><input id="f-contact" type="text" required autocomplete="off">
           <p class="pf-note" data-club-text="">For a company: the person a buyer asks for.</p></div>
         <div class="auth-field"><label for="f-email">Public email <span class="req">*</span></label><input id="f-email" type="email" required autocomplete="off">
           <p class="pf-note" data-club-text="Shown on your project&rsquo;s URL profile. Your sign-in email is under Settings.">Shown on your profile. Your sign-in email is under Settings.</p></div>
-      </div>
-      <div class="pt-row">
         <div class="auth-field"><label for="f-website">Website</label><input id="f-website" type="text" placeholder="https://…" autocomplete="off"></div>
         <div class="auth-field"><label for="f-phone">Public phone</label><input id="f-phone" type="text" autocomplete="off"></div>
         <div class="auth-field"><label for="f-address">Address (City, Country)</label><input id="f-address" type="text" placeholder="Austin, USA" autocomplete="off"></div>
-      </div>
-      <div class="pt-row">
-        <div class="auth-field"><label for="f-tagline">Tagline</label><input id="f-tagline" type="text" maxlength="160" placeholder="Authorised distributor of analog and power ICs" autocomplete="off"></div>
-      </div>
-      <div class="pt-row">
+        <div class="auth-field pt-dspan"><label for="f-tagline">Tagline</label><input id="f-tagline" type="text" maxlength="160" placeholder="Authorised distributor of analog and power ICs" autocomplete="off"></div>
         <div class="auth-field"><label for="f-founded">Founded</label><input id="f-founded" type="text" placeholder="1998" autocomplete="off"></div>
         <div class="auth-field"><label for="f-employees"><span data-club-text="Number of Team Members">Employees</span></label><input id="f-employees" type="text" placeholder="50 to 200" autocomplete="off"></div>
       </div>
       <p class="pf-note">Everything here is public. Contact person, phone, email, website and picture update everywhere:
-      your profile, every keyword listing and your sponsor banner.</p>
+      your profile and every keyword listing.</p>
 
       <!-- Logo, About and Social profiles used to be an "About & Branding" tab
            (merged here 2026-09-02, Jacob: fewer tabs). One form, one Save. -->
       </section>
       <section class="cb-card">
       <h3 class="cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20a8 8 0 1 1 0-16 7 7 0 0 1 7 7 3 3 0 0 1-3 3h-1.5a1.5 1.5 0 0 0-1 2.6A2 2 0 0 1 12 20z"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="10" r="1" fill="currentColor" stroke="none"/></svg>About &amp; Branding</h3>
-      <div class="pt-row">
+      <!-- logo and banner side by side (2026-12-01) -->
+      <div class="pt-brand-pair">
         <div class="auth-field"><label for="pt-logo">Logo or profile picture</label>
           <div class="cb-logo-row">
             <div class="cb-logo-prev" id="pt-logo-prev"></div>
@@ -250,10 +230,9 @@
             </div>
           </div>
         </div>
-      </div>
       <!-- The banner behind the logo on the profile (Jacob, 2026-09-03). No
            cropper: a wide picture is shown wide, as given. -->
-      <div class="auth-field"><label for="pt-cover">Banner behind your logo <span class="cell-muted">(optional)</span></label>
+        <div class="auth-field"><label for="pt-cover">Banner behind your logo <span class="cell-muted">(optional)</span></label>
         <div class="cb-cover-row">
           <span class="cover-thumb" id="pt-cover-prev" aria-hidden="true"></span>
           <label class="btn btn-outline cb-file">Choose banner<input id="pt-cover" type="file" accept="image/png,image/jpeg,image/webp"></label>
@@ -261,10 +240,10 @@
         </div>
         <p class="pf-note" data-club-text="Shown across the top of your project&rsquo;s profile with the logo standing on it. A wide picture, around 1200 by 300, looks best; up to 4 MB.">Shown across the top of your profile with the logo standing on it. A wide picture, around 1200 by 300, looks best; up to 4 MB.</p>
       </div>
+      </div>
       <div class="auth-field"><label for="f-desc">About</label>
         <textarea id="f-desc" rows="6" maxlength="2000" placeholder="What you do, what you supply, who you serve." autocomplete="off"></textarea>
-        <p class="pf-note" data-club-text="Shown on your project&rsquo;s profile page.">Shown on your profile page. The blurb in your Exclusive Sponsor banner on
-        search results is written by Circuits.com and is not changed here.</p>
+        <p class="pf-note" data-club-text="Shown on your project&rsquo;s profile page.">Shown on your profile page.</p>
       </div>
 
       </section>
@@ -1064,7 +1043,7 @@
 <script src="/vendor/qrcode-generator-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
 <script src="/store.js?v=03c3808e26"></script>
 <script src="/app.js?v=8d04f30ccc"></script>
-<script src="/portal.js?v=427ea96d20"></script>
+<script src="/portal.js?v=af82b796b0"></script>
 <script src="/admin.js?v=668d3d4fd9"></script>
 <script>
 /* Save profile, Save club and Save members all run the one save. Save club

@@ -2045,7 +2045,6 @@ async function saveProfile(){
   if(!val('f-contact')){ btn.disabled = false; saveNote('Not saved: a contact person is needed. It is who buyers see on your listings.', false); el('f-contact').focus(); return; }
   if(!val('f-email')){ btn.disabled = false; saveNote('Not saved: a public email is needed. It is how buyers reach you from your listings.', false); el('f-email').focus(); return; }
   const clubPage = PT.co && PT.co.kind === 'club';
-  if(!clubPage && !titleSource()){ btn.disabled = false; markMissing(); saveNote('Not saved: pick a Profile Title. Tick Use Company Name for a business, or Use Contact Person for a project team member.', false); el('f-title-company').focus(); return; }
   if(handleChanged && wantHandle){
     const why = await handleAvailable(wantHandle, PT.slug, PT.user && PT.user.id);
     if(why){ btn.disabled = false; saveNote('Address not saved: ' + why + ' Your other changes were not saved either. Fix the address or put the old one back.', false); return; }
@@ -2078,7 +2077,8 @@ async function saveProfile(){
     employees: val('f-employees') || null,
     socials
   };
-  if(!clubPage) fields.title_source = titleSource();
+  /* Profile Title is off the form since 2026-12-01: the profile is headed by
+     the company name; a page that chose its contact person earlier keeps that */
   /* College club: only saved as one when the box is ticked; the officers list
      is validated because a bad address would tag nobody */
   if(el('f-club')){
@@ -2241,7 +2241,7 @@ function listingRows(list){
       <td class="rank" data-label="#">${i + 1}</td>
       <td data-label="Listing"><button type="button" class="pt-chevron" data-open="${l.id}" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${escapeHtml(l.keyword || '')}">${open ? '&#9662;' : '&#9656;'}</button>
         <b>${escapeHtml(l.keyword || '(no keyword)')}</b> ${listingStatusChip(l)}</td>
-      <td data-label="Extras">${extras || DASH}</td>
+      <td data-label="Upgrades">${extras || DASH}</td>
       <td class="row-actions" data-label="">
         ${l.status === 'Approved' ? `<button type="button" class="mini-btn pt-up-link" data-go-tab="upgrades">Upgrade</button>` : ''}
         ${l.status === 'Approved' ? `<label class="switch pt-list-sw"><input type="checkbox" data-live="${l.id}" ${l.paused ? '' : 'checked'}><span class="knob" aria-hidden="true"></span><span class="sw-text">${l.paused ? 'Inactive' : 'Active'}</span></label>` : ''}
@@ -2256,7 +2256,7 @@ function listingSection(title, sub, addLabel, list, empty){
   const head = `<div class="pt-lsec-head"><div><h3 class="pt-lsec-h">${title}</h3><p class="pt-lsec-sub">${sub}</p></div>
       <a class="btn btn-primary" href="/join">${addLabel}</a></div>`;
   const body = list.length ? `<div class="table-wrap"><table class="listings-table pt-ktable">
-      <thead><tr><th class="rank">#</th><th>${title === 'Part Numbers' ? 'Part number' : 'Keyword'}</th><th>Extras</th><th></th></tr></thead>
+      <thead><tr><th class="rank">#</th><th>${title === 'Part Numbers' ? 'Part number' : 'Keyword'}</th><th>Upgrades</th><th></th></tr></thead>
       <tbody>${listingRows(list)}</tbody></table></div>`
     : `<p class="pf-note pt-lsec-empty">${empty}</p>`;
   return `<section class="pt-lsec">${head}${body}</section>`;

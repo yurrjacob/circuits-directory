@@ -384,9 +384,9 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   /* Profile Title (Jacob, 2026-10-28): two boxes beside the address, exactly one required, and the public heading follows it */
   {
     const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8'), pj = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8'), pf = fs.readFileSync(path.join(ROOT, 'profile.js'), 'utf8');
-    assert.ok(/<div class="pt-addr-title">[\s\S]*?id="f-handle"[\s\S]*?Profile Title <span class="req">\*<\/span>[\s\S]*?Use Company Name \(For Businesses\)[\s\S]*?Use Contact Person \(For Project Team Members\)[\s\S]*?id="f-title-show"/.test(ph), 'the Profile Title field is not beside the Circuits.com address with its two boxes');
-    assert.ok(/!clubPage && !titleSource\(\)\)\{[^\n]*Not saved: pick a Profile Title/.test(pj) && /fields\.title_source = titleSource\(\)/.test(pj), 'the dashboard saves without a Profile Title');
-    assert.ok(/if\(a\.checked\) b\.checked = false/.test(pj) && /if\(b\.checked\) a\.checked = false/.test(pj), 'both Profile Title boxes can be ticked at once');
+    /* Profile Title is off the form (2026-12-01): no title boxes, no title required to save, title_source no longer written */
+    assert.ok(!/id="f-title-box"|Profile Title <span/.test(ph) && !/Not saved: pick a Profile Title/.test(pj) && !/fields\.title_source = /.test(pj), 'the Profile Title boxes are back on the dashboard');
+    assert.ok(/<div class="pt-dgrid">/.test(ph) && /<div class="pt-brand-pair">[\s\S]*?id="pt-logo"[\s\S]*?id="pt-cover"/.test(ph), 'Your details is not one grid, or logo and banner are not side by side');
     assert.ok(/co\.title_source === 'contact'/.test(pf) && /<h1>\$\{escapeHtml\(heading\)\}<\/h1>/.test(pf), 'the public profile heading ignores the Profile Title');
   }
   /* the Global Directory (Jacob, 2026-10-28): the club list's format for every live Directory keyword, revolving */
@@ -2208,7 +2208,7 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
          because it is the one tab that costs money. */
   const ptCss = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
   /* since 2026-12-01 one Extras column carries the badge, the locked position and any banner, with Upgrade on the row */
-  assert.ok(pj.includes('<th>Extras</th>') && /Locked #\$\{escapeHtml\(String\(l\.locked_position\)\)\}/.test(pj) && /data-go-tab="upgrades">Upgrade<\/button>/.test(pj), 'the Listings table lost its Extras column or the Upgrade button on each row');
+  assert.ok(pj.includes('<th>Upgrades</th>') && /Locked #\$\{escapeHtml\(String\(l\.locked_position\)\)\}/.test(pj) && /data-go-tab="upgrades">Upgrade<\/button>/.test(pj), 'the Listings table lost its Upgrades column or the Upgrade button on each row');
   assert.ok(/class="listings-table pt-ktable"/.test(pj) && /<td class="rank" data-label="#">\$\{i \+ 1\}<\/td>/.test(pj),
     'Your Listings is not a numbered table');
   assert.ok(/class="pt-chevron" data-open=/.test(pj) && /class="pt-editor-row"><td colspan="4">\$\{listingEditor\(l\)\}/.test(pj),
