@@ -3159,3 +3159,5 @@ body.club-mode .pt-invites{display:none}
 .nav a.nav-dash + a.nav-admin{margin-left:2px}
 .nav a.nav-dash{border:2px solid transparent}
 @media(max-width:720px){ .topbar .nav a.nav-dash + a.nav-admin{border-top:2px solid var(--green);border-radius:8px;margin-top:4px} }
+/* Admin in the header is just the word, no shield badge (2026-12-01) */
+.nav a.nav-admin svg{display:none}

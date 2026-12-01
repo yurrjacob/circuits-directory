@@ -922,6 +922,13 @@ async function fetchClubEmails(slugs){
 /* the whole set for one club: rows given are written, any other row goes */
 /* Team invites (2026-12-01): the projects that invited the signed-in person,
    and Accept or Decline. The database finds the person from the session. */
+/* the synonym list the search uses (2026-12-01), readable by anyone */
+async function fetchSynonyms(){
+  if(!sb) return [];
+  const { data, error } = await sb.from('search_synonyms').select('group_id, words');
+  if(error){ console.warn('fetchSynonyms', error.message); return []; }
+  return data || [];
+}
 async function fetchTeamInvites(){
   if(!sb) return [];
   const { data, error } = await sb.rpc('my_team_invites');

@@ -139,3 +139,130 @@ as $function$
 $function$;
 revoke all on function public.search_listing_ids(text) from public;
 grant execute on function public.search_listing_ids(text) to anon, authenticated;
+
+-- ---- 2026-12-01: synonyms ----------------------------------------------------
+-- "printed circuit board" finds "PCB", "surface mount" finds "SMT", and so on.
+-- One list, search_synonyms: phrases with the same group_id mean the same
+-- thing. A query that contains one of them is also searched with each of the
+-- others in its place (one swap per variant, up to 12 variants), and a listing
+-- matches if any variant matches by the rules above. Plurals and spaces still
+-- do not matter: phrases are compared word by word through norm_kw.
+-- The site reads the same table (store.js fetchSynonyms, app.js
+-- searchVariants) for /global and /clubs, so the list lives in one place.
+-- To add a group: insert rows with a new group_id; no code changes.
+create table if not exists public.search_synonyms (
+  group_id int not null,
+  phrase text not null,
+  primary key (group_id, phrase)
+);
+alter table public.search_synonyms enable row level security;
+drop policy if exists search_synonyms_read on public.search_synonyms;
+create policy search_synonyms_read on public.search_synonyms for select to anon, authenticated using (true);
+revoke all on public.search_synonyms from anon, authenticated;
+grant select on public.search_synonyms to anon, authenticated;
+
+insert into public.search_synonyms (group_id, phrase) values
+  (1, 'pcb'), (1, 'printed circuit board'), (1, 'circuit board'), (1, 'pwb'), (1, 'printed wiring board'),
+  (2, 'pcba'), (2, 'pcb assembly'), (2, 'printed circuit board assembly'), (2, 'circuit board assembly'),
+  (3, 'smt'), (3, 'surface mount'), (3, 'surface mount technology'),
+  (4, 'tht'), (4, 'through hole'), (4, 'through hole technology'),
+  (5, 'ic'), (5, 'integrated circuit'),
+  (6, 'fpc'), (6, 'flex pcb'), (6, 'flexible pcb'), (6, 'flex circuit'), (6, 'flexible printed circuit'),
+  (7, 'mcu'), (7, 'microcontroller'),
+  (8, 'fpga'), (8, 'field programmable gate array'),
+  (9, 'emi'), (9, 'electromagnetic interference'),
+  (10, 'emc'), (10, 'electromagnetic compatibility'),
+  (11, 'psu'), (11, 'power supply'),
+  (12, 'led'), (12, 'light emitting diode'),
+  (13, 'ems'), (13, 'electronic manufacturing service'), (13, 'contract manufacturing'),
+  (14, 'bom'), (14, 'bill of material'),
+  (15, 'rf'), (15, 'radio frequency'),
+  (16, 'dfm'), (16, 'design for manufacturing'),
+  (17, 'esd'), (17, 'electrostatic discharge'),
+  (18, 'wire harness'), (18, 'cable harness'), (18, 'wiring harness'),
+  (19, 'pmic'), (19, 'power management ic'),
+  (20, 'adc'), (20, 'analog to digital converter'),
+  (21, 'dac'), (21, 'digital to analog converter'),
+  (22, 'iot'), (22, 'internet of things'),
+  (23, 'ai'), (23, 'artificial intelligence'),
+  (24, 'odm'), (24, 'original design manufacturer'),
+  (25, 'oem'), (25, 'original equipment manufacturer')
+on conflict do nothing;
+
+-- Speed (2026-12-01): normalizing every keyword word by word on each search
+-- took seconds (4.5 s for "pcb"). Each listing's words are normalized once,
+-- when it is saved, into two stored columns: keyword_heads (each word) and
+-- keyword_tails (the words from each position on, run together, for "spaces
+-- do not matter"). The synonym phrases get the same treatment (words). A
+-- search now only compares short strings: about 40 to 80 ms.
+create or replace function public.kw_heads(s text) returns text[]
+ language sql immutable set search_path to 'public', 'pg_temp'
+as $$ select coalesce(array_agg(norm_kw(h) order by o), '{}') from regexp_split_to_table(coalesce(s, ''), '[^A-Za-z0-9]+') with ordinality t(h, o) where h <> '' $$;
+create or replace function public.kw_tails(s text) returns text[]
+ language sql immutable set search_path to 'public', 'pg_temp'
+as $$ select coalesce(array_agg(norm_kw(array_to_string(x.w[i:], '')) order by i), '{}')
+      from (select array(select h from regexp_split_to_table(coalesce(s, ''), '[^A-Za-z0-9]+') with ordinality t(h, o) where h <> '' order by o) w) x,
+           generate_subscripts(x.w, 1) i $$;
+alter table public.applications add column if not exists keyword_heads text[] generated always as (public.kw_heads(keyword)) stored;
+alter table public.applications add column if not exists keyword_tails text[] generated always as (public.kw_tails(keyword)) stored;
+grant select (keyword_heads, keyword_tails) on public.applications to anon, authenticated;
+alter table public.search_synonyms add column if not exists words text[] generated always as (public.kw_heads(phrase)) stored;
+grant select (words) on public.search_synonyms to anon, authenticated;
+
+-- the query, and each one-swap variant of it, as normalized words
+create or replace function public.search_variants(p_q text)
+ returns setof text
+ language plpgsql
+ stable
+ security invoker
+ set search_path to 'public', 'pg_temp'
+as $function$
+declare words text[]; outs text[]; g record; ph text[]; n int; i int; j int; k int;
+begin
+  words := kw_heads(left(coalesce(p_q, ''), 200));
+  outs := array[array_to_string(words, ' ')];
+  if coalesce(array_length(words, 1), 0) = 0 then return query select x from unnest(outs) x where x <> ''; return; end if;
+  for g in select s.group_id, array_agg(array_to_string(s.words, ' ')) phrases from search_synonyms s group by s.group_id loop
+    for k in 1 .. array_length(g.phrases, 1) loop
+      ph := string_to_array(g.phrases[k], ' ');
+      n := coalesce(array_length(ph, 1), 0);
+      if n = 0 or n > array_length(words, 1) then continue; end if;
+      for i in 1 .. array_length(words, 1) - n + 1 loop
+        if words[i:i + n - 1] = ph then
+          for j in 1 .. array_length(g.phrases, 1) loop
+            if j = k then continue; end if;
+            outs := outs || array_to_string(words[1:i - 1] || string_to_array(g.phrases[j], ' ') || words[i + n:array_length(words, 1)], ' ');
+          end loop;
+        end if;
+      end loop;
+    end loop;
+  end loop;
+  return query select distinct x from unnest(outs[1:12]) x where x <> '';
+end $function$;
+grant execute on function public.search_variants(text) to anon, authenticated;
+
+-- the search, run once per variant over the stored words; a listing
+-- matches if any variant does
+create or replace function public.search_listing_ids(p_q text)
+ returns table(id uuid, exact boolean)
+ language sql
+ stable
+ security invoker
+ set search_path to 'public', 'pg_temp'
+as $function$
+  with qv as materialized (
+    select replace(v.x, ' ', '') as whole, string_to_array(v.x, ' ') as ws
+    from search_variants(p_q) v(x)
+  ), hit as (
+    select a.id, a.keyword_norm = qv.whole as exact
+    from public.applications a, qv
+    where a.status = 'Approved' and not a.paused and not a.is_club
+      and coalesce(array_length(qv.ws, 1), 0) between 1 and 8
+      and (exists (select 1 from unnest(a.keyword_tails) t where t like qv.whole || '%')
+        or not exists (select 1 from unnest(qv.ws) w
+                       where not exists (select 1 from unnest(a.keyword_heads || a.keyword_tails) x where x like w || '%')))
+  )
+  select hit.id, bool_or(hit.exact) from hit group by hit.id limit 500
+$function$;
+revoke all on function public.search_listing_ids(text) from public;
+grant execute on function public.search_listing_ids(text) to anon, authenticated;

@@ -10,7 +10,33 @@ function searchKeys(s){ return String(s || '').split(/[^A-Za-z0-9]+/).filter(Boo
    matter, so "circuitboards" finds "Circuit Boards". A typed word, or the
    whole query with its spaces taken out, may start at any word of the text
    and run on across the words after it. */
+/* synonyms (2026-12-01): the same search_synonyms table the database search
+   reads; SYN_GROUPS holds each group's phrases as normalized words. A query
+   is also tried with each phrase of a group swapped for the others, like
+   search_variants in tools/search-plurals.sql. */
+let SYN_GROUPS = [];
+async function loadSynonyms(){
+  try{ const rows = typeof fetchSynonyms === 'function' ? await fetchSynonyms() : [];
+    const by = {}; rows.forEach(r => { if(Array.isArray(r.words) && r.words.length) (by[r.group_id] = by[r.group_id] || []).push(r.words); });
+    SYN_GROUPS = Object.values(by);
+  }catch(e){ SYN_GROUPS = []; }
+}
+function searchVariants(q){
+  const words = String(q || '').split(/[^A-Za-z0-9]+/).filter(Boolean).map(normKw).filter(Boolean);
+  const out = [words.join(' ')];
+  for(const g of SYN_GROUPS) g.forEach((ph, k) => {
+    for(let i = 0; i + ph.length <= words.length; i++){
+      if(ph.every((w, d) => words[i + d] === w))
+        g.forEach((alt, j) => { if(j !== k) out.push([...words.slice(0, i), ...alt, ...words.slice(i + ph.length)].join(' ')); });
+    }
+  });
+  return [...new Set(out.slice(0, 12))].filter(Boolean);
+}
 function matchesQuery(q, text){
+  const vs = searchVariants(q);
+  return vs.length ? vs.some(v => matchesOne(v, text)) : true;
+}
+function matchesOne(q, text){
   const ws = searchKeys(q);
   if(!ws.length) return true;
   const hs = String(text || '').split(/[^A-Za-z0-9]+/).filter(Boolean);
@@ -544,7 +570,7 @@ async function initInbox(){
     if(!storedSession()) return;
     const add = (src, integrity) => new Promise((ok, no) => { const t = document.createElement('script'); t.src = src; if(integrity) t.integrity = integrity; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
     /* the same vendored file, and the same hash, every page carries (audit item 3, 2026-09-21) */
-    try{ await add('/vendor/supabase-js-2.116.0.js', 'sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP'); await add('/store.js?v=1aa0d4ebd8'); }catch(e){ return; }
+    try{ await add('/vendor/supabase-js-2.116.0.js', 'sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP'); await add('/store.js?v=3b0e94f1c4'); }catch(e){ return; }
   }
   if(typeof sb === 'undefined' || !sb || typeof currentUser !== 'function') return;
   let user = null;
