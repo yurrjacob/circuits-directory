@@ -2249,7 +2249,7 @@ function renderHead(){
   const co = PT.co || {}, club = co.kind === 'club';
   const logo = el('pt-head-logo');
   if(logo) logo.innerHTML = isLogoUrl(co.logo) ? `<img src="${escapeHtml(co.logo)}" alt="">` : `<span>${escapeHtml(((co.name || (PT.user && PT.user.email) || '?').trim()[0] || '?').toUpperCase())}</span>`;
-  const kind = el('pt-head-kind'); if(kind) kind.textContent = club ? 'Project' : 'Dashboard';
+  const kind = el('pt-head-kind'); if(kind) kind.textContent = club ? 'Dashboard \u00b7 Project' : 'Dashboard';
   const view = el('pt-view');
   if(view){ const t = [...view.childNodes].reverse().find(n => n.nodeType === 3 && n.textContent.trim()); if(t) t.textContent = club ? 'View project page' : 'View public profile'; }
   const addr = el('pt-head-addr');
