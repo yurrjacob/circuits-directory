@@ -497,10 +497,11 @@ function tabLabel(tab, text){
 function applyPageMode(co){
   const club = !!(co && co.kind === 'club');
   document.body.classList.toggle('club-mode', club);
+  if(club && typeof showProjectTab === 'function') showProjectTab('details');
   /* Club became Project across the site (2026-11-23 list); the data stays kind='club' */
   tabLabel('club', club ? 'Project Details' : 'Projects');
   tabLabel('listings', club ? 'Project Keywords' : 'Listings');
-  const h = el('pt-club-h'); if(h) h.textContent = club ? 'Project Details' : 'Your Project';
+  const h = el('pt-club-h'); if(h) h.textContent = club ? (co.name || 'Your project') : 'Your Project';
   const intro = el('pt-club-intro');
   if(intro) intro.textContent = club
     ? 'Everything on your project\'s page: its name, about, organization, contact person, team members, logo, Join link, promo hub and project showcase. Only you can edit it. Team Members are added at the bottom of this page.'
@@ -2164,6 +2165,7 @@ async function saveProfile(){
   PT.co = await fetchCompany(PT.slug);
   ME = (await myProfile()) || ME;
   el('pt-name').textContent = PT.co.name;
+  renderHead();
   const opt = el('pt-company') && el('pt-company').querySelector(`option[value="${PT.slug}"]`);
   if(opt) opt.textContent = pickerLabel(PT.co) + (PT.co.kind === 'club' ? ' (project)' : '');
   renderProfileForm();
@@ -2242,8 +2244,31 @@ function listingSection(title, sub, addLabel, list, empty){
     : `<p class="pf-note pt-lsec-empty">${empty}</p>`;
   return `<section class="pt-lsec">${head}${body}</section>`;
 }
+/* the dashboard head (2026-12-01): logo, name, address and what is live */
+function renderHead(){
+  const co = PT.co || {}, club = co.kind === 'club';
+  const logo = el('pt-head-logo');
+  if(logo) logo.innerHTML = isLogoUrl(co.logo) ? `<img src="${escapeHtml(co.logo)}" alt="">` : `<span>${escapeHtml(((co.name || (PT.user && PT.user.email) || '?').trim()[0] || '?').toUpperCase())}</span>`;
+  const kind = el('pt-head-kind'); if(kind) kind.textContent = club ? 'Project' : 'Dashboard';
+  const view = el('pt-view');
+  if(view){ const t = [...view.childNodes].reverse().find(n => n.nodeType === 3 && n.textContent.trim()); if(t) t.textContent = club ? 'View project page' : 'View public profile'; }
+  const addr = el('pt-head-addr');
+  if(addr){ addr.hidden = !co.handle; if(co.handle){ addr.href = profileUrl(co.handle) || '#'; addr.textContent = 'circuits.com/' + co.handle; } }
+  const stats = el('pt-head-stats'); if(!stats) return;
+  const ls = PT.listings || [];
+  const live = ls.filter(l => l.status === 'Approved' && !l.paused).length, wait = ls.filter(l => l.status === 'Pending').length;
+  const projects = (PT.pages || []).filter(p => p.kind === 'club').length;
+  const team = club && Array.isArray(co.members) ? co.members.length : 0;
+  const chip = (n, label, cls) => `<span class="dash-stat ${cls || ''}"><b>${n}</b> ${label}</span>`;
+  stats.innerHTML = [
+    chip(live, club ? (live === 1 ? 'live keyword' : 'live keywords') : (live === 1 ? 'live listing' : 'live listings'), live ? 'is-live' : ''),
+    wait ? chip(wait, 'in review', 'is-wait') : '',
+    club ? chip(team, team === 1 ? 'team member' : 'team members') : chip(projects, projects === 1 ? 'project' : 'projects')
+  ].join('');
+}
 function renderListings(){
   renderClubKeywords();
+  renderHead();
   const root = el('pt-listings'); if(!root) return;
   if(PT.listingsFailed){
     root.innerHTML = `<div class="pt-empty"><b>Could not load your listings</b><p>The connection dropped. <a href="/portal#listings">Reload to try again.</a></p></div>`;
@@ -2308,6 +2333,14 @@ function wireProjectsUi(){
   });
   const back = el('pt-proj-back-btn');
   if(back) back.addEventListener('click', () => openPage(ownPageSlug(), 'listings'));
+  const strip = el('pt-proj-tabs');
+  if(strip) strip.addEventListener('click', e => { const b = e.target.closest('[data-ptab]'); if(b) showProjectTab(b.dataset.ptab); });
+}
+/* project tabs (2026-12-01): Details, Pictures & videos, Parts, Keywords,
+   Team members; CSS shows the part named by body[data-ptab] */
+function showProjectTab(name){
+  document.body.dataset.ptab = name;
+  document.querySelectorAll('#pt-proj-tabs [data-ptab]').forEach(b => { const on = b.dataset.ptab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
 }
 
 /* Share your profile (2026-12-01): the link and a QR code, all that was used of

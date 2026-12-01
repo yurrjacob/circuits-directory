@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="/styles.css?v=fe06ed1da7">
+<link rel="stylesheet" href="/styles.css?v=a0cfea632c">
 <!-- A confirmation link is meant for /welcome, the on-boarding page. If the
      project's redirect allow list sends it here instead, forward it before
      supabase-js reads the tokens out of the address bar, hash and all, so the
@@ -83,10 +83,17 @@
 <main class="console console-wide" id="pt-app" style="display:none">
   <!-- Preview Profile (2026-10-12): outside every panel, so it opens from Profile Details and from a club's Club Details alike -->
   <div class="pf-modal pv-modal" id="pv-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pv-title"></div>
-  <div class="console-head">
-    <div>
-      <h1 id="pt-title">Dashboard</h1>
-      <p id="pt-sub"><b id="pt-name"></b></p>
+  <!-- the dashboard head (2026-12-01): the account's logo, name and address
+       on the circuit-board banner the profile pages use, with what is live -->
+  <div class="console-head dash-head">
+    <div class="dash-id">
+      <div class="dash-avatar" id="pt-head-logo" aria-hidden="true"></div>
+      <div class="dash-text">
+        <p class="dash-eyebrow" id="pt-head-kind">Dashboard</p>
+        <h1 id="pt-title"><span id="pt-name"></span></h1>
+        <p id="pt-sub"><a class="dash-addr" id="pt-head-addr" href="#" target="_blank" rel="noopener"></a></p>
+        <div class="dash-stats" id="pt-head-stats"></div>
+      </div>
     </div>
     <div class="console-acts">
       <!-- switch between your own dashboard and each club you run (2026-10-30: labelled, so it reads as a switch) -->
@@ -331,6 +338,15 @@
       </div>
       <div class="pt-head-btns"><a class="btn btn-outline" id="pt-projects-view" href="#" target="_blank" rel="noopener">View project page &#8599;</a></div>
     </div>
+    <!-- project tabs (2026-12-01): one part of the project at a time; Save
+         project below them saves every tab -->
+    <nav class="pt-proj-tabs" id="pt-proj-tabs" role="tablist" aria-label="Project">
+      <button type="button" role="tab" data-ptab="details" class="on" aria-selected="true">Details</button>
+      <button type="button" role="tab" data-ptab="media" aria-selected="false">Showcase</button>
+      <button type="button" role="tab" data-ptab="parts" aria-selected="false">Parts</button>
+      <button type="button" role="tab" data-ptab="keywords" aria-selected="false">Keywords</button>
+      <button type="button" role="tab" data-ptab="team" aria-selected="false">Team members</button>
+    </nav>
     <!-- in club mode the page's own details (name, contact, logo, about,
          socials) move in here, so Club Details holds everything the club page
          shows (Jacob, 2026-10-12); portal.js moves them back for a person page -->
@@ -393,6 +409,7 @@
     <div class="pt-club-fields" id="pt-club-showcase">
       <section class="cb-card" id="pj-form">
         <input type="hidden" id="pj-id" value="">
+        <div id="pj-media-sec">
         <h3 class="cb-h">Pictures and videos</h3>
         <p class="pf-note" style="margin:0 0 12px">The first picture is the cover.</p>
         <div class="pj-media" id="pj-media-list"></div>
@@ -411,6 +428,8 @@
         <h3 class="cb-h" style="margin-top:22px">Documents</h3>
         <label class="cb-drop"><input id="pj-docs" type="file" multiple accept="application/pdf,image/png,image/jpeg,image/webp"><span class="cb-drop-btn">+ Add documents</span><small>Schematics, reports, build notes. PDF, PNG or JPEG, up to 10 MB each.</small></label>
         <div class="kw-tags cb-chips" id="pj-docs-list"></div>
+        </div>
+        <div id="pj-parts-sec">
         <!-- Project Parts (Jacob, 2026-10-28): up to 10 rows. Links holds
              Directory, our search for the part, and Datasheet, an upload. -->
         <h4 class="cb-h cb-h-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Parts used <span class="cell-muted">(optional)</span> <span class="pf-note" id="pj-parts-n"></span></h4>
@@ -420,6 +439,7 @@
           <tbody id="pj-parts"></tbody>
         </table></div>
         <button type="button" class="mini-btn green" id="pj-part-add">+ Add part</button>
+        </div>
         <span class="pf-note" id="pj-msg" style="margin:0"></span>
       </section>
     </div>
@@ -482,8 +502,11 @@
             <div id="pt-club-invites"></div>
           </section>
     </div>
-    <div class="pt-save-row cb-save"><button class="btn btn-primary pt-save-club cb-cta" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Save project</span></button><span class="pt-save-msg" id="pt-members-msg" role="status"></span></div>
   </section>
+  <!-- Save project, under whichever project tab is open (2026-12-01) -->
+  <div class="pt-proj-save" id="pt-proj-save">
+    <div class="pt-save-row cb-save"><button class="btn btn-primary pt-save-club cb-cta" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Save project</span></button><span class="pt-save-msg" id="pt-members-msg" role="status"></span></div>
+  </div>
 
 
   <!-- admin: only rendered for staff, and every action behind it is enforced
@@ -1017,7 +1040,7 @@
 <script src="/vendor/qrcode-generator-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
 <script src="/store.js?v=03c3808e26"></script>
 <script src="/app.js?v=8d04f30ccc"></script>
-<script src="/portal.js?v=cd26284b93"></script>
+<script src="/portal.js?v=32651d66eb"></script>
 <script src="/admin.js?v=668d3d4fd9"></script>
 <script>
 /* Save profile, Save club and Save members all run the one save. Save club
