@@ -292,9 +292,10 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   /* the club page (Jacob, 2026-10-28) */
   {
     const pf = fs.readFileSync(path.join(ROOT, 'profile.js'), 'utf8');
-    assert.ok(/if\(isClub\) html \+= projectsShowcaseHtml\(projects, co\) \+ officersHtml\(co\) \+ promoHubHtml\(co\);/.test(pf), 'the project page order is not About, Project Showcase, Team Members, Promo Hub');
+    /* one build per project page (2026-12-01): About, the build, Team Members; no showcase, no promo hub, no contact block */
+    assert.ok(/if\(isClub\) html \+= projectBuildHtml\(\(projects \|\| \[\]\)[^;]*\) \+ officersHtml\(co\);/.test(pf) && /section\('Pictures and videos', media/.test(pf) && /section\('Parts used', partsTableHtml/.test(pf), 'the project page is not About, then the build (pictures and videos, documents, parts), then Team Members');
+    assert.ok(/isClub \? projectHeroHtml\(co\)/.test(pf) && /Share this project<\/h2>/.test(pf), 'the project page still opens like a club, or shows a contact block');
     assert.ok(/section\('Team Members'/.test(pf) && /<details class="pf-members-dd" open>/.test(pf) && /<a class="web-link" href="\$\{handleLink\(m\.handle\)\}">/.test(pf) && !/function membersHtml/.test(pf) && !/founder-role[^\n]*Officer/.test(pf), 'the project page does not list Team Members as linked names, or officer cards are back');
-    assert.ok(/<span class="pf-club-links-k">Links<\/span>/.test(pf) && /\[site, other\]\.filter\(Boolean\)/.test(pf) && !/btn btn-outline" href="\$\{escapeHtml\(site\)\}"[^>]*>Website</.test(pf), 'the club Website is still a button, or the two Links slots are gone');
     assert.ok(/function livePeople\(list\)[\s\S]{0,200}!t\.status \|\| t\.status === 'Approved'/.test(pf), 'people waiting for approval show on the club page');
   }
   /* follow-up emails (Jacob, 2026-10-30): the confirm reminder mails only the account behind a nudge row */
@@ -371,13 +372,13 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8'), pj = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8'), pf = fs.readFileSync(path.join(ROOT, 'profile.js'), 'utf8'), st = fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8');
     assert.ok(/id="f-preview">Preview Profile<\/button>\s*<!--[^>]*-->\s*<p class="pf-note pt-lives" id="pt-lives">/.test(ph) && !/id="pt-club-which"/.test(ph), 'where the club lives is not beside Preview Profile');
     assert.ok(/localStorage\.getItem\('cx_pt_page'\)/.test(pj) && /localStorage\.setItem\('cx_pt_page', slug\)/.test(pj), 'a reload no longer reopens the page you were on, so Save Club seems to vanish after a club save');
-    assert.ok(/<span>Save &amp; Add to Showcase<\/span>/.test(ph) && /'Save & Add to Showcase'/.test(pj), 'the project button is not Save & Add to Showcase');
-    assert.strictEqual((ph.match(/<span class="cb-drop-btn">Choose (Pictures|Documents)<\/span>/g) || []).length, 3, 'Choose Pictures and both Choose Documents are not drawn as buttons');
-    assert.ok(/class="btn btn-outline cb-file">Choose Video<input id="pj-video-file"/.test(ph) && /id="pj-youtube"/.test(ph) && /id="pj-videos"/.test(ph), 'a project video cannot be added three ways');
-    assert.ok(/Choose College Logo<input/.test(ph) && /<\/svg>Project Team <span/.test(ph), 'Choose College Logo or Project Team wording is gone');
-    assert.ok(/<th>Part Name<\/th><th>What It Does<\/th><th>Quantity<\/th><th>Links<\/th>/.test(ph) && /const PJ_PARTS_MAX = 10;/.test(pj) && /team, parts \}\)/.test(pj), 'the Project Parts table is gone or not saved');
+    /* one build per project page (2026-12-01): no showcase list, one Save project, + Add pictures or videos uploads a file or takes a link */
+    assert.ok(!/id="pt-project-list"|id="pj-save"|Save &amp; Add to Showcase/.test(ph) && /<span>Save project<\/span>/.test(ph) && /const eb = await saveBuild\(fields\.name, fields\.tagline\);/.test(pj), 'a project still has a showcase list or its own save button');
+    assert.ok(/id="pj-add-media"[^>]*>\+ Add pictures or videos<\/button>/.test(ph) && /Upload a file<input id="pj-media-file"/.test(ph) && /id="pj-link"/.test(ph) && /id="pj-link-add"/.test(ph) && !/id="pj-youtube"/.test(ph), '+ Add pictures or videos does not offer both upload and link');
+    assert.ok(/body\.club-mode #tab-club \.cb-card:has\(#f-join\)/.test(fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')) && /<\/svg>Parts used <span/.test(ph), 'the promo hub shows on a project page, or Parts used is misnamed');
+    assert.ok(/<th>Part Name<\/th><th>What It Does<\/th><th>Quantity<\/th><th>Links<\/th>/.test(ph) && /const PJ_PARTS_MAX = 10;/.test(pj) && /team: PJ\.row && Array\.isArray\(PJ\.row\.team\) \? PJ\.row\.team : \[\], parts \}\)/.test(pj), 'the Project Parts table is gone or not saved');
     assert.ok(/PROJECT_COLS = '[^']*\bparts\b/.test(st) && /team: p\.team \|\| \[\], parts: p\.parts \|\| \[\]/.test(st), 'project parts are not read or written');
-    assert.ok(/sec\('Project Parts', partsTableHtml\(p\.parts\)\)/.test(pf) && /href="\/results\?q=\$\{encodeURIComponent\(p\.name\.trim\(\)\)\}">Directory<\/a>/.test(pf), 'the project card does not show its parts with Directory links');
+    assert.ok(/section\('Parts used', partsTableHtml\(p\.parts\)\)/.test(pf) && /href="\/results\?q=\$\{encodeURIComponent\(p\.name\.trim\(\)\)\}">Directory<\/a>/.test(pf), 'the project card does not show its parts with Directory links');
     assert.ok(/UPLOADED_VIDEO_RE\.test\(u\)\) return `<video class="pf-video"/.test(pf) && /UPLOADED_VIDEO_RE = \/\^https:\\\/\\\/ghpruernzhjwsgsezdyn\\\.supabase\\\.co/.test(st), 'uploaded project videos do not play, or any URL is trusted in a video tag');
     assert.ok(/data-tab="members">(?:<svg[\s\S]*?<\/svg>)?Team Members<\/button>/.test(ph) && /<h2>Team Members<\/h2>/.test(ph), 'the project tab is not called Team Members');
   }
@@ -473,7 +474,8 @@ assert.ok(/<body class="home-page">/.test(fs.readFileSync(path.join(ROOT, 'index
   assert.ok(/get\('club'\)/.test(jn) && /cos\.find\(c => c\.slug === wantClub && c\.kind === 'club'\)/.test(jn) && /cos\.find\(c => c\.kind !== 'club'\)/.test(jn), 'the Get Listed form can file keywords under the wrong page');
   assert.ok(/if\(n\.trim\(\) !== '01' && n\.trim\(\) !== '06'\) s\.hidden = true;/.test(jn), 'the club keyword form shows more than sections 01 and 06');
   const pj = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
-  assert.ok(/<b>Choose Your Free Project Keywords<\/b>/.test(pj) && />Select Project Keywords<\/a>/.test(pj) && /Pending Project Keywords<\/h3>/.test(pj) && /Live Project Keywords<\/h3>/.test(pj) && /href="\/join\?club=/.test(pj), 'the Project Keywords tab lost its three boxes or its Select Project Keywords link');
+  /* one keyword list with each keyword's status since 2026-12-01 */
+  assert.ok(/<ul class="pt-ckw-list">/.test(pj) && /href="\/join\?club=\$\{encodeURIComponent\(PT\.co\.slug\)\}">\+ Add keywords<\/a>/.test(pj), 'a project lost its keyword list or its + Add keywords link');
 }
 
 /* How It Works was merged into About; the old URL must still point somewhere */
@@ -945,8 +947,9 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
     assert.ok(new RegExp(`<label for="${id}">[^<]*<span class="req">\\*</span></label><input id="${id}"[^>]*\\brequired\\b`).test(portalHtmlReq),
       `Profile Details no longer marks ${id} as required`);
   }
-  assert.ok(/if\(!val\('f-contact'\)\)\{ btn\.disabled = false; (?:toast|saveNote)\('Not saved: a contact person is needed/.test(portalSrc)
-    && /if\(!val\('f-email'\)\)\{ btn\.disabled = false; (?:toast|saveNote)\('Not saved: a public email is needed/.test(portalSrc),
+  /* companies only since 2026-12-01: a project page has no contact person or public email */
+  assert.ok(/if\(!clubPage && !val\('f-contact'\)\)\{ btn\.disabled = false; (?:toast|saveNote)\('Not saved: a contact person is needed/.test(portalSrc)
+    && /if\(!clubPage && !val\('f-email'\)\)\{ btn\.disabled = false; (?:toast|saveNote)\('Not saved: a public email is needed/.test(portalSrc),
     'saveProfile saves without a contact person or a public email');
   assert.ok(/isValidEmail\(val\('f-email'\)\)/.test(portalSrc) && /isValidYear\(val\('f-founded'\)\)/.test(portalSrc),
     'portal profile save no longer validates its fields');
@@ -1001,8 +1004,8 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
   { const pjs = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
     assert.ok(/const PREVIEW_FIELDS = \[\s*\['f-name', 'Company or Organization Name', true\], \['f-contact', 'Contact Person', true\], \['f-email', 'Public Email', true\],\s*\['f-website', 'Website', false\], \['f-phone', 'Public Phone', false\], \['f-address', 'Address', false\]\];/.test(pjs)
       && /i\.classList\.toggle\('pv-missing', !v\(id\)\)/.test(pjs), 'the preview does not mark the six fields red when empty');
-    assert.ok(/saveNote\(fresh && !isClubPage \? 'Profile Saved\. Your page is at circuits\.com\/' \+ wantHandle : 'Profile Saved', true, true\)/.test(pjs), 'Profile Details or Club Details does not say Profile Saved after a save (Jacob, 2026-10-28: the club said only Saved)'); }
-  assert.ok(/<label for="f-name">Name \(Company, Club or Org\) <span class="req">\*<\/span><\/label>/.test(portalHtml) && /<label for="f-address">Address \(City, Country\)<\/label>/.test(portalHtml), 'the Name or Address label is not the 2026-10-12 wording');
+    assert.ok(/saveNote\(fresh && !isClubPage \? 'Profile Saved\. Your page is at circuits\.com\/' \+ wantHandle : isClubPage \? 'Project Saved' : 'Profile Saved', true, true\)/.test(pjs), 'a save does not say Profile Saved, or Project Saved on a project page'); }
+  assert.ok(/<label for="f-name"><span data-club-text="Project name">Name \(Company or Organization\)<\/span> <span class="req">\*<\/span><\/label>/.test(portalHtml) && /<label for="f-address">Address \(City, Country\)<\/label>/.test(portalHtml), 'the Name or Address label is not the 2026-10-12 wording');
   assert.ok(/class="mini-btn green" id="pt-crop-ok">Use this</.test(portalHtml), 'the cropper Use this button is not green');
   /* ---- college clubs, student badges, projects and the resume (2026-09-29) ---- */
   {
@@ -1036,11 +1039,10 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
       'resume.html must be noindex, print through the browser and carry a print stylesheet');
     assert.ok(/myProfile\(\)/.test(rs) && !/resume_path/.test(rs), 'the resume page must take contact details from my_profile only, never from a public read');
     for (const id of ['f-club', 'f-college', 'pt-college-logo', 'f-join', 'f-promo-members', 'f-promo-sponsors', 'f-promo-employers',
-                      'pj-title', 'pj-pics', 'pj-docs', 'pj-videos', 'pj-other', 'f-pjteam', 'pj-save', 'pt-project-list'])
+                      'pj-add-media', 'pj-media-file', 'pj-link', 'pj-link-add', 'pj-docs', 'pj-parts', 'pj-part-add'])
       assert.ok(ph.includes(`id="${id}"`), `the dashboard lost ${id}`);
     assert.ok(/id="me-skills"/.test(pj) && /id="me-show-clubs"/.test(pj) && /skills,\s*\n?\s*show_clubs:/.test(pj), 'Post a Resume lost the skills field or the privacy switch');
     assert.ok(/function teamProblem/.test(pj) && /cleanHandle/.test(pj), 'team addresses are saved unvalidated');
-    assert.ok(/data-del-pj/.test(pj) && /confirm\(/.test(pj.slice(pj.indexOf('function wireProjects'))), 'a project can be deleted without a confirmation');
     /* the sketch of 2026-10-01: logos flank the name, Join Club, thumbnails that open a project card */
     assert.ok(/function clubHeroHtml/.test(pf) && />Join<\/a>/.test(pf) && /function openProjectCard/.test(pf) && /class="pf-tile"/.test(pf),
       'the project page lost its hero, Join button, thumbnail grid or project card');
@@ -1148,8 +1150,8 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
     assert.ok(/if\(!isClubPage\)\{\s*const mine = /.test(portalSrc2), 'saving a club page writes the club onto the owner\'s own profile');
     assert.ok(/document\.querySelectorAll\('\.pt-save, \.pt-save-club'\)\.forEach\(b => b\.addEventListener\('click', saveProfile\)\);/.test(portalHtml2), 'Save club and Save members are not wired to the save');
     assert.ok(/function pickerLabel\(c\)\{\s*return c\.kind === 'club' \? \(c\.name/.test(portalSrc2), 'the picker no longer names the person by their contact name and each club by its name'); }
-  assert.ok(portalHtml2.indexOf('id="f-club"') > portalHtml2.indexOf('id="tab-club"') && portalHtml2.indexOf('id="pj-save"') > portalHtml2.indexOf('id="tab-club"')
-         && portalHtml2.indexOf('id="pj-save"') < portalHtml2.indexOf('id="tab-listings"'), 'the club settings and the project editor must both live inside the project page');
+  assert.ok(portalHtml2.indexOf('id="f-club"') > portalHtml2.indexOf('id="tab-club"') && portalHtml2.indexOf('id="pj-form"') > portalHtml2.indexOf('id="tab-club"')
+         && portalHtml2.indexOf('id="pj-form"') < portalHtml2.indexOf('id="tab-listings"'), 'the club settings and the project editor must both live inside the project page');
   /* the two Recruiting tabs are named for what they hold (Jacob, 2026-09-03,
      "respectively"): the jobs tab is Search Jobs, the recruit listing is Find
      Recruits; the ids stay hiring / seeking so nothing else moves */
@@ -1474,7 +1476,8 @@ for (const f of ['index.html', 'join.html']) {
     && /class="pf-cover" style="background-image:url\('\$\{escapeHtml\(url\)\}'\)"/.test(pf) && /class="pf-cover pf-cover-default"/.test(pf),
     'the profile no longer draws the banner behind the logo, or has no default when none was uploaded');
   /* every logo stands on a banner: both page kinds call it, always covered */
-  assert.strictEqual((pf.match(/coverHtml\((cover, co\.name|'', name)\)/g) || []).length, 2, 'not every profile page draws a banner behind its logo');
+  /* a project page always stands on the default banner (2026-12-01) */
+  assert.strictEqual((pf.match(/coverHtml\((isClub \? '' : cover, co\.name|'', name)\)/g) || []).length, 2, 'not every profile page draws a banner behind its logo');
   assert.ok(!/<div class="pf-head">/.test(pf), 'a profile head is drawn without its banner');
   /* The flat grey default (Jacob, 2026-09-03) was replaced on 2026-09-22 at
      Jacob's word ("Yes do it"): a dark sweep into the brand green with a faint
