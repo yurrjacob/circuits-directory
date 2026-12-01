@@ -1318,8 +1318,15 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
     assert.ok(/matchesQuery\(q, r\.keyword\)/.test(fs.readFileSync(path.join(ROOT, 'global.html'), 'utf8')), '/global matches company names again, not just keywords');
     assert.ok(/const hay = c => \(c\.keywords \|\| \[\]\)\.join\(' '\);/.test(fs.readFileSync(path.join(ROOT, 'clubs.html'), 'utf8')), '/clubs matches project names again, not just keywords');
     assert.ok(!/a\.company/.test(sql.slice(sql.lastIndexOf('create or replace function public.search_listing_ids'))), 'the main search matches company names again, not just keywords');
-    { const fx = ap.slice(ap.indexOf('function searchKeys('), ap.indexOf('\n}\n', ap.indexOf('function matchesQuery(')) + 3);
-      const t = {}; new Function('out', 'normKw', fx + '; out.m = matchesQuery;')(t, sandbox.normKw);
+    assert.ok(/from search_variants\(p_q\)/.test(sql.slice(sql.lastIndexOf('create or replace function public.search_listing_ids'))) && /a\.keyword_tails/.test(sql.slice(sql.lastIndexOf('create or replace function public.search_listing_ids'))), 'the main search is not the fast synonym-aware version recorded under tools/');
+    assert.ok(['global.html', 'clubs.html'].every(f => /loadSynonyms\(\)/.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))), '/global or /clubs ignores synonyms');
+    { const fx = ap.slice(ap.indexOf('function searchKeys('), ap.indexOf('\n}\n', ap.indexOf('function matchesOne(')) + 3);
+      const t = {}; new Function('out', 'normKw', fx + '; out.m = matchesQuery; out.syn = g => { SYN_GROUPS = g; };')(t, sandbox.normKw);
+      /* synonyms (2026-12-01): a phrase in the query is also tried as each other phrase of its group */
+      t.syn([[['pcb'], ['printed', 'circuit', 'board']], [['smt'], ['surface', 'mount']]]);
+      for (const [q, k, want] of [['printed circuit board', 'PCB Assembly', true], ['printed circuit boards design', 'PCB Design', true], ['pcb', 'Printed Circuit Board Fabrication', true], ['surface mount', 'SMT Assembly', true], ['surface mount', 'PCB Design', false]])
+        assert.strictEqual(t.m(q, k), want, `with synonyms, matchesQuery("${q}", "${k}") should be ${want}`);
+      t.syn([]);
       for (const [q, k, want] of [['circuitboards', 'Circuit Boards', true], ['circuit boards', 'Circuitboards', true], ['flexpcb', 'Rigid Flex PCB', true],
         ['pcb', 'PCB Assembly', true], ['assembly pcb', 'PCB Assembly', true], ['circuit design', 'Circuit Board Design', true], ['led', 'Controlled Impedance', false], ['pcb', 'Circuit Design SRL', false]])
         assert.strictEqual(t.m(q, k), want, `matchesQuery("${q}", "${k}") should be ${want}`); }
