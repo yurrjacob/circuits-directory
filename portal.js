@@ -1472,9 +1472,9 @@ function wireLogoCrop(){
 /* ===== profile completeness (Jacob, 2026-10-01) =====
    One bar above the tabs that says how much of the profile is filled in and
    what is left, each item a chip that opens the tab and focuses the field.
-   Hide keeps it away for two days (this browser only); it comes back by
+   Hide keeps it away for 24 hours (this browser only); it comes back by
    itself, and goes for good once everything is done. */
-const PROGRESS_HIDE_MS = 48 * 60 * 60 * 1000;
+const PROGRESS_HIDE_MS = 24 * 60 * 60 * 1000;   // Hide keeps it away for 24 hours (2026-12-01)
 const PROGRESS_KEY = 'cx_pt_progress_until';
 function progressItems(){
   const c = PT.co || {};
@@ -1514,7 +1514,7 @@ function renderProgress(){
       <div class="pg-head">
         <div class="pg-text"><b>Your profile is ${pct}% complete</b>
           <span>${todo.length} thing${todo.length === 1 ? '' : 's'} left. Complete profiles get found more and trusted faster.</span></div>
-        <button type="button" class="pg-x" id="pg-dismiss">Hide for 2 days</button>
+        <button type="button" class="pg-x" id="pg-dismiss">Hide</button>
       </div>
       <div class="pg-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Profile ${pct}% complete">
         <span class="pg-fill" style="width:${pct}%"><i>${pct}%</i></span>
