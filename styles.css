@@ -3143,3 +3143,16 @@ body.club-mode:not(.admin-view) #tab-club > .pt-tab-head{display:none}
 .pt-invite-t a{margin-left:6px;font-size:.9rem}
 .pt-invite-b{display:flex;gap:8px}
 body.club-mode .pt-invites{display:none}
+
+/* Popular on the home page (2026-12-01): a blank shimmering bar until the
+   live keywords are in, never the shipped list flashing first. Without
+   JavaScript (no .js class) the shipped list shows as before. */
+.js .popular.pop-loading{position:relative;color:transparent}
+.js .popular.pop-loading > *{visibility:hidden}
+.js .popular.pop-loading::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,90%);height:14px;border-radius:999px;
+  background:linear-gradient(90deg,rgba(0,0,0,.06) 0%,rgba(0,0,0,.12) 50%,rgba(0,0,0,.06) 100%);background-size:200% 100%;animation:popShimmer 1.2s linear infinite}
+@keyframes popShimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.js .popular.pop-loading::after{animation:none}}
+/* no divider between Dashboard and Admin: they read as one control (2026-12-01) */
+.nav a.nav-dash + a.nav-admin::before{display:none}
+.nav a.nav-admin{border-left-width:0}
