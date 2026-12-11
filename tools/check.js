@@ -1145,7 +1145,7 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
     assert.ok(portalHtml2.indexOf('id="tab-club"') < portalHtml2.indexOf('id="tab-listings"') && portalHtml2.indexOf('id="tab-listings"') < portalHtml2.indexOf('id="tab-members"'), 'a project page does not read details, then keywords, then team members');
     assert.ok(/id="pt-proj-back-btn">&larr; Back to Projects<\/button>/.test(portalHtml2) && /openPage\(ownPageSlug\(\), 'projects'\)/.test(portalSrc2), 'a project page has no way back to the Projects tab');
     /* the Viewing switch shows again whenever an account runs a project (2026-12-07) */
-    assert.ok(!/#pt-company-wrap\{display:none/.test(css) && /el\('pt-company-wrap'\)\.style\.display = cos\.length > 1 \? '' : 'none';/.test(portalSrc2), 'the Viewing switch between your profile and your projects is hidden again');
+    assert.ok(/#pt-company-wrap\{display:none!important\}/.test(css), 'the Viewing switch shows again; projects open from the Projects tab instead (Jacob, 2026-12-11)');
     assert.ok(/tabLabel\('listings', club \? 'Project Keywords' : 'Listings'\);/.test(portalSrc2), 'the Listings tab is misnamed');
     /* officers are back on invite links, in their own box (Jacob, 2026-10-28) */
     /* Team Members only (2026-11-27): one invite link, no officer box or link anywhere */

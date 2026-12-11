@@ -3179,3 +3179,7 @@ body.club-mode .pt-invites{display:none}
 .st-sort.on{color:#1a5fd0}
 .st-sort:hover{text-decoration:underline}
 #st-clicks a.res-name{color:#1a5fd0;text-decoration:underline;text-underline-offset:2px}
+
+/* The Viewing switch stays hidden (Jacob, 2026-12-11): projects open from the
+   Projects tab with Back to Projects, so the dashboard needs no page picker. */
+#pt-company-wrap{display:none!important}
