@@ -1371,11 +1371,12 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
   /* the one-line hint above the box went for every tab (Jacob, 2026-11-26) */
   assert.ok(!/search-hint|HOME_HINT/.test(home + fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8')), 'the hint line above the homepage search is back');
   assert.ok(fs.existsSync(path.join(ROOT, 'backups', 'recruiting-2026-09-03', 'about-recruiting-section.html')), 'the archived About recruiting section is missing');
-  /* Recruiting is live and free: the section is back on About (Jacob, 2026-09-14),
-     renamed The Workplace, with the Global Student Network under it (2026-10-08) */
+  /* About is Jacob's copy of 2026-12-03: How Our Platforms Work names the
+     Directory, Parts, Projects and Talent, then Our Mission and Join the Network */
   { const ab = fs.readFileSync(path.join(ROOT, 'about.html'), 'utf8');
-    assert.ok(/<h2 class="section-title">The Workplace on Circuits\.com/.test(ab) && /Post a Free Resume:<\/b>/.test(ab), 'the Workplace section is missing from About');
-    assert.ok(/<h2 class="section-title">Global Student Network/.test(ab) && /href="\/portal#club">Post Free Student Club</.test(ab), 'the Global Student Network section is missing from About'); }
+    assert.ok(/Connecting the Global Electronics Industry/.test(ab) && /<h2 class="section-title">How Our Platforms Work/.test(ab) && /<h2 class="section-title">Our Mission/.test(ab), 'About lost its 2026-12-03 sections');
+    assert.ok(['Global Industry Directory:', 'Parts Marketplace:', 'Global Projects Hub:', 'Industry Talent Portal:'].every(t => ab.includes('<b>' + t + '</b>')), 'About lost one of its four platforms');
+    assert.ok(/<b>Join the Network:<\/b>/.test(ab) && /href="\/register">Register for Free</.test(ab), 'About lost Join the Network'); }
   const appHome = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
   assert.ok(/t === 'recruits' \? '\/talent' : t === 'clubs' \? '\/clubs' : '\/jobs'/.test(appHome) && /if\(t === 'directory' \|\| t === 'parts'\)\{ gotoSearch\(q\); return; \}/.test(appHome),
     'the homepage search does not route Directory and Parts to /results and Projects to /clubs');
