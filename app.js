@@ -1055,7 +1055,7 @@ async function initResults(forcedTerm){
             : `<span class="co-logo" style="background:${COLORS[i%COLORS.length]}">${avatarSvg()}</span>`}
           ${c.company_handle ? '</a>' : ''}
           ${c.company_handle
-            ? `<a href="${escapeHtml(profileUrl(c.company_handle))}">${escapeHtml(c.company)}</a>`
+            ? `<a class="res-name" href="${escapeHtml(profileUrl(c.company_handle))}">${escapeHtml(c.company)}</a>`
             : escapeHtml(c.company)}
           ${badgeHtml(c.badge)}
         </div>

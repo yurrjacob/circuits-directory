@@ -3162,3 +3162,12 @@ body.club-mode .pt-invites{display:none}
 @media(max-width:720px){ .topbar .nav a.nav-dash + a.nav-admin{border-top:2px solid var(--green);border-radius:8px;margin-top:4px} }
 /* Admin in the header is just the word, no shield badge (2026-12-01) */
 .nav a.nav-admin svg{display:none}
+
+/* Keyword search tables (Jake's short list, 2026-12-07): the company or
+   project name is a blue underlined link to its profile, the Website link
+   black and underlined. The Global Directory and Global Projects lists keep
+   their own look. */
+.listings-table a.res-name,.listings-table .co a.res-name{color:#1a5fd0;text-decoration:underline;text-underline-offset:2px}
+.listings-table a.res-name:hover,.listings-table .co a.res-name:hover{color:#0f4aa8}
+.listings-table .cell-web a.web-link{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+.listings-table .cell-web a.web-link:hover{color:#000}
