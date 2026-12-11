@@ -71,7 +71,9 @@ img{max-width:100%}
 .nav a.active:not(.nav-dash):not(.cta){color:#fff;background:transparent;position:relative}
 .nav a.active:not(.nav-dash):not(.cta)::after{content:"";position:absolute;left:14px;right:14px;bottom:5px;
   height:2px;border-radius:2px;background:#fff}
-.nav a.active.nav-dash,.nav a.active.cta{box-shadow:inset 0 -2px 0 rgba(0,0,0,.5)}
+/* Dashboard on the dashboard: the grey fill alone, no shadow under it (Jake's short list, 2026-12-07) */
+.nav a.active.cta{box-shadow:inset 0 -2px 0 rgba(0,0,0,.5)}
+.nav a.active.nav-dash{box-shadow:none}
 .nav a.nav-auth{margin-left:14px;position:relative;color:#e8eaed;font-weight:600}
 .nav a.nav-auth::before{content:"";position:absolute;left:-14px;top:50%;transform:translateY(-50%);
   width:1px;height:20px;background:rgba(255,255,255,.35)}
