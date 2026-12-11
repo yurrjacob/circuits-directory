@@ -266,3 +266,68 @@ as $function$
 $function$;
 revoke all on function public.search_listing_ids(text) from public;
 grant execute on function public.search_listing_ids(text) to anon, authenticated;
+
+-- ---- 2026-12-11: exact word by word; the sitemap's keyword pages -----------
+-- 1. exact compared the query's variants, singular word by word, with
+--    keyword_norm, which norm_kw singularises only at the very end. So
+--    "4G GPS" (norm 4ggp) and "Electronic Components Distributor" were never
+--    exact even under their own spelling: 15 live keywords drew their own
+--    page as word matches only, and the page told Google noindex while the
+--    sitemap listed it (Search Console, 2026-12-03). keyword_heads is the
+--    same word-by-word rule the query goes through, so it is compared now.
+--    Checked: all 323 live keywords are exact under their own spelling (308
+--    before), none lost.
+create or replace function public.search_listing_ids(p_q text)
+ returns table(id uuid, exact boolean)
+ language sql
+ stable
+ security invoker
+ set search_path to 'public', 'pg_temp'
+as $function$
+  with qv as materialized (
+    select replace(v.x, ' ', '') as whole, string_to_array(v.x, ' ') as ws
+    from search_variants(p_q) v(x)
+  ), hit as (
+    select a.id, array_to_string(a.keyword_heads, '') = qv.whole as exact
+    from public.applications a, qv
+    where a.status = 'Approved' and not a.paused and not a.is_club
+      and coalesce(array_length(qv.ws, 1), 0) between 1 and 8
+      and (exists (select 1 from unnest(a.keyword_tails) t where t like qv.whole || '%')
+        or not exists (select 1 from unnest(qv.ws) w
+                       where not exists (select 1 from unnest(a.keyword_heads || a.keyword_tails) x where x like w || '%')))
+  )
+  select hit.id, bool_or(hit.exact) from hit group by hit.id limit 500
+$function$;
+revoke all on function public.search_listing_ids(text) from public;
+grant execute on function public.search_listing_ids(text) to anon, authenticated;
+
+-- 2. The keyword result pages worth a sitemap entry, spelled as the page's own
+--    canonical (app.js canonicalKeyword): every live keyword is searched
+--    exactly as /results?q= would search it, and only the canonical spelling
+--    of a page with exact listings is kept. Synonyms are one page: "pcb
+--    design" is listed as its canonical "circuit board design". Read by
+--    tools/build-profiles.js. Security invoker, so anon sees what the site sees.
+create or replace function public.sitemap_keywords()
+ returns setof text
+ language sql
+ stable
+ security invoker
+ set search_path to 'public', 'pg_temp'
+as $function$
+  with k as (
+    select distinct lower(regexp_replace(trim(keyword), '\s+', ' ', 'g')) q
+    from public.applications
+    where status = 'Approved' and not paused and not is_club and keyword is not null
+      and keyword_norm is not null and keyword_norm <> 'sample' and company_slug not like 'sample-%'
+  ), canon as (
+    select k.q, min(lower(regexp_replace(trim(a.keyword), '\s+', ' ', 'g'))) c
+    from k cross join lateral public.search_listing_ids(k.q) h
+    join public.applications a on a.id = h.id
+    join public.companies co on co.slug = a.company_slug and co.published and co.suspended_at is null
+    where h.exact and a.company_slug not like 'sample-%'
+    group by k.q
+  )
+  select distinct c from canon where c is not null order by 1
+$function$;
+revoke all on function public.sitemap_keywords() from public;
+grant execute on function public.sitemap_keywords() to anon, authenticated;

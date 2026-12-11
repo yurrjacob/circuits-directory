@@ -5,8 +5,11 @@
 
    Run from the repo root:  node tools/build-profiles.js
    Re-run after approving, removing or renaming listings, then commit.
-   It refuses to drop a URL that is in the current sitemap; pass --force when
-   that is really what you want (a listing taken down, a page retired).
+   It refuses to drop a page or profile URL that is in the current sitemap;
+   pass --force when that is really what you want (a page retired). Keyword
+   result pages come and go with their listings and may drop on their own,
+   a few at a time (2026-12-11: one keyword leaving stopped the nightly build
+   for three days).
 
    Reads through the public anon key, same data any visitor can already see. */
 
@@ -19,9 +22,9 @@ const SUPABASE_KEY = 'sb_publishable_zmOQinynNkuWdHUeHrFdDA_y6UnLyL4';
 const SITE = 'https://circuits.com';
 const ROOT = path.join(__dirname, '..');
 const FORCE = process.argv.includes('--force');
-/* --data <file.json>: build from a saved {live, companies} snapshot instead of
-   asking Supabase, for when the machine running this cannot reach it. The
-   snapshot holds the same columns the two queries below read. */
+/* --data <file.json>: build from a saved {live, companies, keywords} snapshot
+   instead of asking Supabase, for when the machine running this cannot reach
+   it. The snapshot holds what the three requests below read. */
 const DATA = (i => i > 0 ? process.argv[i + 1] : '')(process.argv.indexOf('--data'));
 
 /* Which root files this script created last time. Only these may be deleted, without it, a stale handle could take about.html with it on cleanup. */
@@ -187,6 +190,17 @@ if (require.main !== module) {
   }
   const keywordsOf = co => [...(kwBySlug.get(co.slug) || new Map()).values()].sort((a, b) => a.localeCompare(b));
 
+  /* The keyword pages Google should hold, asked of the database itself
+     (sitemap_keywords, tools/search-plurals.sql): each live keyword searched
+     the way /results searches it, kept only when the page has exact listings,
+     and spelled as the page's own canonical. "pcb design" and "circuit board
+     design" are synonyms and one page, so only the canonical one is listed
+     (Search Console, 2026-12-03: pages in the sitemap marked noindex). */
+  const canonical = snap ? snap.keywords : await api('rpc/sitemap_keywords');
+  const kwPages = Array.isArray(canonical)
+    ? canonical.map(r => typeof r === 'string' ? r : r && r.sitemap_keywords).filter(Boolean)
+    : [...kwSeen.values()];
+
   /* Every published page gets a real file, not only companies with a live
      listing (Search Console, 2026-12-01): an approved project, or a company
      page with no listing yet, was drawn by 404.html and so answered Google
@@ -209,14 +223,19 @@ if (require.main !== module) {
   const entries = STATIC_PAGES.map(([loc, file]) => [loc, lastmodFor(file, current, loc, today)])
     .concat(willWrite.filter(c => !isSample(c))   // test data stays out of the sitemap
       .map(co => ['/' + co.handle, (co.updated_at || today).slice(0, 10)]))
-    .concat([...kwSeen.values()].sort()
+    .concat([...new Set(kwPages)].sort()
       .map(kw => ['/results?q=' + encodeURIComponent(kw), current.get('/results?q=' + encodeURIComponent(kw)) || today]));
 
   const next = new Set(entries.map(([loc]) => loc));
   const lost = [...current.keys()].filter(loc => !next.has(loc));
-  if (lost.length && !FORCE) {
+  /* a keyword page leaves when its last listing does; that is routine. A page,
+     a profile, or a quarter of the keyword pages at once is not. */
+  const isKw = loc => loc.startsWith('/results?q=');
+  const lostKw = lost.filter(isKw), lostOther = lost.filter(loc => !isKw(loc));
+  const kwNow = [...current.keys()].filter(isKw).length;
+  if ((lostOther.length || lostKw.length > Math.max(10, Math.floor(kwNow / 4))) && !FORCE) {
     console.error('Refusing to write: these URLs are in sitemap.xml now and would disappear:\n  ' +
-      lost.join('\n  ') + '\nIf that is intended, run again with --force.');
+      (lostOther.length ? lostOther : lostKw).join('\n  ') + '\nIf that is intended, run again with --force.');
     process.exit(1);
   }
 
@@ -250,5 +269,5 @@ if (require.main !== module) {
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'),
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     urls.join('\n') + '\n</urlset>\n');
-  console.log('sitemap.xml → ' + urls.length + ' urls' + (lost.length ? ' (dropped with --force: ' + lost.join(', ') + ')' : ''));
+  console.log('sitemap.xml → ' + urls.length + ' urls' + (lost.length ? ' (dropped' + (FORCE ? ' with --force' : '') + ': ' + lost.join(', ') + ')' : ''));
 })().catch(e => { console.error(e.message); process.exit(1); });

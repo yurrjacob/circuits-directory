@@ -1319,7 +1319,12 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
     /* keywords only, and spaces do not matter (Mike, 2026-12-01) */
     assert.ok(/matchesQuery\(q, r\.keyword\)/.test(fs.readFileSync(path.join(ROOT, 'global.html'), 'utf8')), '/global matches company names again, not just keywords');
     assert.ok(/const hay = c => \(c\.keywords \|\| \[\]\)\.join\(' '\);/.test(fs.readFileSync(path.join(ROOT, 'clubs.html'), 'utf8')), '/clubs matches project names again, not just keywords');
-    assert.ok(!/a\.company/.test(sql.slice(sql.lastIndexOf('create or replace function public.search_listing_ids'))), 'the main search matches company names again, not just keywords');
+    { const at = sql.lastIndexOf('create or replace function public.search_listing_ids');
+      assert.ok(!/a\.company/.test(sql.slice(at, sql.indexOf('$function$;', at))), 'the main search matches company names again, not just keywords'); }
+    /* the sitemap lists keyword pages as the database decides (2026-12-11):
+       exact under their own spelling, each under its own canonical */
+    assert.ok(/array_to_string\(a\.keyword_heads, ''\) = qv\.whole as exact/.test(sql.slice(sql.lastIndexOf('create or replace function public.search_listing_ids'))) && /function public\.sitemap_keywords\(\)/.test(sql)
+      && /await api\('rpc\/sitemap_keywords'\)/.test(fs.readFileSync(path.join(ROOT, 'tools/build-profiles.js'), 'utf8')), 'the sitemap no longer lists keyword pages by their canonical, exact spelling');
     assert.ok(/from search_variants\(p_q\)/.test(sql.slice(sql.lastIndexOf('create or replace function public.search_listing_ids'))) && /a\.keyword_tails/.test(sql.slice(sql.lastIndexOf('create or replace function public.search_listing_ids'))), 'the main search is not the fast synonym-aware version recorded under tools/');
     assert.ok(['global.html', 'clubs.html'].every(f => /loadSynonyms\(\)/.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))), '/global or /clubs ignores synonyms');
     { const fx = ap.slice(ap.indexOf('function searchKeys('), ap.indexOf('\n}\n', ap.indexOf('function matchesOne(')) + 3);
