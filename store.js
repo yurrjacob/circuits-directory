@@ -1553,6 +1553,14 @@ async function fetchAdminStats(days){
   if(error){ console.error('fetchAdminStats', error); return null; }
   return data;
 }
+/* staff: per company, profile views and clicks on website, phone, email,
+   documents and quote requests (Jake's short list, 2026-12-07) */
+async function fetchCompanyClicks(days){
+  if(!sb) return null;
+  const { data, error } = await sb.rpc('admin_company_clicks', { p_days: days });
+  if(error){ console.error('fetchCompanyClicks', error); return null; }
+  return data || [];
+}
 /* staff: the logos of pages, by slug, for the pictures on All Profiles */
 async function fetchCompanyLogos(slugs){
   if(!sb || !slugs || !slugs.length) return {};

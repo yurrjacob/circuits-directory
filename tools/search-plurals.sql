@@ -331,3 +331,43 @@ as $function$
 $function$;
 revoke all on function public.sitemap_keywords() from public;
 grant execute on function public.sitemap_keywords() to anon, authenticated;
+
+-- 2026-12-11, later: the nightly sitemap build timed out. sitemap_keywords()
+-- takes about 3 seconds (a search per keyword) and anon's statement_timeout
+-- is 3s. The work now runs hourly as refresh_sitemap_keywords() (pg_cron,
+-- minute 41) into sitemap_keyword_cache; sitemap_keywords() only reads that
+-- table, so the bot's call returns in about a millisecond.
+alter function public.sitemap_keywords() rename to sitemap_keywords_live;
+revoke execute on function public.sitemap_keywords_live() from public, anon, authenticated;
+
+create table if not exists public.sitemap_keyword_cache (
+  q text primary key,
+  refreshed_at timestamptz not null default now()
+);
+alter table public.sitemap_keyword_cache enable row level security;
+drop policy if exists sitemap_keyword_cache_read on public.sitemap_keyword_cache;
+create policy sitemap_keyword_cache_read on public.sitemap_keyword_cache for select to anon, authenticated using (true);
+revoke all on public.sitemap_keyword_cache from anon, authenticated;
+grant select on public.sitemap_keyword_cache to anon, authenticated;
+
+create or replace function public.refresh_sitemap_keywords()
+returns int language plpgsql security definer set search_path = public, pg_temp as $$
+declare n int;
+begin
+  create temp table _sk on commit drop as select distinct k as q from public.sitemap_keywords_live() k where k is not null;
+  delete from public.sitemap_keyword_cache c where not exists (select 1 from _sk where _sk.q = c.q);
+  insert into public.sitemap_keyword_cache (q, refreshed_at) select q, now() from _sk
+    on conflict (q) do update set refreshed_at = excluded.refreshed_at;
+  select count(*) into n from public.sitemap_keyword_cache;
+  return n;
+end $$;
+revoke execute on function public.refresh_sitemap_keywords() from public, anon, authenticated;
+
+create or replace function public.sitemap_keywords()
+returns setof text language sql stable set search_path = public, pg_temp as $$
+  select q from public.sitemap_keyword_cache order by 1
+$$;
+grant execute on function public.sitemap_keywords() to anon, authenticated;
+
+select public.refresh_sitemap_keywords();
+select cron.schedule('refresh-sitemap-keywords', '41 * * * *', 'select public.refresh_sitemap_keywords()');

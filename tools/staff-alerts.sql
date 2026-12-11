@@ -491,3 +491,30 @@ update public.notifications n set audience = 'admin'
   from auth.users u join public.staff st on lower(st.email) = lower(u.email)
  where u.id = n.user_id and n.audience <> 'admin'
    and n.subject ~ '^(New listing request:|Upgrade request:|New job post:|Recruit waiting for approval:|New profile confirmed:|New club page:|New project page:|New club keyword request:|New club (member|officer) to approve:|New project team member to approve:)';
+
+-- 2026-12-11: clicks per company on Admin, Stats (Jake's short list, item 10).
+-- Page views and clicks on website, phone, email, documents and quote
+-- requests, per company, from profile_events. Staff only.
+create or replace function public.admin_company_clicks(p_days int default 30)
+returns table(slug text, name text, handle text, kind text, views bigint, website bigint, phone bigint, email bigint, docs bigint, quotes bigint)
+language plpgsql stable security definer set search_path = public as $$
+declare since timestamptz;
+begin
+  if not is_staff() then raise exception 'staff only' using errcode = 'insufficient_privilege'; end if;
+  since := case when coalesce(p_days, 0) > 0 then now() - make_interval(days => p_days) else '-infinity'::timestamptz end;
+  return query
+    select c.slug, c.name, c.handle, c.kind,
+           count(*) filter (where e.kind = 'view'),
+           count(*) filter (where e.kind = 'website'),
+           count(*) filter (where e.kind = 'phone'),
+           count(*) filter (where e.kind = 'email'),
+           count(*) filter (where e.kind = 'doc'),
+           count(*) filter (where e.kind = 'rfq')
+      from profile_events e join companies c on c.slug = e.company_slug
+     where e.created_at >= since
+     group by c.slug, c.name, c.handle, c.kind
+     order by 5 desc, 6 desc, c.name
+     limit 200;
+end $$;
+revoke execute on function public.admin_company_clicks(int) from public, anon;
+grant execute on function public.admin_company_clicks(int) to authenticated;

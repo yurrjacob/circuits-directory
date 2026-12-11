@@ -570,7 +570,7 @@ async function initInbox(){
     if(!storedSession()) return;
     const add = (src, integrity) => new Promise((ok, no) => { const t = document.createElement('script'); t.src = src; if(integrity) t.integrity = integrity; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
     /* the same vendored file, and the same hash, every page carries (audit item 3, 2026-09-21) */
-    try{ await add('/vendor/supabase-js-2.116.0.js', 'sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP'); await add('/store.js?v=3b0e94f1c4'); }catch(e){ return; }
+    try{ await add('/vendor/supabase-js-2.116.0.js', 'sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP'); await add('/store.js?v=002f889f16'); }catch(e){ return; }
   }
   if(typeof sb === 'undefined' || !sb || typeof currentUser !== 'function') return;
   let user = null;
@@ -827,6 +827,24 @@ function removeSaved(slug){
     localStorage.setItem('cx_saved', JSON.stringify(list));
   }catch(e){ /* private mode / quota, nothing else to do */ }
 }
+/* Clicks on a listing's Website, phone or email in search results count
+   toward that company's stats, as the same clicks on its profile do
+   (2026-12-11). One listener for the page; the row or sponsor card carries
+   the slug, the search box the keyword. */
+if(typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a');
+  if(!a || typeof trackEvent !== 'function') return;
+  const row = a.closest('[data-slug]');
+  const slug = row && row.dataset.slug;
+  if(!slug || !document.querySelector('.listings-table, .premium-card')) return;
+  const href = a.getAttribute('href') || '';
+  const kind = a.classList.contains('web-link') && /^https?:/i.test(href) ? 'website'
+    : href.startsWith('tel:') ? 'phone' : href.startsWith('mailto:') ? 'email' : '';
+  if(!kind) return;
+  const q = new URLSearchParams(location.search).get('q');
+  trackEvent(slug, kind, q ? q.slice(0, 80) : null);
+});
+
 function renderSavedStrip(){
   const strip = document.getElementById('saved-strip');
   if(!strip) return;

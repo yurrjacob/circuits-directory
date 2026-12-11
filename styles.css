@@ -3171,3 +3171,11 @@ body.club-mode .pt-invites{display:none}
 .listings-table a.res-name:hover,.listings-table .co a.res-name:hover{color:#0f4aa8}
 .listings-table .cell-web a.web-link{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 .listings-table .cell-web a.web-link:hover{color:#000}
+/* Admin Stats: clicks per company (2026-12-11) */
+.st-scroll{overflow-x:auto;max-height:560px;overflow-y:auto;margin-top:12px}
+.st-clicks th{position:sticky;top:0;background:var(--card,#fff);z-index:1}
+.st-clicks td:not(:first-child),.st-clicks th:not(:first-child){text-align:right;white-space:nowrap}
+.st-sort{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-transform:inherit;letter-spacing:inherit}
+.st-sort.on{color:#1a5fd0}
+.st-sort:hover{text-decoration:underline}
+#st-clicks a.res-name{color:#1a5fd0;text-decoration:underline;text-underline-offset:2px}

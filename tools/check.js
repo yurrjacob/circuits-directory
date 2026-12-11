@@ -329,6 +329,8 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     assert.ok(/data-adm="stats" data-group="activity"/.test(ph) && /<div class="panel stats-panel" data-adm="stats">/.test(ph), 'Stats is not under Activity');
     for(const step of ['Signed up', 'Confirmed their email', 'Have a page', 'Asked for any keyword', 'Have a live keyword'])
       assert.ok(aj.includes(`['${step}', f.`), 'the Stats funnel lost the step ' + step);
+    assert.ok(/sb\.rpc\('admin_company_clicks'/.test(fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8')) && /clicksCard\(clicks, span\)/.test(aj) && /function public\.admin_company_clicks/.test(fs.readFileSync(path.join(ROOT, 'tools/staff-alerts.sql'), 'utf8')), 'the Stats page lost its clicks per company table');
+    assert.ok(/trackEvent\(slug, kind, q/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8')), 'Website, phone and email clicks in search results are no longer counted');
     assert.ok(/sb\.rpc\('admin_stats'/.test(fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8')) && /data-tip="\$\{esc\(p\.tip/.test(aj), 'the Stats page no longer reads admin_stats, or its charts lost their hover readout');
   }
   /* Manage Accounts (Jacob, 2026-10-30) and suspended accounts below All Profiles */

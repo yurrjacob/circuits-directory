@@ -754,7 +754,7 @@ async function loadStats(){
   }
   const mine = ++ST.seq;
   body.classList.add('st-loading');
-  const d = await fetchAdminStats(ST.days);
+  const [d, clicks] = await Promise.all([fetchAdminStats(ST.days), fetchCompanyClicks(ST.days)]);
   if(mine !== ST.seq) return;   // a newer range was picked meanwhile
   body.classList.remove('st-loading');
   if(!d){ body.innerHTML = '<div class="acc-empty">The stats could not be loaded. Reload to try again.</div>'; return; }
@@ -815,8 +815,47 @@ async function loadStats(){
         <td class="st-fbar"><span class="st-btrack"><span class="st-bfill" style="width:${100 * (r.searches || 0) / peak}%"></span></span></td></tr>`).join(''); })()}
     </tbody></table>
     <p class="acc-note">Searches that found nothing are keywords nobody is listed under yet: the place to invite companies.</p>` : '<p class="cell-muted">No searches in this range.</p>'}
+  </section>
+  ${clicksCard(clicks, span)}`;
+}
+
+/* Clicks per company (Jake's short list, 2026-12-07): visits to each
+   circuits.com page, and clicks on its website, phone and email, from the
+   profile and from search results. Every column sorts. */
+const CK = { sort: 'views', rows: [] };
+const CK_COLS = [['views', 'Page views'], ['website', 'Website'], ['phone', 'Phone'], ['email', 'Email'], ['docs', 'Documents'], ['quotes', 'Quote requests']];
+function clicksRows(){
+  const k = CK.sort;
+  return CK.rows.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0) || String(a.name || '').localeCompare(String(b.name || '')))
+    .map(r => `<tr tabindex="0" data-tip="${esc((r.name || r.slug) + ': ' + CK_COLS.map(([c, l]) => l.toLowerCase() + ' ' + fmtN(r[c] || 0)).join(', '))}">
+      <td><b>${r.handle ? `<a class="res-name" href="/${encodeURIComponent(r.handle)}" target="_blank" rel="noopener">${esc(r.name || r.slug)}</a>` : esc(r.name || r.slug)}</b>${r.kind === 'club' ? ' <span class="cell-muted">project</span>' : ''}</td>
+      ${CK_COLS.map(([c]) => `<td>${r[c] ? fmtN(r[c]) : '<span class="cell-muted">0</span>'}</td>`).join('')}</tr>`).join('');
+}
+function clicksCard(rows, span){
+  if(rows === null) return '<section class="st-card"><h3>Clicks per company</h3><p class="cell-muted">The click counts could not be loaded. Reload to try again.</p></section>';
+  CK.rows = rows || [];
+  const sum = c => CK.rows.reduce((n, r) => n + (+r[c] || 0), 0);
+  return `<section class="st-card" id="st-clicks"><h3>Clicks per company <span class="cell-muted">${esc(span)}</span></h3>
+    ${CK.rows.length ? `<div class="st-tiles st-tiles-sm">
+      ${statTile('Page views', fmtN(sum('views')), 'visits to circuits.com pages')}
+      ${statTile('Website clicks', fmtN(sum('website')), 'to the company site')}
+      ${statTile('Phone clicks', fmtN(sum('phone')), 'tap to call')}
+      ${statTile('Email clicks', fmtN(sum('email')), 'opened an email')}
+    </div>
+    <div class="st-scroll"><table class="dash-table st-clicks"><thead><tr><th>Company</th>${CK_COLS.map(([c, l]) => `<th><button type="button" class="st-sort${CK.sort === c ? ' on' : ''}" data-ck="${c}">${esc(l)}${CK.sort === c ? ' &darr;' : ''}</button></th>`).join('')}</tr></thead>
+      <tbody>${clicksRows()}</tbody></table></div>
+    <p class="acc-note">Page views count visits to a company's circuits.com page. Website, phone and email count clicks on its profile and in search results. Visits by staff are included.</p>`
+    : '<p class="cell-muted">No page views or clicks in this range.</p>'}
   </section>`;
 }
+if(typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('#st-clicks [data-ck]');
+  if(!b) return;
+  CK.sort = b.dataset.ck;
+  const card = document.getElementById('st-clicks');
+  card.querySelectorAll('[data-ck]').forEach(x => { const on = x.dataset.ck === CK.sort; x.classList.toggle('on', on); x.innerHTML = esc(CK_COLS.find(c => c[0] === x.dataset.ck)[1]) + (on ? ' &darr;' : ''); });
+  card.querySelector('tbody').innerHTML = clicksRows();
+});
 
 /* ---- Manage Accounts (Jacob, 2026-10-30) ----
    Every account, searchable and filtered to the ones that need a hand. Picking
