@@ -2956,10 +2956,9 @@ body.admin-view #pt-review-note,body.admin-view .pt-suspended,body.admin-view #p
 /* ===== Dashboard simplification (2026-12-01) =====
    Five tabs: Profile, Listings, Upgrades, Jobs, Settings (plus Admin for
    staff). Search Work is the other half of Jobs; a project opens from
-   Listings as one page with Back to Listings, so its tabs and the page
-   picker never show. */
+   the Projects tab (2026-12-07) as one page with Back to Projects, and the
+   Viewing switch shows whenever an account runs a project. */
 .pt-tab-hidden{display:none!important}
-#pt-company-wrap{display:none!important}
 .pt-proj-back{display:none}
 body.club-mode:not(.admin-view) .pt-proj-back{display:block;margin:0 0 16px}
 body.club-mode:not(.admin-view) .pt-tabs{display:none}

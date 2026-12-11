@@ -292,11 +292,12 @@ async function initPortal(){
   let start = cos[0].slug;
   try{ const last = localStorage.getItem('cx_pt_page'); if(last && cos.some(c => c.slug === last)) start = last; }catch(e){}
   picker.value = start;
+  /* the Viewing switch is back (Jake's short list, 2026-12-07): your own
+     profile and each project you run; a project opens on its forms, your own
+     page on the Projects tab you switched from */
   picker.addEventListener('change', () => {
-    if(PT_DIRTY && !confirm('You have unsaved profile changes. Switch company and lose them?')){
-      picker.value = PT.slug; return;
-    }
-    loadCompany(picker.value);
+    const to = (PT.pages || []).find(p => p.slug === picker.value);
+    openPage(picker.value, to && to.kind === 'club' ? 'club' : 'projects');
   });
 
   /* "Get Listed" while signed in sends people to /portal#listings (nav.js);
@@ -1719,18 +1720,18 @@ function wireClubFields(c){
   box.checked = isClub;
   fold.classList.toggle('pt-club-on', isClub);
   const sc = el('pt-club-showcase'); if(sc) sc.classList.toggle('pt-club-on', isClub);
-  const create = el('pt-club-create'); if(create) create.hidden = isClub || !PT.newProject;   // shown by + New project on Listings (2026-12-01)
+  const create = el('pt-club-create'); if(create) create.hidden = isClub || !PT.newProject;   // shown by + New project on the Projects tab
   /* where the club lives sits in Your Details, beside Preview Profile
      (Jacob, 2026-10-28) */
   const lives = el('pt-lives');
   if(lives) lives.innerHTML = isClub
-    ? `<b>${escapeHtml(c.name || 'This club')}</b> lives at <a href="${escapeHtml(profileUrl(c.handle) || '#')}" target="_blank" rel="noopener">circuits.com/${escapeHtml(c.handle || '')}</a>. Your own profile is a separate page; Back to Listings returns to it.`
+    ? `<b>${escapeHtml(c.name || 'This club')}</b> lives at <a href="${escapeHtml(profileUrl(c.handle) || '#')}" target="_blank" rel="noopener">circuits.com/${escapeHtml(c.handle || '')}</a>. Your own profile is a separate page; Back to Projects returns to it.`
     : '';
   /* on your own page, the clubs you already run are one click away */
   const mine = el('pt-club-mine');
   const clubs = isClub ? [] : (PT.pages || []).filter(p => p.kind === 'club');
   if(mine){
-    mine.hidden = true;   // projects open from Listings since 2026-12-01; this note is kept for an easy restore
+    mine.hidden = true;   // projects open from the Projects tab; this note is kept for an easy restore
     mine.innerHTML = clubs.map(p => `<p><b>${escapeHtml(p.name || p.handle)}</b> is your club's page. Its Club Details, with the Save Club button, open when the picker at the top is set to it.
       <button type="button" class="btn btn-outline" data-open-page="${escapeHtml(p.slug)}">Open ${escapeHtml(p.name || 'the club')}</button></p>`).join('');
     mine.onclick = async e => {
@@ -1904,7 +1905,7 @@ function pickerLabel(c){
   return c.kind === 'club' ? (c.name || c.handle || c.slug) : (c.contact || (ME && ME.display_name) || c.name || c.slug);
 }
 function pickerOptions(cos){
-  return (cos || []).map(c => `<option value="${escapeHtml(c.slug)}">${escapeHtml(pickerLabel(c))}${c.kind === 'club' ? ' (project)' : ''}</option>`).join('');
+  return (cos || []).map(c => `<option value="${escapeHtml(c.slug)}">${escapeHtml(pickerLabel(c))}${c.kind === 'club' ? ' (project)' : ' (profile)'}</option>`).join('');
 }
 async function refreshPages(openSlug){
   let cos = [];
@@ -2322,9 +2323,10 @@ function renderListings(){
   wireListings();
 }
 
-/* Projects as listings (2026-12-01): each project page this account runs is a
-   row here; Open shows it as one page (details, keywords, team, showcase)
-   with Back to Listings. + New project opens the create form in place. */
+/* Projects (2026-12-01, a tab of their own again 2026-12-07): each project
+   page this account runs is a row; Edit project shows it as one page (details,
+   keywords, team, showcase) with Back to Projects. + New project opens the
+   create form in place. */
 function renderProjectList(){
   const host = el('pt-projects-list'); if(!host) return;
   const mine = (PT.pages || []).filter(p => p.kind === 'club');
@@ -2346,7 +2348,8 @@ function ownPageSlug(){
 }
 async function openPage(slug, tab){
   if(!slug || slug === PT.slug){ if(tab) activateTab(tab); return; }
-  if(PT_DIRTY && !confirm('You have unsaved changes. Leave this page and lose them?')) return;
+  const picker0 = el('pt-company');
+  if(PT_DIRTY && !confirm('You have unsaved changes. Leave this page and lose them?')){ if(picker0) picker0.value = PT.slug; return; }
   markClean();
   const picker = el('pt-company'); if(picker) picker.value = slug;
   await loadCompany(slug);
@@ -2355,7 +2358,7 @@ async function openPage(slug, tab){
 }
 function wireProjectsUi(){
   if(wireProjectsUi.done) return; wireProjectsUi.done = true;
-  /* the create form lives under + New project on Listings */
+  /* the create form lives under + New project on the Projects tab */
   const host = el('pt-proj-new-host'), form = el('pt-club-create');
   if(host && form) host.appendChild(form);
   const nb = el('pt-new-project');
@@ -2371,7 +2374,7 @@ function wireProjectsUi(){
     openPage(b.dataset.openProject, 'club');
   });
   const back = el('pt-proj-back-btn');
-  if(back) back.addEventListener('click', () => openPage(ownPageSlug(), 'listings'));
+  if(back) back.addEventListener('click', () => openPage(ownPageSlug(), 'projects'));
   const strip = el('pt-proj-tabs');
   if(strip) strip.addEventListener('click', e => { const b = e.target.closest('[data-ptab]'); if(b) showProjectTab(b.dataset.ptab); });
 }

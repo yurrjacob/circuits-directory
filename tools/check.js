@@ -1124,12 +1124,13 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
   /* Projects (2026-09-29) sits after Branding and is shown only to a club page */
   /* dashboard simplification (2026-12-01): the visible tabs are Profile,
      Listings, Upgrades, Jobs, Settings (and Admin); Search Work is the other
-     half of Jobs and Projects / Team Members open from Listings, so those
-     three buttons stay for the code that activates them but never show */
-  assert.deepStrictEqual(tabs, ['profile', 'listings', 'upgrades', 'hiring', 'seeking', 'club', 'members', 'account', 'admin'],
-    'the dashboard tab buttons are not profile / listings / upgrades / hiring / seeking / club / members / account / admin');
+     half of Jobs and a project's own forms (club, members) open from the
+     Projects tab, so those three buttons stay for the code that activates
+     them but never show. Projects is a tab again (Jake's short list, 2026-12-07). */
+  assert.deepStrictEqual(tabs, ['profile', 'listings', 'projects', 'upgrades', 'hiring', 'seeking', 'club', 'members', 'account', 'admin'],
+    'the dashboard tab buttons are not profile / listings / projects / upgrades / hiring / seeking / club / members / account / admin');
   assert.deepStrictEqual([...tabStrip.matchAll(/<button class="pt-tab(?! pt-tab-hidden)[^"]*" data-tab="([a-z]+)"[^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]+)<\/button>/g)].map(m => m[2]),
-    ['Profile', 'Listings', 'Upgrades', 'Jobs', 'Settings', 'Admin'], 'the visible dashboard tabs are not Profile, Listings, Upgrades, Jobs, Settings, Admin');
+    ['Profile', 'Listings', 'Projects', 'Upgrades', 'Jobs', 'Settings', 'Admin'], 'the visible dashboard tabs are not Profile, Listings, Projects, Upgrades, Jobs, Settings, Admin');
   assert.ok(['seeking', 'club', 'members'].every(t => new RegExp(`class="pt-tab pt-tab-hidden" data-tab="${t}"`).test(tabStrip)) && /\.pt-tab-hidden\{display:none!important\}/.test(fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')), 'Search Work, Projects or Team Members shows as a tab again');
   assert.ok(/data-tab="club">(?:<svg[\s\S]*?<\/svg>)?Projects</.test(portalHtml2) && portalHtml2.includes('id="tab-club"') && portalHtml2.includes('class="btn btn-primary pt-save-club cb-cta"'),
     'the Projects tab, or its own Save button, is missing');
@@ -1140,8 +1141,9 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
     /* a project page (2026-12-01) is one page: details, keywords, team members, with Back to Listings and no tabs */
     assert.ok(/body\.club-mode:not\(\.admin-view\) \.pt-tabs\{display:none\}/.test(css) && /body\.club-mode:not\(\.admin-view\) #tab-club,\s*body\.club-mode:not\(\.admin-view\) #tab-listings,\s*body\.club-mode:not\(\.admin-view\) #tab-members\{display:block\}/.test(css), 'a project page is not one page of details, keywords and team members');
     assert.ok(portalHtml2.indexOf('id="tab-club"') < portalHtml2.indexOf('id="tab-listings"') && portalHtml2.indexOf('id="tab-listings"') < portalHtml2.indexOf('id="tab-members"'), 'a project page does not read details, then keywords, then team members');
-    assert.ok(/id="pt-proj-back-btn">&larr; Back to Listings<\/button>/.test(portalHtml2) && /openPage\(ownPageSlug\(\), 'listings'\)/.test(portalSrc2), 'a project page has no way back to Listings');
-    assert.ok(/#pt-company-wrap\{display:none!important\}/.test(css), 'the page picker is back; projects open from Listings');
+    assert.ok(/id="pt-proj-back-btn">&larr; Back to Projects<\/button>/.test(portalHtml2) && /openPage\(ownPageSlug\(\), 'projects'\)/.test(portalSrc2), 'a project page has no way back to the Projects tab');
+    /* the Viewing switch shows again whenever an account runs a project (2026-12-07) */
+    assert.ok(!/#pt-company-wrap\{display:none/.test(css) && /el\('pt-company-wrap'\)\.style\.display = cos\.length > 1 \? '' : 'none';/.test(portalSrc2), 'the Viewing switch between your profile and your projects is hidden again');
     assert.ok(/tabLabel\('listings', club \? 'Project Keywords' : 'Listings'\);/.test(portalSrc2), 'the Listings tab is misnamed');
     /* officers are back on invite links, in their own box (Jacob, 2026-10-28) */
     /* Team Members only (2026-11-27): one invite link, no officer box or link anywhere */
@@ -1292,10 +1294,10 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
      box under the keywords box, both at the top of Your Listings */
   for (const f of ['global.html', 'clubs.html']) assert.ok(/class="mini-btn green rv-btn"/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), `${f} lost its green Pause button`);
   { const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
-    /* since 2026-12-01: Keywords, Part Numbers and Projects, each its own section with its own add button */
+    /* since 2026-12-01: Keywords and Part Numbers, each its own section with its own add button; Projects is its own tab (2026-12-07) */
     const pj = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
-    assert.ok(/listingSection\('Keywords', [^\n]*'\+ Add keywords'/.test(pj) && /listingSection\('Part Numbers', [^\n]*'\+ Add part numbers'/.test(pj) && /id="pt-new-project">\+ New project<\/button>/.test(ph) && ph.indexOf('id="pt-listings"') < ph.indexOf('id="pt-projects-sec"'),
-      'Listings is not Keywords, Part Numbers and Projects, each with its own add button'); }
+    assert.ok(/listingSection\('Keywords', [^\n]*'\+ Add keywords'/.test(pj) && /listingSection\('Part Numbers', [^\n]*'\+ Add part numbers'/.test(pj) && /id="pt-new-project">\+ New project<\/button>/.test(ph) && ph.indexOf('id="tab-projects"') < ph.indexOf('id="pt-projects-sec"') && ph.indexOf('id="tab-projects"') > ph.indexOf('id="pt-listings"'),
+      'Listings is not Keywords and Part Numbers, or Projects lost its own tab and + New project'); }
   /* singular and plural meet (2026-11-23 list). normKw in store.js is the
      twin of norm_kw in tools/search-plurals.sql; this table is what the live
      database returned after the 2026-11-27 migration, so a change to one
