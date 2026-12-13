@@ -128,6 +128,8 @@ for (const ph of ['{{HANDLE}}', '{{TITLE}}', '{{DESC}}', '{{CANONICAL}}', '{{OGI
 
   /* one address per page: the .html form forwards to the clean one (2026-11-27) */
   assert.ok(/if\(\/\\\.html\$\/\.test\(path\) && window\.top === window\.self/.test(fs.readFileSync(path.join(ROOT, 'nav.js'), 'utf8')), 'nav.js no longer forwards /page.html to /page');
+  assert.ok(/\(jobs\|talent\|clubs\|parts\|global\)[\s\S]{0,200}rb\.content = 'noindex, follow'/.test(fs.readFileSync(path.join(ROOT, 'nav.js'), 'utf8')),
+    'nav.js no longer marks searched list pages (/jobs?q= and the rest) noindex, so empty searches come back as soft 404s');
   /* generated profile pages carry no em dash from a company's own text */
   assert.ok(/const noDash = v =>/.test(fs.readFileSync(path.join(ROOT, 'tools/build-profiles.js'), 'utf8')), 'the generator no longer strips dashes from company text');
   /* no JobPosting on the board: Google allows it only on a page for one job */

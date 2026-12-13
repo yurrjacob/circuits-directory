@@ -25,6 +25,18 @@
     return;
   }
 
+  /* Searched list pages stay out of Google (2026-12-13): Search Console
+     called /jobs?q=analog engineer a soft 404, because a search with no
+     matches is a near-empty page. Each list page already names its plain
+     address as canonical; a searched copy now also says noindex, follow, set
+     here in <head> before anything draws. The plain list pages stay
+     indexable. /results decides per keyword in app.js and is left alone. */
+  if(/^\/(jobs|talent|clubs|parts|global)\/?$/.test(path) && /[?&]q=/.test(location.search)){
+    var rb = document.createElement('meta');
+    rb.name = 'robots'; rb.content = 'noindex, follow';
+    document.head.appendChild(rb);
+  }
+
   /* supabase-js v2 keeps the session under sb-<project-ref>-auth-token. Found
      by pattern rather than hardcoded so it survives a project change. */
   function signedIn(){
