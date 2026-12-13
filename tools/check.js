@@ -329,6 +329,9 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     assert.ok(/data-adm="stats" data-group="activity"/.test(ph) && /<div class="panel stats-panel" data-adm="stats">/.test(ph), 'Stats is not under Activity');
     for(const step of ['Signed up', 'Confirmed their email', 'Have a page', 'Asked for any keyword', 'Have a live keyword'])
       assert.ok(aj.includes(`['${step}', f.`), 'the Stats funnel lost the step ' + step);
+    /* review counts on To Review and its sub-tabs (Jacob, 2026-12-13) */
+    assert.ok(/function updateReviewBadges\(\)/.test(aj) && ['applications', 'upgrades', 'parts', 'employment', 'clubapps'].every(g => new RegExp(`\\b${g}: `).test(aj.slice(aj.indexOf('function reviewCounts()'), aj.indexOf('function setCountBadge'))))
+      && /\.adm-mode-btn\[data-mode="review"\]/.test(aj) && (aj.match(/updateReviewBadges\(\);/g) || []).length >= 5, 'To Review or one of its sub-tabs lost its waiting count');
     { /* Parts is its own platform (Jacob, 2026-12-13) */
       const st = fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8'), ps = fs.readFileSync(path.join(ROOT, 'parts.html'), 'utf8');
       const jn2 = fs.readFileSync(path.join(ROOT, 'join.html'), 'utf8'), ph2 = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');

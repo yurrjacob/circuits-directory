@@ -544,7 +544,7 @@ async function deleteProjectUI(id){
   await reloadClubProjects();
 }
 function renderPanel(panel){ ({listings:renderListings,banners:renderBanners,badges:renderBadges,pending:renderPending}[panel])(); }
-async function reload(){ allApps = await fetchApplications(); allApps.forEach(a => { notePic(a.company_handle, a.logo); notePic(a.company_slug, a.logo); }); renderAll(); paintPics(); }
+async function reload(){ allApps = await fetchApplications(); allApps.forEach(a => { notePic(a.company_handle, a.logo); notePic(a.company_slug, a.logo); }); renderAll(); paintPics(); updateReviewBadges(); }
 
 /* per-panel sort + limit controls */
 document.querySelectorAll('.list-controls').forEach(bar=>{
@@ -1228,6 +1228,7 @@ async function reloadClubs(){
   reloadClubProjects();
   paintPics();
   if(allApps.length) renderAll();
+  updateReviewBadges();
 }
 async function setClubStatusUI(slug, status){
   const c = allClubs.find(x => x.slug === slug);
@@ -1255,6 +1256,7 @@ async function reloadUpgrades(){
   body.innerHTML = mine.map(upgradeRow).join('');
   $('upgrades-empty').style.display = mine.length ? 'none' : 'block';
   renderClubUpgrades();
+  updateReviewBadges();
 }
 function upgradeRow(r){
   return `
@@ -1372,6 +1374,7 @@ async function reloadRecruits(){
         ${r.talent_status !== 'Denied' ? `<button class="mini-btn" onclick="setRecruitStatus('${esc(r.user_id)}', 'Denied')">Deny</button>` : ''}
       </td></tr>`).join('');
   $('recruits-empty').style.display = allRecruits.length ? 'none' : 'block';
+  updateReviewBadges();
 }
 async function setRecruitStatus(userId, status){
   const r = allRecruits.find(x => x.user_id === userId);
@@ -1405,6 +1408,7 @@ async function reloadJobs(){
         <button class="mini-btn" onclick="closeJob('${esc(j.id)}')">Deny</button>`}
       </td></tr>`).join('');
   $('jobs-empty').style.display = allJobs.length ? 'none' : 'block';
+  updateReviewBadges();
 }
 async function approveJob(id){
   const j = allJobs.find(x => x.id === id);
@@ -1546,6 +1550,38 @@ try{ remembered = localStorage.getItem('cx_admin_group') || remembered; }catch(e
 showAdminGroup(document.querySelector(`.adm-tab[data-adm="${remembered}"]`) ? remembered : 'companies');
 
 let started = false;
+/* Review counts (Jacob, 2026-12-13): a red number on To Review and on each
+   of its sub-tabs, counting what is waiting for a decision. Redrawn whenever
+   any of the data behind them reloads, so approving one takes it off. */
+function reviewCounts(){
+  return {
+    applications: pending().length,
+    upgrades: openUpgrades.filter(r => !clubSlugs.has(r.company_slug)).length,
+    parts: partsPending().length,
+    employment: allJobs.filter(j => jobState(j) === 'Awaiting approval').length
+      + allRecruits.filter(r => r.talent_listed && r.talent_status === 'Pending').length,
+    clubapps: allClubs.filter(c => c.club_status === 'Pending').length
+  };
+}
+function setCountBadge(btn, n, label){
+  if(!btn) return;
+  let b = btn.querySelector('.adm-count');
+  if(!n){ if(b) b.remove(); return; }
+  if(!b){ b = document.createElement('span'); b.className = 'adm-count'; btn.appendChild(b); }
+  b.textContent = n > 99 ? '99+' : String(n);
+  b.setAttribute('aria-label', n + ' ' + label);
+}
+function updateReviewBadges(){
+  if(typeof document === 'undefined' || !document.querySelector) return;
+  const c = reviewCounts();
+  let total = 0;
+  for(const [g, n] of Object.entries(c)){
+    total += n;
+    setCountBadge(document.querySelector(`.adm-tab[data-adm="${g}"]`), n, 'waiting');
+  }
+  setCountBadge(document.querySelector('.adm-mode-btn[data-mode="review"]'), total, 'waiting for review');
+}
+
 window.initAdmin = async function(){
   if(started) return;
   if(!(await checkStaff())) return;        // belt and braces; the database is the real gate

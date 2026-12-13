@@ -3191,4 +3191,8 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 .parts-table a.circuits-url{color:var(--ink)}
 #tab-admin td.part-no{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 body.join-club .join-parts-link{display:none}
+/* Admin review counts (2026-12-13): a red number on To Review and on each of
+   its sub-tabs while something waits for a decision */
+.adm-count{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 6px;margin-left:7px;border-radius:10px;background:#d93025;color:#fff;font-size:.7rem;font-weight:800;line-height:1;vertical-align:1px;font-variant-numeric:tabular-nums}
+.adm-mode-btn.on .adm-count{box-shadow:0 0 0 2px #0f0f0f}
 
