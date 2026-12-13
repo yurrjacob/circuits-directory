@@ -2680,8 +2680,11 @@ body.club-mode #tab-listings > :not(#pt-club-kw){display:none}
 .pt-ckw-box{margin-top:16px}
 .pt-ckw-empty{margin:4px 0 0}
 
-/* a profile made this week stands out in All Profiles and New Profiles */
-.dash-table tr.row-new td{background:#f6fbe9}
+/* A profile made this week carries a New tag beside its date in All Profiles
+   and New Profiles. The rows themselves are no longer tinted green (Jacob,
+   2026-12-13), and the tag is a solid blue pill so it never reads as the
+   yellow Pending badge. */
+.new-tag{display:inline-block;margin-left:6px;background:#1a5fd0;color:#fff;font-size:.64rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:4px;vertical-align:1px;white-space:nowrap}
 
 /* the revolving lists (Global Directory, Global Club List, 2026-10-28):
    the top row fades up and out, then rejoins at the bottom */

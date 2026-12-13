@@ -668,7 +668,7 @@ let allCompanies = [];
 let allProfiles = [];
 const NEW_DAYS = 7;
 const isNew = d => d && (Date.now() - new Date(d).getTime()) < NEW_DAYS * 864e5;
-const dateCell = d => d ? new Date(d).toLocaleDateString() + (isNew(d) ? ' <span class="badge pending">New</span>' : '') : '';
+const dateCell = d => d ? new Date(d).toLocaleDateString() + (isNew(d) ? ' <span class="new-tag">New</span>' : '') : '';
 const confirmedCell = r => r.source === 'page' ? '<span class="cell-muted">no sign-in</span>' : r.confirmed ? 'Yes' : '<b>Not yet</b>';
 async function reloadCompanies(){
   /* each profile's picture (Jacob, 2026-10-30): the page's logo, else the
@@ -693,7 +693,7 @@ async function reloadCompanies(){
         + `<button class="mini-btn danger" onclick="deleteCompanyUI('${esc(r.company_slug)}')">Delete</button>`
       : (r.handle ? (r.suspended_at ? `<button class="mini-btn green" onclick="setProfileSuspendedUI('${esc(r.handle)}', false)">Reinstate</button>`
                                     : `<button class="mini-btn" onclick="setProfileSuspendedUI('${esc(r.handle)}', true)">Suspend</button>`) : '');
-    return `<tr class="${r.suspended_at ? 'row-waiting' : isNew(r.created_at) ? 'row-new' : ''}">
+    return `<tr class="${r.suspended_at ? 'row-waiting' : ''}">
       ${whoCell(r.display_name || r.company_name || r.handle, '<b>' + (esc(r.display_name || r.company_name || r.handle) || 'none') + '</b>', url, [r.handle, r.company_slug], r.pic)}
       <td class="cell-muted">${esc(r.email || 'none')}</td>
       <td class="cell-muted nowrap">${dateCell(r.created_at)}</td>
@@ -712,7 +712,7 @@ async function reloadCompanies(){
   /* the same rows, the last 30 days, above Website Applications */
   const recent = allProfiles.filter(r => r.source === 'profile' && r.created_at && (Date.now() - new Date(r.created_at).getTime()) < 30 * 864e5);
   if($('newprof-body')){
-    $('newprof-body').innerHTML = recent.map(r => `<tr class="${isNew(r.created_at) ? 'row-new' : ''}">
+    $('newprof-body').innerHTML = recent.map(r => `<tr>
       ${whoCell(r.display_name || r.handle, r.handle ? `<a href="/${esc(r.handle)}" target="_blank" rel="noopener">circuits.com/${esc(r.handle)}</a>` : '<span class="cell-muted">none</span>', '', [r.handle, r.company_slug], r.pic)}
       <td>${esc(r.display_name || '')}</td><td class="cell-muted">${esc(r.email || '')}</td>
       <td class="cell-muted nowrap">${dateCell(r.created_at)}</td><td>${confirmedCell(r)}</td></tr>`).join('');
