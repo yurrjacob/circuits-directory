@@ -3195,4 +3195,9 @@ body.join-club .join-parts-link{display:none}
    its sub-tabs while something waits for a decision */
 .adm-count{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 6px;margin-left:7px;border-radius:10px;background:#d93025;color:#fff;font-size:.7rem;font-weight:800;line-height:1;vertical-align:1px;font-variant-numeric:tabular-nums}
 .adm-mode-btn.on .adm-count{box-shadow:0 0 0 2px #0f0f0f}
+/* the home box switching between Global Directory and Global Parts Directory */
+.home-dir-box tbody{transition:opacity .16s ease}
+.home-dir-box.hd-fade tbody{opacity:0}
+.home-dir-table .part-no{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-reduced-motion: reduce){ .home-dir-box tbody{transition:none} }
 

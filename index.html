@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Search the circuits and electronics industry: suppliers, distributors, design engineers, semiconductors, PCB assembly and test. Claim your Circuits-Keyword™.">
 <meta name="twitter:image" content="https://circuits.com/assets/og-card.png">
 <link rel="icon" href="assets/favicon.png">
-<link rel="stylesheet" href="styles.css?v=e682f4c87f">
+<link rel="stylesheet" href="styles.css?v=68ffe161ce">
 <script src="/nav.js?v=31571f5c70"></script>
 <script type="application/ld+json">
 {
@@ -145,16 +145,19 @@
     </div>
 
     <!-- Ten random listings from the Global Directory, revolving like
-         /global does. They replaced the four Start cards (Jacob, 2026-11-16). -->
+         /global does. They replaced the four Start cards (Jacob, 2026-11-16).
+         The box follows the search tab above (2026-12-13): Parts shows the
+         Global Parts Directory in the same place and size, Directory and
+         Projects show the Global Directory. -->
     <div class="wc-wrap wc-wrap-cards wc-home">
     <section class="home-dir" id="home-dir" aria-labelledby="home-dir-h" aria-busy="true">
       <div class="home-dir-head">
-        <h2 id="home-dir-h"><span class="home-dir-live" aria-hidden="true"></span>Global Directory</h2>
-        <a class="home-dir-all" href="/global">See all<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M12 5.5 18.5 12 12 18.5"/></svg></a>
+        <h2 id="home-dir-h"><span class="home-dir-live" aria-hidden="true"></span><span id="home-dir-title">Global Directory</span></h2>
+        <a class="home-dir-all" id="home-dir-all" href="/global">See all<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M12 5.5 18.5 12 12 18.5"/></svg></a>
       </div>
       <div class="home-dir-box">
         <table class="listings-table club-table dir-table home-dir-table">
-          <thead><tr><th class="rank">#</th><th class="logo-col"><span class="sr-only">Logo</span></th><th>Company Name</th><th>Keyword</th><th>Circuits URL</th></tr></thead>
+          <thead><tr><th class="rank">#</th><th class="logo-col"><span class="sr-only">Logo</span></th><th id="home-dir-c1">Company Name</th><th id="home-dir-c2">Keyword</th><th>Circuits URL</th></tr></thead>
           <!-- placeholder rows hold the table's place until the listings
                arrive, so the page does not jump when they do -->
           <tbody id="home-dir-rows">
@@ -201,6 +204,50 @@
 <script src="app.js?v=4f7a763b81"></script>
 <script>
 initHome();
+/* The box under the search follows its tab (2026-12-13): Parts shows ten
+   random rows of the Global Parts Directory, the other tabs the Global
+   Directory. Same place, same height (held while the rows change), a short
+   fade, and the parts load the first time the Parts tab is picked. */
+const HOME_DIR = { directory: '', parts: null, showing: 'directory' };
+function homePartRowHtml(r, i){
+  const h = String(r.company_handle || '').toLowerCase();
+  const logo = isLogoUrl(r.logo) ? `<span class="co-logo"><img src="${escapeHtml(r.logo)}" alt="${escapeHtml(r.company)} logo"></span>`
+    : `<span class="co-logo club-logo-ph">${escapeHtml(String(r.company || 'C').slice(0, 1).toUpperCase())}</span>`;
+  return `<tr>
+    <td class="rank" data-label="#">${i + 1}</td>
+    <td class="logo-col">${h ? `<a class="co-logo-link" href="/${encodeURIComponent(h)}" aria-label="${escapeHtml(r.company)} profile">${logo}</a>` : logo}</td>
+    <td data-label="Part Number"><a class="kw-tag kw-mini part-no" href="/parts?q=${encodeURIComponent(r.keyword)}">${escapeHtml(r.keyword)}</a></td>
+    <td data-label="Company Name"><b>${h ? `<a href="/${encodeURIComponent(h)}">${escapeHtml(r.company)}</a>` : escapeHtml(r.company)}</b></td>
+    <td data-label="Circuits URL">${h ? `<a class="web-link" href="/${encodeURIComponent(h)}">circuits.com/${escapeHtml(h)}</a>` : '<span class="cell-muted">none yet</span>'}</td>
+  </tr>`;
+}
+async function showHomeDir(which){
+  if(which !== 'parts') which = 'directory';
+  if(HOME_DIR.showing === which) return;
+  if(which === 'parts' && HOME_DIR.parts === null){
+    try{
+      const list = await fetchGlobalParts();
+      for(let i = list.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+      HOME_DIR.parts = list.length ? list.slice(0, 10).map(homePartRowHtml).join('') : '';
+    }catch(e){ HOME_DIR.parts = ''; }
+  }
+  if(which === 'parts' && !HOME_DIR.parts) return;   // nothing to show: keep the Global Directory
+  const box = document.querySelector('#home-dir .home-dir-box'), body = document.getElementById('home-dir-rows');
+  box.style.minHeight = box.offsetHeight + 'px';   // the page below never moves
+  box.classList.add('hd-fade');
+  await new Promise(r => setTimeout(r, 160));
+  const parts = which === 'parts';
+  document.getElementById('home-dir-title').textContent = parts ? 'Global Parts Directory' : 'Global Directory';
+  document.getElementById('home-dir-all').setAttribute('href', parts ? '/parts' : '/global');
+  document.getElementById('home-dir-c1').textContent = parts ? 'Part Number' : 'Company Name';
+  document.getElementById('home-dir-c2').textContent = parts ? 'Company Name' : 'Keyword';
+  body.innerHTML = parts ? HOME_DIR.parts : HOME_DIR.directory;
+  HOME_DIR.showing = which;
+  box.classList.remove('hd-fade');
+}
+function wireHomeDirSwitch(){
+  document.querySelectorAll('.search-mode [data-target]').forEach(b => b.addEventListener('click', () => showHomeDir(b.dataset.target)));
+}
 /* ten random Global Directory rows; the section goes away if it cannot load */
 /* the Directory Popular line waits as a blank placeholder until the live
    top keywords are known, instead of flashing the shipped ones (2026-12-01) */
@@ -210,10 +257,12 @@ fetchGlobalDirectory().then(list => {
   for(let i = list.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
   const body = document.getElementById('home-dir-rows');
   body.innerHTML = list.slice(0, 10).map(dirRowHtml).join('');
+  HOME_DIR.directory = body.innerHTML;
   const sec = document.getElementById('home-dir');
   sec.removeAttribute('aria-busy');
   if(!list.length){ sec.hidden = true; popReady(); return; }
   revolveRows(body);
+  wireHomeDirSwitch();
   /* the Directory Popular line: the eight most listed keywords, counted
      without regard to case, with the Global Directory link in the middle */
   const n = {}, label = {};

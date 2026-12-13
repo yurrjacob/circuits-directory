@@ -1383,6 +1383,8 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
     /* since 2026-11-16 the homepage shows ten revolving Global Directory rows instead */
     assert.ok(onHome.length === 0 && onWelcome.length === 3, 'the Start cards are back on the homepage, or the welcome page lost its cards');
     assert.ok(/id="home-dir-rows"/.test(home) && /list\.slice\(0, 10\)\.map\(/.test(home) && /revolveRows\(body\)/.test(home), 'the homepage lost its ten revolving Global Directory rows');
+    /* the box follows the search tab: Parts shows the Global Parts Directory (2026-12-13) */
+    assert.ok(/async function showHomeDir\(which\)/.test(home) && /fetchGlobalParts\(\)/.test(home) && /box\.style\.minHeight = box\.offsetHeight \+ 'px'/.test(home) && /wireHomeDirSwitch\(\);/.test(home), 'the homepage box no longer switches to the Global Parts Directory on the Parts tab, or the page jumps when it does');
     /* the foot line: the email sentence is true only on the welcome page (Jacob, 2026-10-07) */
     /* and it sends a newcomer to the Create Profile form (Jacob, 2026-10-12) */
     assert.ok(/<p class="wc-foot guest-only">Not sure yet\? <a href="\/register">Register Free &amp; Explore<\/a><\/p>/.test(home) && !/on its way by email/.test(home), 'the homepage foot line is not Not sure yet? Register Free & Explore, linked to /register and hidden when signed in');
