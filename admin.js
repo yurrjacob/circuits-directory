@@ -1580,6 +1580,8 @@ function updateReviewBadges(){
     setCountBadge(document.querySelector(`.adm-tab[data-adm="${g}"]`), n, 'waiting');
   }
   setCountBadge(document.querySelector('.adm-mode-btn[data-mode="review"]'), total, 'waiting for review');
+  /* the top-bar Admin button shows the same total (app.js) */
+  if(typeof paintReviewCount === 'function') paintReviewCount(total);
 }
 
 window.initAdmin = async function(){

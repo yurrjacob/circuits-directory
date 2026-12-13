@@ -518,3 +518,22 @@ begin
 end $$;
 revoke execute on function public.admin_company_clicks(int) from public, anon;
 grant execute on function public.admin_company_clicks(int) to authenticated;
+
+-- 2026-12-13: the waiting counts behind Admin, To Review, for the red number
+-- on the top-bar Admin button on every page. Staff only. The same rules the
+-- Admin page counts by (admin.js reviewCounts).
+create or replace function public.admin_review_counts()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_staff() then raise exception 'staff only' using errcode = 'insufficient_privilege'; end if;
+  return jsonb_build_object(
+    'applications', (select count(*) from applications where status = 'Pending' and not is_club and not is_part),
+    'upgrades', (select count(*) from upgrade_requests u where u.handled_at is null
+                   and not exists (select 1 from companies c where c.slug = u.company_slug and c.kind = 'club')),
+    'parts', (select count(*) from applications where status = 'Pending' and is_part and not is_club),
+    'employment', (select count(*) from jobs where closed_at is null and paid_until is null)
+                + (select count(*) from profiles where talent_listed and talent_status = 'Pending'),
+    'clubapps', (select count(*) from companies where kind = 'club' and club_status = 'Pending'));
+end $$;
+revoke execute on function public.admin_review_counts() from public, anon;
+grant execute on function public.admin_review_counts() to authenticated;

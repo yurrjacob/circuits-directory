@@ -332,6 +332,11 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     /* review counts on To Review and its sub-tabs (Jacob, 2026-12-13) */
     assert.ok(/function updateReviewBadges\(\)/.test(aj) && ['applications', 'upgrades', 'parts', 'employment', 'clubapps'].every(g => new RegExp(`\\b${g}: `).test(aj.slice(aj.indexOf('function reviewCounts()'), aj.indexOf('function setCountBadge'))))
       && /\.adm-mode-btn\[data-mode="review"\]/.test(aj) && (aj.match(/updateReviewBadges\(\);/g) || []).length >= 5, 'To Review or one of its sub-tabs lost its waiting count');
+    /* the top-bar Admin button carries the same waiting total on every page */
+    { const nj = fs.readFileSync(path.join(ROOT, 'nav.js'), 'utf8'), apj = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+      const rule = s => (s.match(/html body \.nav a\.nav-admin::after,[^{]*\{content:"' \+ \([a-zA-Z]+ > 99[^;]*;([^}]*)\}/) || [])[1];
+      assert.ok(/cx_review_n/.test(nj) && rule(nj) && rule(nj) === rule(apj) && /sb\.rpc\('admin_review_counts'\)/.test(apj) && /paintReviewCount\(total\)/.test(aj)
+        && /function public\.admin_review_counts\(\)/.test(fs.readFileSync(path.join(ROOT, 'tools/staff-alerts.sql'), 'utf8')), 'the top-bar Admin button lost its waiting count, or nav.js and app.js draw it differently'); }
     { /* Parts is its own platform (Jacob, 2026-12-13) */
       const st = fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8'), ps = fs.readFileSync(path.join(ROOT, 'parts.html'), 'utf8');
       const jn2 = fs.readFileSync(path.join(ROOT, 'join.html'), 'utf8'), ph2 = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');

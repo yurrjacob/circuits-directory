@@ -79,6 +79,17 @@
     /* Admin sits right beside Dashboard, same height, no divider (2026-12-01) */
     + (staff ? '.nav a.nav-admin{display:inline-flex}' : '');
   document.head.appendChild(css);
+  /* the Admin button's waiting count, the last known number (app.js
+     refreshes it), painted now so the button keeps its size (2026-12-13) */
+  var reviewN = 0;
+  try{ reviewN = staff ? parseInt(localStorage.getItem('cx_review_n') || '0', 10) || 0 : 0; }catch(e){}
+  if(reviewN > 0){
+    var rcss = document.createElement('style'); rcss.id = 'cx-review-css';
+    /* the same rule as paintReviewCount() in app.js; it outranks the active
+       tab's underline, which also lives in ::after */
+    rcss.textContent = 'html body .nav a.nav-admin::after,html body .nav a.nav-admin.active:not(.nav-dash):not(.cta)::after{content:"' + (reviewN > 99 ? '99+' : reviewN) + '";position:static;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#d93025;color:#fff;font-size:.68rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}';
+    document.head.appendChild(rcss);
+  }
 })();
 
 /* ===== phone menu + skip link ==============================================

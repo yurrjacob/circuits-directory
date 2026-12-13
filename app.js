@@ -576,6 +576,35 @@ function storedSession(){
   return false;
 }
 
+/* ---- the Admin button's waiting count (Jacob, 2026-12-13) ----
+   Staff see on the top-bar Admin button, on every page, how many things wait
+   under Admin, To Review: the same total as the red number there. nav.js
+   paints the last known number before first paint (cx_review_n), so the
+   button does not change size as the page loads; this refreshes it from the
+   database (admin_review_counts, staff only) and the Admin page keeps it in
+   step as items are approved. A hint for staff only, never a gate. */
+function paintReviewCount(n){
+  n = Math.max(0, +n || 0);
+  try{ localStorage.setItem('cx_review_n', String(n)); }catch(e){}
+  if(typeof document === 'undefined' || !document.head) return;
+  let st = document.getElementById('cx-review-css');
+  if(!st){ st = document.createElement('style'); st.id = 'cx-review-css'; document.head.appendChild(st); }
+  /* the same rule nav.js paints; it outranks the active tab's underline,
+     which also lives in ::after */
+  st.textContent = n ? 'html body .nav a.nav-admin::after,html body .nav a.nav-admin.active:not(.nav-dash):not(.cta)::after{content:"' + (n > 99 ? '99+' : n) + '";position:static;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#d93025;color:#fff;font-size:.68rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}' : '';
+  document.querySelectorAll('.nav a.nav-admin').forEach(a => a.setAttribute('aria-label', n ? 'Admin, ' + n + ' waiting for review' : 'Admin'));
+}
+async function refreshReviewCount(){
+  let staff = false;
+  try{ staff = localStorage.getItem('cx_staff') === '1'; }catch(e){}
+  if(!staff || typeof sb === 'undefined' || !sb) return;
+  try{
+    const { data, error } = await sb.rpc('admin_review_counts');
+    if(error || !data) return;
+    paintReviewCount(Object.values(data).reduce((t, n) => t + (+n || 0), 0));
+  }catch(e){}
+}
+
 /* ---- notifications inbox (Jacob, 2026-09-02) ----
    A bell in the top-right of every page that loads store.js, for anyone
    signed in. It opens a panel in the corner, not a page: the list, then the
@@ -606,6 +635,7 @@ async function initInbox(){
      than remove it and shift the header, point it at /portal, which does the
      real check. */
   if(!user){ btn.addEventListener('click', () => { location.href = '/portal'; }); return; }
+  refreshReviewCount();
 
   const panel = document.createElement('div');
   panel.className = 'inbox-panel'; panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Notifications');
