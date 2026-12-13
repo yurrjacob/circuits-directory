@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Search the circuits and electronics industry: suppliers, distributors, design engineers, semiconductors, PCB assembly and test. Claim your Circuits-Keyword™.">
 <meta name="twitter:image" content="https://circuits.com/assets/og-card.png">
 <link rel="icon" href="assets/favicon.png">
-<link rel="stylesheet" href="styles.css?v=68ffe161ce">
+<link rel="stylesheet" href="styles.css?v=cf9295fc5d">
 <script src="/nav.js?v=31571f5c70"></script>
 <script type="application/ld+json">
 {
@@ -201,7 +201,7 @@
 </div>
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
 <script src="store.js?v=4e01fd074c"></script>
-<script src="app.js?v=4f7a763b81"></script>
+<script src="app.js?v=e3622421b1"></script>
 <script>
 initHome();
 /* The box under the search follows its tab (2026-12-13): Parts shows ten
@@ -221,16 +221,34 @@ function homePartRowHtml(r, i){
     <td data-label="Circuits URL">${h ? `<a class="web-link" href="/${encodeURIComponent(h)}">circuits.com/${escapeHtml(h)}</a>` : '<span class="cell-muted">none yet</span>'}</td>
   </tr>`;
 }
-async function showHomeDir(which){
-  if(which !== 'parts') which = 'directory';
-  if(HOME_DIR.showing === which) return;
-  if(which === 'parts' && HOME_DIR.parts === null){
+/* the parts load right after the Global Directory, while their Popular line
+   and rows are still hidden, so picking Parts changes nothing but the view.
+   The Parts Popular line is the four part numbers most companies list, with
+   the Global Parts Directory link in the middle, like the Directory line. */
+let homePartsLoad = null;
+function loadHomeParts(){
+  if(homePartsLoad) return homePartsLoad;
+  return homePartsLoad = (async () => {
     try{
       const list = await fetchGlobalParts();
       for(let i = list.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
       HOME_DIR.parts = list.length ? list.slice(0, 10).map(homePartRowHtml).join('') : '';
+      const n = {}, label = {};
+      list.forEach(r => { const k = partKey(r.keyword); if(!k) return; n[k] = (n[k] || 0) + 1; label[k] = label[k] || r.keyword; });
+      const top = Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b)).slice(0, 4);
+      const pop = document.querySelector('.popular[data-for=parts]');
+      if(pop && top.length >= 4 && pop.hidden){
+        const a = top.map(k => '<a href="/parts?q=' + encodeURIComponent(label[k]) + '">' + escapeHtml(label[k]) + '</a>');
+        a.splice(2, 0, '<a class="pop-list-link" href="/parts">Global Parts Directory</a>');
+        pop.innerHTML = 'Popular: ' + a.join('&middot; ');
+      }
     }catch(e){ HOME_DIR.parts = ''; }
-  }
+  })();
+}
+async function showHomeDir(which){
+  if(which !== 'parts') which = 'directory';
+  if(HOME_DIR.showing === which) return;
+  if(which === 'parts' && HOME_DIR.parts === null) await loadHomeParts();
   if(which === 'parts' && !HOME_DIR.parts) return;   // nothing to show: keep the Global Directory
   const box = document.querySelector('#home-dir .home-dir-box'), body = document.getElementById('home-dir-rows');
   box.style.minHeight = box.offsetHeight + 'px';   // the page below never moves
@@ -263,6 +281,7 @@ fetchGlobalDirectory().then(list => {
   if(!list.length){ sec.hidden = true; popReady(); return; }
   revolveRows(body);
   wireHomeDirSwitch();
+  loadHomeParts();
   /* the Directory Popular line: the eight most listed keywords, counted
      without regard to case, with the Global Directory link in the middle */
   const n = {}, label = {};

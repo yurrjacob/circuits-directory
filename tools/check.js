@@ -1385,6 +1385,7 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
     assert.ok(/id="home-dir-rows"/.test(home) && /list\.slice\(0, 10\)\.map\(/.test(home) && /revolveRows\(body\)/.test(home), 'the homepage lost its ten revolving Global Directory rows');
     /* the box follows the search tab: Parts shows the Global Parts Directory (2026-12-13) */
     assert.ok(/async function showHomeDir\(which\)/.test(home) && /fetchGlobalParts\(\)/.test(home) && /box\.style\.minHeight = box\.offsetHeight \+ 'px'/.test(home) && /wireHomeDirSwitch\(\);/.test(home), 'the homepage box no longer switches to the Global Parts Directory on the Parts tab, or the page jumps when it does');
+    assert.ok(/next\.style\.minHeight = popTall \+ 'px'/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8')) && /\.home-page \.popular\.pop-fade\{opacity:0\}/.test(fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')) && /loadHomeParts\(\);/.test(home), 'the Popular line no longer changes like the box below it (fade, held height, live parts)');
     /* the foot line: the email sentence is true only on the welcome page (Jacob, 2026-10-07) */
     /* and it sends a newcomer to the Create Profile form (Jacob, 2026-10-12) */
     assert.ok(/<p class="wc-foot guest-only">Not sure yet\? <a href="\/register">Register Free &amp; Explore<\/a><\/p>/.test(home) && !/on its way by email/.test(home), 'the homepage foot line is not Not sure yet? Register Free & Explore, linked to /register and hidden when signed in');

@@ -3200,4 +3200,8 @@ body.join-club .join-parts-link{display:none}
 .home-dir-box.hd-fade tbody{opacity:0}
 .home-dir-table .part-no{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 @media (prefers-reduced-motion: reduce){ .home-dir-box tbody{transition:none} }
+/* the Popular line changes with the same short fade as the box below */
+.home-page .popular{transition:opacity .16s ease}
+.home-page .popular.pop-fade{opacity:0}
+@media (prefers-reduced-motion: reduce){ .home-page .popular{transition:none} }
 

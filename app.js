@@ -80,12 +80,24 @@ function initHome(){
   const input = document.getElementById('home-search');
   const form  = document.getElementById('home-form');
   if(!form) return;
-  function refresh(){
+  /* the Popular line for this index. It changes the way the box below does
+     (2026-12-13): a short fade in the same place, holding the tallest
+     height seen so far, so nothing under it moves when a shorter line comes */
+  let popTall = 0, popSeq = 0;
+  async function refresh(){
     const t = homeTarget(form);
     input.placeholder = HOME_PLACEHOLDER[t];
-    /* the Popular line for this index */
-    const pop = HOME_POPULAR[t] || t;
-    document.querySelectorAll('.popular[data-for]').forEach(p => { p.hidden = p.dataset.for !== pop; });
+    const want = HOME_POPULAR[t] || t;
+    const lines = [...document.querySelectorAll('.popular[data-for]')];
+    const cur = lines.find(p => !p.hidden), next = lines.find(p => p.dataset.for === want);
+    if(!next || cur === next) return;
+    const mine = ++popSeq;
+    if(cur){ popTall = Math.max(popTall, cur.offsetHeight); }
+    const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(cur && !still){ cur.classList.add('pop-fade'); await new Promise(r => setTimeout(r, 160)); if(mine !== popSeq) return; }
+    lines.forEach(p => { p.hidden = p !== next; p.classList.remove('pop-fade'); });
+    if(popTall) next.style.minHeight = popTall + 'px';
+    if(!still){ next.classList.add('pop-fade'); next.getBoundingClientRect(); next.classList.remove('pop-fade'); }
   }
   form.addEventListener('submit', e => {
     e.preventDefault();
