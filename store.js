@@ -26,7 +26,7 @@ const sb = (window.supabase && window.supabase.createClient)
    denies the whole query, which once made every listing vanish for logged-out
    visitors. Signed-in reads (portal, admin) keep select('*'); they have the
    full grant. Keep these in sync with the table columns. */
-const APP_PUBLIC_COLS = 'id, created_at, company, contact, email, phone, website, logo, keywords, banner, badge, message, terms, fee, status, keyword, paused, listing_price, banner_price, badge_price, locked_position, docs, description, company_slug, company_handle, requested_handle, keyword_norm, certifications, team, gallery, reviews_enabled';
+const APP_PUBLIC_COLS = 'id, is_part, created_at, company, contact, email, phone, website, logo, keywords, banner, badge, message, terms, fee, status, keyword, paused, listing_price, banner_price, badge_price, locked_position, docs, description, company_slug, company_handle, requested_handle, keyword_norm, certifications, team, gallery, reviews_enabled';
 const REVIEW_PUBLIC_COLS = 'id, company_slug, application_id, author_name, rating, body, reply, status, created_at';
 
 /* ---- pricing ----
@@ -67,7 +67,7 @@ async function fetchApplications(){
 async function fetchApproved(){
   if(!sb) return [];
   /* club keywords live in Search Clubs, never in the Directory (2026-10-28) */
-  const { data, error } = await sb.from('applications').select('*').eq('status','Approved').eq('is_club', false)
+  const { data, error } = await sb.from('applications').select('*').eq('status','Approved').eq('is_club', false).eq('is_part', false)
     .order('created_at', { ascending:true }).order('id', { ascending:true });
   if(error){ console.error('fetchApproved', error); return []; }
   return data || [];
@@ -117,6 +117,12 @@ function cleanKw(s){
   let v = (s||'').toLowerCase().replace(/-+/g,' ').replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
   return v.replace(/([a-z0-9]+)$/, w => singularize(w));
 }
+/* A part number as filed (2026-12-13): uppercase, single-spaced, letters,
+   digits and the marks part numbers use (- / . # +), at most 40. Never
+   singularised: CR324CXDS is not the plural of anything. */
+function cleanPart(s){
+  return String(s || '').toUpperCase().replace(/[^A-Z0-9\-\/.#+ ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+}
 /* One live listing per company for a search (skips paused ones). Every word
    typed must start a word of the company name or keyword, singular and plural
    alike: the Global Directory rule (2026-11-23 list). Postgres does the
@@ -139,7 +145,7 @@ async function fetchApprovedByKeyword(keyword){
   /* is_club and status again here: the function already filters, but the
      Directory must never show a project keyword even if it changes */
   const { data, error } = await sb.from('applications').select(APP_PUBLIC_COLS).in('id', [...exact.keys()])
-    .eq('status', 'Approved').eq('paused', false).eq('is_club', false)
+    .eq('status', 'Approved').eq('paused', false).eq('is_club', false).eq('is_part', false)
     .order('created_at', { ascending:true }).order('id', { ascending:true });
   if(error){ console.error('fetchApprovedByKeyword', error); throw error; }
   const rows = (data || []).map(a => Object.assign(a, { exact: exact.get(a.id) === true }));
@@ -208,7 +214,7 @@ async function fetchRelatedByKeyword(keyword){
   const terms = [...new Set(words.map(normKw))].filter(Boolean).slice(0, 6);
   if(!terms.length) return [];
   const { data, error } = await sb.from('applications').select(APP_PUBLIC_COLS)
-    .eq('status','Approved').eq('paused', false).eq('is_club', false).in('keyword_norm', terms)
+    .eq('status','Approved').eq('paused', false).eq('is_club', false).eq('is_part', false).in('keyword_norm', terms)
     .order('created_at', { ascending:true }).order('id', { ascending:true });
   if(error){ console.warn('fetchRelatedByKeyword', error.message); return []; }
   const seen = new Set(), out = [];
@@ -287,7 +293,7 @@ async function addApplicationKeywords(base, keywords){
 async function addApplicationRows(rows){
   if(!sb) throw new Error('No connection');
   const out = rows.map(r => {
-    const kw = cleanKw(r.keyword);
+    const kw = r.is_part ? cleanPart(r.keyword) : cleanKw(r.keyword);   // a part number keeps its dashes and case
     return Object.assign({}, r, { keyword: kw, keywords: kw ? [kw] : [], status: r.status || 'Pending' });
   });
   const { error } = await sb.from('applications').insert(out);
@@ -971,7 +977,17 @@ function forgetInvite(){ try{ localStorage.removeItem(INVITE_KEY); }catch(e){} }
 async function fetchGlobalDirectory(){
   if(!sb) throw new Error('no connection');
   const { data, error } = await sb.from('applications').select('company, company_slug, company_handle, logo, keyword')
-    .eq('status', 'Approved').eq('paused', false).eq('is_club', false).limit(3000);
+    .eq('status', 'Approved').eq('paused', false).eq('is_club', false).eq('is_part', false).limit(3000);
+  if(error) throw error;
+  return (data || []).filter(r => r.keyword);
+}
+/* every live Parts Keyword with its company, for the Global Parts Directory
+   at circuits.com/parts (Jacob, 2026-12-13: Parts is its own platform).
+   Public columns only. */
+async function fetchGlobalParts(){
+  if(!sb) throw new Error('no connection');
+  const { data, error } = await sb.from('applications').select('id, company, company_slug, company_handle, logo, keyword, website, phone, email, contact, description, badge, docs')
+    .eq('status', 'Approved').eq('paused', false).eq('is_part', true).limit(5000);
   if(error) throw error;
   return (data || []).filter(r => r.keyword);
 }
@@ -1711,7 +1727,7 @@ async function fetchKeywordIndex(){
   try{
     const { data, error } = await sb.from('applications')
       .select('keyword, keyword_norm, company_slug, company')
-      .eq('status', 'Approved').eq('paused', false).eq('is_club', false).limit(2000);
+      .eq('status', 'Approved').eq('paused', false).eq('is_club', false).eq('is_part', false).limit(2000);
     if(error) throw error;
     const byNorm = new Map();
     for(const r of (data || [])){

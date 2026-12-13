@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Search the circuits and electronics industry: suppliers, distributors, design engineers, semiconductors, PCB assembly and test. Claim your Circuits-Keyword™.">
 <meta name="twitter:image" content="https://circuits.com/assets/og-card.png">
 <link rel="icon" href="assets/favicon.png">
-<link rel="stylesheet" href="styles.css?v=4501e3ca36">
+<link rel="stylesheet" href="styles.css?v=ee8cb7959e">
 <script src="/nav.js?v=b0dd81456f"></script>
 <script type="application/ld+json">
 {
@@ -89,8 +89,8 @@
     <h1 class="home-h1">The Circuits Industry Directory for Suppliers, Parts and Engineers</h1>
 
     <!-- One search box, three tabs (Jacob, 2026-11-26). Directory is
-         companies, products and services; Parts searches the same Directory
-         until parts arrive (every account will get 10 free parts); Projects
+         companies, products and services; Parts searches the Global Parts
+         Directory on /parts (its own platform since 2026-12-13); Projects
          is the Global Club List on /clubs. Hire Talent and Search Work came
          off the home page that day; /talent and /jobs stay as they were.
          The old four-tab version is in backups/version-1-home-2026-11-26. -->
@@ -120,6 +120,16 @@
       <a href="/results?q=semiconductor">Semiconductor</a>&middot;
       <a href="/results?q=automotive">Automotive</a>&middot;
       <a href="/results?q=connectors">Connectors</a>
+    </div>
+    <!-- Parts (2026-12-13): its own platform, the Global Parts Directory in
+         the centre of its line, like Global Projects -->
+    <div class="popular" data-for="parts" hidden>
+      Popular:
+      <a href="/parts?q=CR324CXDS">CR324CXDS</a>&middot;
+      <a href="/parts?q=KYN28-12">KYN28-12</a>&middot;
+      <a class="pop-list-link" href="/parts">Global Parts Directory</a>&middot;
+      <a href="/parts?q=TH4324SS">TH4324SS</a>&middot;
+      <a href="/parts?q=MGAA268002">MGAA268002</a>
     </div>
     <!-- Projects, formerly Search Clubs (Jacob, 2026-10-12; renamed
          2026-11-26): the Global Club List sits in the
@@ -187,8 +197,8 @@
 
 </div>
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
-<script src="store.js?v=002f889f16"></script>
-<script src="app.js?v=42d7c34c5d"></script>
+<script src="store.js?v=4e01fd074c"></script>
+<script src="app.js?v=2959ba02a9"></script>
 <script>
 initHome();
 /* ten random Global Directory rows; the section goes away if it cannot load */

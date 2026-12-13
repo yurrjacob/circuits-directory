@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Global Parts Directory | Circuits.com</title>
+<meta name="description" content="The Global Parts Directory: search electronic part numbers and find the companies on Circuits.com that stock or make them.">
+<link rel="canonical" href="https://circuits.com/parts">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Circuits.com">
+<meta property="og:title" content="Global Parts Directory | Circuits.com">
+<meta property="og:description" content="Search electronic part numbers and find the companies on Circuits.com that stock or make them.">
+<meta property="og:url" content="https://circuits.com/parts">
+<meta property="og:image" content="https://circuits.com/assets/og-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Global Parts Directory | Circuits.com">
+<meta name="twitter:description" content="Search electronic part numbers and find the companies on Circuits.com that stock or make them.">
+<meta name="twitter:image" content="https://circuits.com/assets/og-card.png">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
+<link rel="stylesheet" href="/styles.css?v=ee8cb7959e">
+<script src="/nav.js?v=b0dd81456f"></script>
+<script async src="/analytics.js?v=70049a2947"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="inner">
+    <div class="brand"><a href="/"><img class="logo-nav" src="/assets/logo-bar.png" alt="Circuits.com"></a><span class="brand-slogan">Free Circuits Directory Marketplace</span></div>
+    <nav class="nav">
+      <a href="/">Home</a>
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+      <a class="nav-auth nav-signin" href="/portal">Sign In</a>
+      <a class="nav-auth nav-dash" href="/portal">Dashboard</a>
+      <a class="nav-auth nav-admin" href="/portal#admin"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20 6v6c0 5-3.4 8.6-8 9.5C7.4 20.6 4 17 4 12V6z"/><path d="m9 12 2 2 4-4"/></svg>Admin</a>
+      <a class="cta" href="/join">Post Free Listing</a>
+    </nav>
+      <!-- The bell ships in the markup and starts hidden; nav.js shows it in
+           <head> when somebody is signed in, and app.js only fills it in. It
+           used to be built and inserted at DOMContentLoaded, after an async
+           currentUser() call, so it landed well after first paint and shoved
+           the whole header sideways on every load (Jacob, 2026-09-03). -->
+      <button type="button" class="inbox-btn" aria-label="Notifications" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        <span class="inbox-n" hidden></span>
+      </button>
+  </div>
+</header>
+
+<main id="content">
+<!-- The Global Parts Directory (Jacob, 2026-12-13: Parts is its own
+     platform). Every live Parts Keyword, one row per part number and
+     company, revolving like the Global Directory. The home page's Parts
+     search lands here with ?q=. Parts are filed from the dashboard's Parts
+     tab (/join?parts=1) and approved under Admin, Parts Applications. -->
+<h1 class="sr-only">Global Parts Directory</h1>
+<div class="subbar">
+  <div class="inner subbar-inner">
+    <form id="parts-form" class="mini-search" autocomplete="off">
+      <input id="parts-search" type="text" placeholder="Search part numbers or companies" aria-label="Search the Global Parts Directory" autocomplete="off">
+      <button type="submit" class="search-go mini" aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+    </form>
+    <div class="subbar-meta">
+      <span class="kw-line"><b>Global Parts Directory</b></span>
+      <span class="count-line" id="parts-count">Loading the parts&hellip;</span>
+      <button type="button" class="mini-btn green rv-btn" id="parts-rv" aria-pressed="false">Pause</button>
+    </div>
+  </div>
+</div>
+<div class="listings">
+  <div class="table-wrap">
+    <table class="listings-table club-table dir-table parts-table">
+      <thead><tr><th class="rank">#</th><th class="logo-col"><span class="sr-only">Logo</span></th><th>Part Number</th><th>Company Name</th><th>Website</th><th>Circuits URL</th></tr></thead>
+      <tbody id="parts-rows"></tbody>
+    </table>
+  </div>
+  <div class="clubs-empty" id="parts-empty" hidden></div>
+  <p class="club-list-cta">Stock or make parts? <a href="/join?parts=1">List Your Parts for Free</a>, up to 10 part numbers.</p>
+</div>
+</main>
+
+<footer class="footer">
+  <div class="inner">
+    <div class="flinks">
+      <a href="/terms">Terms</a>
+      <a href="/privacy">Privacy</a>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <span>© 2026 Circuits.com</span>
+      <span class="footer-brand"><img class="footer-mark" src="assets/favicon.png" alt="" width="64" height="64"></span>
+    </div>
+  </div>
+</footer>
+
+<script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
+<script src="store.js?v=4e01fd074c"></script>
+<script src="app.js?v=2959ba02a9"></script>
+<script>
+(async function initGlobalParts(){
+  const body = document.getElementById('parts-rows'), empty = document.getElementById('parts-empty');
+  const count = document.getElementById('parts-count'), input = document.getElementById('parts-search');
+  let q = (new URLSearchParams(location.search).get('q') || '').trim();
+  input.value = q;
+  let list = [];
+  try{ list = await fetchGlobalParts(); }
+  catch(e){ count.textContent = 'Could not load the parts just now.'; empty.hidden = false; empty.textContent = 'The connection to Circuits.com dropped. Reload to try again.'; return; }
+  for(let i = list.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  function draw(){
+    const rows = q ? list.filter(r => partMatches(q, r)) : list;
+    /* an exact part number first, then the rest */
+    if(q){ const k = partKey(q); rows.sort((a, b) => (partKey(b.keyword) === k) - (partKey(a.keyword) === k)); }
+    count.textContent = '';
+    body.innerHTML = rows.map(partRowHtml).join('');
+    empty.hidden = !!rows.length;
+    empty.textContent = list.length ? 'No company lists that part yet. Clear the search to see every part.' : 'No parts are listed yet.';
+  }
+  draw();
+  revolveRows(body, { button: document.getElementById('parts-rv') });
+  if(q && typeof logSearch === 'function') logSearch(q, body.children.length);
+  document.getElementById('parts-form').addEventListener('submit', e => {
+    e.preventDefault();
+    q = input.value.trim();
+    history.replaceState(null, '', q ? '?q=' + encodeURIComponent(q) : location.pathname);
+    draw();
+    if(q && typeof logSearch === 'function') logSearch(q, body.children.length);
+  });
+})();
+</script>
+</body>
+</html>

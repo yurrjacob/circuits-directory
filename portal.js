@@ -719,7 +719,7 @@ async function loadCompany(slug){
      chosen, unless the address named a tab (2026-10-30) */
   if(!PT.openedOnce){
     PT.openedOnce = true;
-    const none = !PT.listingsFailed && !PT.listings.some(l => l.keyword && (l.status === 'Approved' || l.status === 'Pending'));
+    const none = !PT.listingsFailed && !PT.listings.some(l => l.keyword && !l.is_part && (l.status === 'Approved' || l.status === 'Pending'));
     if(none && !PT.tabFromHash && !(PT.co && PT.co.kind === 'club')) activateTab('listings');
   }
   renderProfileForm();
@@ -2244,19 +2244,20 @@ function listingRows(list){
       <td data-label="Upgrades" class="${extras ? '' : 'is-empty'}">${extras || DASH}</td>
       <td class="pt-acts-cell"><div class="row-actions">
         ${l.status === 'Approved' ? `<label class="switch pt-list-sw"><input type="checkbox" data-live="${l.id}" ${l.paused ? '' : 'checked'}><span class="knob" aria-hidden="true"></span><span class="sw-text">${l.paused ? 'Paused' : 'Live'}</span></label>` : ''}
-        ${l.status === 'Approved' ? `<button type="button" class="mini-btn pt-up-link" data-go-tab="upgrades">Upgrade</button>` : ''}
+        ${l.status === 'Approved' && !l.is_part ? `<button type="button" class="mini-btn pt-up-link" data-go-tab="upgrades">Upgrade</button>` : ''}
         <button class="mini-btn" data-edit="${l.id}">${open ? 'Close' : 'Edit'}</button>
       </div></td>
     </tr>
     ${open ? `<tr class="pt-editor-row"><td colspan="4">${listingEditor(l)}</td></tr>` : ''}`; }).join('');
 }
-/* Listings (dashboard simplification, 2026-12-01): Keywords and Part Numbers,
-   each its own section with its own add button and table */
-function listingSection(title, sub, addLabel, list, empty){
+/* Listings (dashboard simplification, 2026-12-01): one section per platform,
+   each with its own add button and table: Keywords on the Listings tab,
+   Parts Keywords on the Parts tab (2026-12-13) */
+function listingSection(title, sub, addLabel, list, empty, addHref){
   const head = `<div class="pt-lsec-head"><div><h3 class="pt-lsec-h">${title}</h3><p class="pt-lsec-sub">${sub}</p></div>
-      <a class="btn btn-primary" href="/join">${addLabel}</a></div>`;
+      <a class="btn btn-primary" href="${addHref || '/join'}">${addLabel}</a></div>`;
   const body = list.length ? `<div class="table-wrap"><table class="listings-table pt-ktable pt-ltable">
-      <thead><tr><th class="rank">#</th><th>${title === 'Part Numbers' ? 'Part number' : 'Keyword'}</th><th>Upgrades</th><th></th></tr></thead>
+      <thead><tr><th class="rank">#</th><th>${title === 'Parts Keywords' ? 'Part number' : 'Keyword'}</th><th>Upgrades</th><th></th></tr></thead>
       <tbody>${listingRows(list)}</tbody></table></div>`
     : `<p class="pf-note pt-lsec-empty">${empty}</p>`;
   return `<section class="pt-lsec">${head}${body}</section>`;
@@ -2313,14 +2314,19 @@ function renderListings(){
   if(PT.listingsFailed){
     root.innerHTML = `<div class="pt-empty"><b>Could not load your listings</b><p>The connection dropped. <a href="/portal#listings">Reload to try again.</a></p></div>`;
   } else {
-    const parts = PT.listings.filter(l => isPartNumber(l.keyword)), kws = PT.listings.filter(l => !isPartNumber(l.keyword));
+    /* Parts is its own platform (Jacob, 2026-12-13): a row is a Parts
+       Keyword when the database says so (is_part), shown on the Parts tab
+       and the Global Parts Directory; everything else is a Directory keyword */
+    const parts = PT.listings.filter(l => l.is_part), kws = PT.listings.filter(l => !l.is_part);
     root.innerHTML =
-      listingSection('Keywords', 'The services and products you are found for. Up to 10 free Circuits-Keywords&trade;.', '+ Add keywords', kws,
-        'No keywords yet. Add up to 10 free Circuits-Keywords&trade;; once Circuits.com approves one, it appears here.') +
-      listingSection('Part Numbers', 'Parts you stock or make, found by their exact part number.', '+ Add part numbers', parts,
-        'No part numbers yet. Add the parts you stock or make, free.');
+      listingSection('Keywords', 'The services and products you are found for in the Directory. Up to 10 free Circuits-Keywords&trade;.', '+ Add keywords', kws,
+        'No keywords yet. Add up to 10 free Circuits-Keywords&trade;; once Circuits.com approves one, it appears here.', '/join');
+    const proot = el('pt-parts');
+    if(proot) proot.innerHTML = listingSection('Parts Keywords', 'The part numbers you stock or make, listed on the <a href="/parts" target="_blank" rel="noopener">Global Parts Directory</a>. Up to 10 free.', '+ Add parts', parts,
+        'No parts yet. Add up to 10 part numbers for free; once Circuits.com approves one, it appears here and on the Global Parts Directory.', '/join?parts=1');
+    wireListings(proot);
   }
-  wireListings();
+  wireListings(root);
 }
 
 /* Projects (2026-12-01, a tab of their own again 2026-12-07): each project
@@ -2561,8 +2567,10 @@ function rowKinds(l){
 const rowTotal = (l, b) => rowKinds(l).on.reduce((t, k) => t + UPGRADES[k][b], 0);
 
 function renderUpgrades(){
-  const live = (PT.listings || []).filter(l => l.status === 'Approved');
-  const waiting = (PT.listings || []).length - live.length;
+  /* upgrades are for Directory keywords; parts have none (2026-12-13) */
+  const mineDir = (PT.listings || []).filter(l => !l.is_part);
+  const live = mineDir.filter(l => l.status === 'Approved');
+  const waiting = mineDir.length - live.length;
 
   /* what yearly would save on everything counted, shown whichever way the
      toggle is set, so the saving is visible before it is taken */
@@ -2725,8 +2733,8 @@ function listingEditor(l){
   </div>`;
 }
 
-function wireListings(){
-  const root = el('pt-listings');
+function wireListings(root){
+  if(!root) return;   // the Listings tab and the Parts tab share these handlers
 
   root.onclick = async e => {
     const edit = e.target.closest('[data-edit], [data-open]');

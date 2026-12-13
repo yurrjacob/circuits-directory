@@ -62,8 +62,13 @@ const panels = {
    listing whose page is a club shows only under Club Admin. */
 let clubSlugs = new Set();
 const isClubApp = a => !!a && clubSlugs.has(a.company_slug);
-const approved = () => allApps.filter(a=>a.status==='Approved' && !isClubApp(a));
-const pending  = () => allApps.filter(a=>a.status==='Pending' && !isClubApp(a));
+/* Parts Applications (Jacob, 2026-12-13): a Parts Keyword (is_part) is
+   reviewed on its own tab and never counts as a Directory listing */
+const isPartApp = a => !!a && !!a.is_part && !isClubApp(a);
+const approved = () => allApps.filter(a=>a.status==='Approved' && !isClubApp(a) && !a.is_part);
+const pending  = () => allApps.filter(a=>a.status==='Pending' && !isClubApp(a) && !a.is_part);
+const partsApproved = () => allApps.filter(a=>a.status==='Approved' && isPartApp(a));
+const partsPending  = () => allApps.filter(a=>a.status==='Pending' && isPartApp(a));
 const clubApproved = () => allApps.filter(a=>a.status==='Approved' && isClubApp(a));
 const clubPending  = () => allApps.filter(a=>a.status==='Pending' && isClubApp(a));
 /* Renders the same way the public site does: our own mark is distinct from a
@@ -291,7 +296,30 @@ function renderIdeas(){
   $('ideas-empty').style.display = rows.length ? 'none' : 'block';
 }
 
-function renderAll(){ renderStats(); renderListings(); renderBanners(); renderBadges(); renderPending(); renderIdeas(); renderClubKeywords(); renderClubUpgrades(); }
+function renderAll(){ renderStats(); renderListings(); renderBanners(); renderBadges(); renderPending(); renderIdeas(); renderClubKeywords(); renderClubUpgrades(); renderParts(); }
+
+/* ---- Parts Applications (Jacob, 2026-12-13) ----
+   Part numbers waiting for approval, then every live one. Approve and Reject
+   are the same as for keywords (the supplier is told by email); a live part
+   can be edited, paused or removed. */
+function renderParts(){
+  const pb = $('pa-pending-body'), lb = $('pa-live-body'); if(!pb || !lb) return;
+  const pend = sortRows(partsPending(), 'company'), live = sortRows(partsApproved(), 'company');
+  pb.innerHTML = pend.map(p => `<tr class="row-waiting">${coCell(p.company, p.company_handle)}<td class="kw part-no">${esc(p.keyword) || 'none'}</td>
+      <td class="cell-muted">${esc(p.email) || 'none'}</td><td class="cell-muted">${p.created_at ? new Date(p.created_at).toLocaleDateString() : ''}</td>
+      <td class="row-actions"><a class="mini-btn" href="/parts?q=${encodeURIComponent(p.keyword || '')}" target="_blank" rel="noopener">Check</a>
+        <button class="mini-btn green" onclick="approveApp('${p.id}')">Approve</button>
+        <button class="mini-btn danger" onclick="rejectApp('${p.id}')">Reject</button></td></tr>`).join('');
+  $('pa-pending-empty').style.display = pend.length ? 'none' : 'block';
+  lb.innerHTML = live.map(l => `<tr class="${l.paused ? 'row-paused' : ''}">${coCell(l.company, l.company_handle)}<td class="kw part-no">${esc(l.keyword) || 'none'}</td>
+      <td class="cell-muted">${l.created_at ? new Date(l.created_at).toLocaleDateString() : ''}</td>
+      <td class="row-actions"><button class="mini-btn" onclick="editListing('${l.id}')">Edit</button>
+        <button class="mini-btn" onclick="togglePause('${l.id}')">${l.paused ? 'Unpause' : 'Pause'}</button>
+        <button class="mini-btn danger" onclick="removeListing('${l.id}')">Remove</button></td></tr>`).join('');
+  $('pa-live-empty').style.display = live.length ? 'none' : 'block';
+  $('pa-hint').textContent = pend.length ? pend.length + (pend.length === 1 ? ' part waiting for approval' : ' parts waiting for approval')
+    : live.length + (live.length === 1 ? ' live part' : ' live parts') + ' on the Global Parts Directory';
+}
 
 /* ---- Club Admin (Jacob, 2026-10-19: "a separate club admin ... so we can
    test everything including club keywords, badges, upgrades") ---- */
@@ -921,7 +949,7 @@ async function openAccount(uid){
   if(a.company_slug){
     const [co, kws] = await Promise.all([fetchCompany(a.company_slug), fetchMyListings(a.company_slug)]);
     if(ACC.sel !== uid) return;   // another account was picked meanwhile
-    ACC.co = co; ACC.kws = (kws || []).filter(k => k.keyword && !k.is_club);
+    ACC.co = co; ACC.kws = (kws || []).filter(k => k.keyword && !k.is_club && !k.is_part);
   }
   renderAccountEditor(a);
 }

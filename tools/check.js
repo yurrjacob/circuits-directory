@@ -185,7 +185,7 @@ for (const bad of ['ab', '-lead', 'trail-', '_lead', 'trail_', 'Upper', 'has spa
 const RESERVED_IN_DB = ['about','admin','applications','browse','claim','companies','company','contact',
   'dashboard','data','directory','how-it-works','index','join','login','portal','profile',
   'privacy','register','reset','results','robots','search','server','sitemap','store','styles','talent','jobs','terms','thread','tools','welcome',
-  'resume','resumes','club','clubs','project','projects','global'];
+  'resume','resumes','club','clubs','project','projects','global','parts'];
 /* build-profiles.js writes one root page per live handle, so those files are
    named after handles on purpose, that company already owns the name. Only
    hand-written pages need reserving.
@@ -257,20 +257,20 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   /* the Directory line waits as a placeholder until the live keywords are in (2026-12-01) */
   const pops = [...home.matchAll(/<div class="popular(?: pop-loading)?" data-for="([a-z]+)"(?: aria-busy="true")?( hidden)?>([\s\S]*?)<\/div>/g)];
   assert.ok(/<div class="popular pop-loading" data-for="directory" aria-busy="true">/.test(home) && /popReady\(\);\n\}\)\.catch\(\(\) => \{ document\.getElementById\('home-dir'\)\.hidden = true; popReady\(\); \}\);/.test(home), 'the Popular line flashes the shipped keywords again, or can stay a placeholder forever');
-  /* since 2026-11-26 only Directory (which Parts borrows) and Projects (the
+  /* Directory, Parts (its own platform since 2026-12-13) and Projects (the
      club list) are on the home page; Hire Talent and Search Work went */
-  assert.deepStrictEqual(pops.map(m => m[1]), ['directory', 'clubs'], 'the homepage should carry Popular lines for directory and clubs (Projects), in that order');
-  assert.ok(!pops[0][2] && pops[1][2], 'only the Directory Popular line may show before a choice is made');
-  const pagesFor = { directory: 'results', recruits: 'talent', jobs: 'jobs', clubs: 'clubs' };
+  assert.deepStrictEqual(pops.map(m => m[1]), ['directory', 'parts', 'clubs'], 'the homepage should carry Popular lines for directory, parts and clubs (Projects), in that order');
+  assert.ok(!pops[0][2] && pops[1][2] && pops[2][2], 'only the Directory Popular line may show before a choice is made');
+  const pagesFor = { directory: 'results', recruits: 'talent', jobs: 'jobs', clubs: 'clubs', parts: 'parts' };
   /* the four least searched Directory terms went (Jacob, 2026-10-12) */
-  const minFor = { directory: 8, recruits: 9, jobs: 6, clubs: 5 };
+  const minFor = { directory: 8, recruits: 9, jobs: 6, clubs: 5, parts: 5 };
   assert.ok(!/RF Transceivers|IC Packaging|Clock Generators|Motion Control ICs/.test(pops[0][3]), 'a removed Directory Popular term is back');
   /* Search Clubs: Global Club List in the centre of five (Jacob, 2026-10-12) */
-  assert.deepStrictEqual((pops[1][3].match(/>([^<]+)<\/a>/g) || []).map(x => x.slice(1, -4)), ['Electronics Projects', 'Robotics Projects', 'Global Projects', 'Aerospace Projects', 'AI Projects'], 'the Projects Popular line is not the five project terms with Global Projects in the middle');
+  assert.deepStrictEqual((pops[2][3].match(/>([^<]+)<\/a>/g) || []).map(x => x.slice(1, -4)), ['Electronics Projects', 'Robotics Projects', 'Global Projects', 'Aerospace Projects', 'AI Projects'], 'the Projects Popular line is not the five project terms with Global Projects in the middle');
   for (const [, index, , strip] of pops) {
     const links = strip.match(/href="([^"]+)"/g) || [];
     assert.ok(links.length >= minFor[index], `the ${index} Popular line lost some of its suggestions (${links.length})`);
-    for (const l of links) assert.ok(new RegExp(`href="/${pagesFor[index]}\\?q=`).test(l) || (index === 'clubs' && l === 'href="/clubs"') || (index === 'directory' && l === 'href="/global"'), `the ${index} Popular line links to ${l}, every item must search /${pagesFor[index]}`);
+    for (const l of links) assert.ok(new RegExp(`href="/${pagesFor[index]}\\?q=`).test(l) || (index === 'clubs' && l === 'href="/clubs"') || (index === 'parts' && l === 'href="/parts"') || (index === 'directory' && l === 'href="/global"'), `the ${index} Popular line links to ${l}, every item must search /${pagesFor[index]}`);
     assert.ok(!/All Categories/.test(strip), 'a Popular line still offers All Categories, and there is no category page');
   }
   for (const f of fs.readdirSync(ROOT).filter(x => x.endsWith('.html'))) {
@@ -329,6 +329,17 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     assert.ok(/data-adm="stats" data-group="activity"/.test(ph) && /<div class="panel stats-panel" data-adm="stats">/.test(ph), 'Stats is not under Activity');
     for(const step of ['Signed up', 'Confirmed their email', 'Have a page', 'Asked for any keyword', 'Have a live keyword'])
       assert.ok(aj.includes(`['${step}', f.`), 'the Stats funnel lost the step ' + step);
+    { /* Parts is its own platform (Jacob, 2026-12-13) */
+      const st = fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8'), ps = fs.readFileSync(path.join(ROOT, 'parts.html'), 'utf8');
+      const jn2 = fs.readFileSync(path.join(ROOT, 'join.html'), 'utf8'), ph2 = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
+      const psql = fs.readFileSync(path.join(ROOT, 'tools/parts.sql'), 'utf8'), ap2 = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+      assert.ok((st.match(/\.eq\('is_club', false\)\.eq\('is_part', false\)/g) || []).length >= 5 && !/\.eq\('is_club', false\)(?!\.eq\('is_part', false\))/.test(st), 'a Directory read in store.js no longer leaves parts out');
+      assert.ok(/async function fetchGlobalParts\(\)[\s\S]{0,400}\.eq\('is_part', true\)/.test(st) && /fetchGlobalParts\(\)/.test(ps) && /partRowHtml/.test(ps) && /<link rel="canonical" href="https:\/\/circuits\.com\/parts">/.test(ps), 'the Global Parts Directory at /parts is gone or reads the wrong rows');
+      assert.ok(/if\(t === 'parts'\)\{ location\.href = '\/parts'/.test(ap2), 'the home page Parts search no longer goes to the Global Parts Directory');
+      assert.ok(/PARTS \? \{ is_part: true, banner: false, badge: null \}/.test(jn2) && /PARTS \? cleanPart\(input\.value\)/.test(jn2) && /function cleanPart\(s\)/.test(st), '/join?parts=1 does not file part numbers as Parts Keywords');
+      assert.ok(/data-adm="parts" data-group="review">[\s\S]*?Parts Applications<\/button>/.test(ph2) && /<div class="panel" data-adm="parts">/.test(ph2) && /function renderParts\(\)/.test(aj) && /&& !a\.is_part\);\nconst pending/.test(aj), 'Admin lost Parts Applications, or Directory admin counts parts again');
+      assert.ok(/add column if not exists is_part boolean not null default false/.test(psql) && /grant select \(is_part\) on public\.applications to anon, authenticated/.test(psql) && /'New parts request: '/.test(psql), 'tools/parts.sql no longer records the parts column, its anon grant or the staff alert');
+    }
     assert.ok(/sb\.rpc\('admin_company_clicks'/.test(fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8')) && /clicksCard\(clicks, span\)/.test(aj) && /function public\.admin_company_clicks/.test(fs.readFileSync(path.join(ROOT, 'tools/staff-alerts.sql'), 'utf8')), 'the Stats page lost its clicks per company table');
     assert.ok(/trackEvent\(slug, kind, q/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8')), 'Website, phone and email clicks in search results are no longer counted');
     assert.ok(/sb\.rpc\('admin_stats'/.test(fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8')) && /data-tip="\$\{esc\(p\.tip/.test(aj), 'the Stats page no longer reads admin_stats, or its charts lost their hover readout');
@@ -1128,11 +1139,12 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
      Listings, Upgrades, Jobs, Settings (and Admin); Search Work is the other
      half of Jobs and a project's own forms (club, members) open from the
      Projects tab, so those three buttons stay for the code that activates
-     them but never show. Projects is a tab again (Jake's short list, 2026-12-07). */
-  assert.deepStrictEqual(tabs, ['profile', 'listings', 'projects', 'upgrades', 'hiring', 'seeking', 'club', 'members', 'account', 'admin'],
-    'the dashboard tab buttons are not profile / listings / projects / upgrades / hiring / seeking / club / members / account / admin');
+     them but never show. Projects is a tab again (Jake's short list, 2026-12-07).
+     Parts is its own tab, for Parts Keywords (Jacob, 2026-12-13). */
+  assert.deepStrictEqual(tabs, ['profile', 'listings', 'parts', 'projects', 'upgrades', 'hiring', 'seeking', 'club', 'members', 'account', 'admin'],
+    'the dashboard tab buttons are not profile / listings / parts / projects / upgrades / hiring / seeking / club / members / account / admin');
   assert.deepStrictEqual([...tabStrip.matchAll(/<button class="pt-tab(?! pt-tab-hidden)[^"]*" data-tab="([a-z]+)"[^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]+)<\/button>/g)].map(m => m[2]),
-    ['Profile', 'Listings', 'Projects', 'Upgrades', 'Jobs', 'Settings', 'Admin'], 'the visible dashboard tabs are not Profile, Listings, Projects, Upgrades, Jobs, Settings, Admin');
+    ['Profile', 'Listings', 'Parts', 'Projects', 'Upgrades', 'Jobs', 'Settings', 'Admin'], 'the visible dashboard tabs are not Profile, Listings, Parts, Projects, Upgrades, Jobs, Settings, Admin');
   assert.ok(['seeking', 'club', 'members'].every(t => new RegExp(`class="pt-tab pt-tab-hidden" data-tab="${t}"`).test(tabStrip)) && /\.pt-tab-hidden\{display:none!important\}/.test(fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')), 'Search Work, Projects or Team Members shows as a tab again');
   assert.ok(/data-tab="club">(?:<svg[\s\S]*?<\/svg>)?Projects</.test(portalHtml2) && portalHtml2.includes('id="tab-club"') && portalHtml2.includes('class="btn btn-primary pt-save-club cb-cta"'),
     'the Projects tab, or its own Save button, is missing');
@@ -1298,8 +1310,8 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
   { const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
     /* since 2026-12-01: Keywords and Part Numbers, each its own section with its own add button; Projects is its own tab (2026-12-07) */
     const pj = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
-    assert.ok(/listingSection\('Keywords', [^\n]*'\+ Add keywords'/.test(pj) && /listingSection\('Part Numbers', [^\n]*'\+ Add part numbers'/.test(pj) && /id="pt-new-project">\+ New project<\/button>/.test(ph) && ph.indexOf('id="tab-projects"') < ph.indexOf('id="pt-projects-sec"') && ph.indexOf('id="tab-projects"') > ph.indexOf('id="pt-listings"'),
-      'Listings is not Keywords and Part Numbers, or Projects lost its own tab and + New project'); }
+    assert.ok(/listingSection\('Keywords', [^\n]*'\+ Add keywords'/.test(pj) && /listingSection\('Parts Keywords', [^\n]*'\+ Add parts'[^\n]*\n[^\n]*'\/join\?parts=1'\)/.test(pj) && /const parts = PT\.listings\.filter\(l => l\.is_part\)/.test(pj) && ph.indexOf('id="tab-parts"') < ph.indexOf('id="pt-parts"') && /id="pt-new-project">\+ New project<\/button>/.test(ph) && ph.indexOf('id="tab-projects"') < ph.indexOf('id="pt-projects-sec"') && ph.indexOf('id="tab-projects"') > ph.indexOf('id="pt-listings"'),
+      'Listings is not the Directory keywords, Parts lost its Parts Keywords tab, or Projects lost its own tab and + New project'); }
   /* singular and plural meet (2026-11-23 list). normKw in store.js is the
      twin of norm_kw in tools/search-plurals.sql; this table is what the live
      database returned after the 2026-11-27 migration, so a change to one
@@ -1385,8 +1397,8 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
     assert.ok(['Global Industry Directory:', 'Parts Marketplace:', 'Global Projects Hub:', 'Industry Talent Portal:'].every(t => ab.includes('<b>' + t + '</b>')), 'About lost one of its four platforms');
     assert.ok(/<b>Join the Network:<\/b>/.test(ab) && /href="\/register">Register for Free</.test(ab), 'About lost Join the Network'); }
   const appHome = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
-  assert.ok(/t === 'recruits' \? '\/talent' : t === 'clubs' \? '\/clubs' : '\/jobs'/.test(appHome) && /if\(t === 'directory' \|\| t === 'parts'\)\{ gotoSearch\(q\); return; \}/.test(appHome),
-    'the homepage search does not route Directory and Parts to /results and Projects to /clubs');
+  assert.ok(/t === 'recruits' \? '\/talent' : t === 'clubs' \? '\/clubs' : '\/jobs'/.test(appHome) && /if\(t === 'directory'\)\{ gotoSearch\(q\); return; \}/.test(appHome) && /if\(t === 'parts'\)\{ location\.href = '\/parts'/.test(appHome),
+    'the homepage search does not route Directory to /results, Parts to /parts and Projects to /clubs');
   assert.ok(/<title>Job Board \| Circuits\.com<\/title>/.test(fs.readFileSync(path.join(ROOT, 'jobs.html'), 'utf8')) && /class="board-sub">Free to Post Job</.test(fs.readFileSync(path.join(ROOT, 'jobs.html'), 'utf8')), '/jobs is not titled Job Board, Free to Post Job');
   assert.ok(/<title>Talent Board \| Circuits\.com<\/title>/.test(fs.readFileSync(path.join(ROOT, 'talent.html'), 'utf8')) && /class="board-sub">Free to Post Resume</.test(fs.readFileSync(path.join(ROOT, 'talent.html'), 'utf8')), '/talent is not titled Talent Board, Free to Post Resume');
   for (const f of ['jobs.html', 'talent.html']) {
@@ -1715,7 +1727,7 @@ assert.ok(!/locked_position:/.test(joinHtml) && /Locked position #' \+ el\('lock
 }
 /* one insert per submit: the database sends staff one message per INSERT
    statement, so a request split over several inserts is several messages */
-assert.ok(/const rows = kws\.map\(k => Object\.assign\(rowFor\(k\), \{ keyword: k \}\)\)/.test(joinHtml) && /await addApplicationRows\(rows\)/.test(joinHtml) && !/addApplicationKeywords/.test(joinHtml),
+assert.ok(/const rows = kws\.map\(k => Object\.assign\(rowFor\(k\), \{ keyword: k \}(?:, PARTS \? [^)]*\})?\)\)/.test(joinHtml) && /await addApplicationRows\(rows\)/.test(joinHtml) && !/addApplicationKeywords/.test(joinHtml),
   'Get Listed must file the whole request in one insert, or staff get one notification per keyword');
 assert.ok(/notifyListingRequest\(base\.email, base\.company\)/.test(joinHtml), 'Get Listed does not email a copy');
 assert.ok(/async function addApplicationRows\(rows\)/.test(fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8')), 'store.js lost addApplicationRows');
@@ -1743,7 +1755,7 @@ const portalListings = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
 /* Your Listings (Jacob, 2026-09-03): the listings with their upgrades, then a
    Get Listed call to action pointing at the page; no inline request form */
 assert.ok(/data-tab="listings">(?:<svg[\s\S]*?<\/svg>)?Listings</.test(portalListings), 'the Listings tab is not called Listings');
-assert.ok(/<a class="btn btn-primary" href="\/join">\$\{addLabel\}<\/a>/.test(fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8')), 'Listings lost its add buttons to Get Listed');
+assert.ok(/<a class="btn btn-primary" href="\$\{addHref \|\| '\/join'\}">\$\{addLabel\}<\/a>/.test(fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8')), 'Listings lost its add buttons to Get Listed');
 assert.ok(!/id="al-input"|id="pt-addkw"/.test(portalListings) && !/function wireAddListing/.test(fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8')), 'the inline Get another listing form is back, Get Listed is the page for that');
 const portalJsSrc = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
 assert.ok(/let tab = \(location\.hash \|\| ''\)\.replace\('#', ''\);[\s\S]{0,700}activateTab\(tab\)/.test(portalJsSrc), 'portal.js no longer opens the tab named in the hash (/portal#listings, /portal#seeking)');
@@ -2173,18 +2185,18 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
   const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
   const tabs = [...ph.matchAll(/class="adm-tab[^"]*" data-adm="([a-z]+)" data-group="[a-z]+">(?:<svg[\s\S]*?<\/svg>)?([^<]+)</g)].map(m => m[1] + ':' + m[2]);
   assert.deepStrictEqual(tabs, ['stats:Stats', 'companies:All Profiles', 'accounts:Manage Accounts', 'listings:Listings', 'applications:Website Applications',
-    'upgrades:Upgrade Applications', 'employment:Recruiting Applications', 'clubs:Projects', 'clubkw:Project Keywords', 'clubapps:Project Applications',
+    'upgrades:Upgrade Applications', 'parts:Parts Applications', 'employment:Recruiting Applications', 'clubs:Projects', 'clubkw:Project Keywords', 'clubapps:Project Applications',
     'clubppl:Team Members', 'clubproj:Showcase', 'clubup:Badges &amp; Upgrades', 'messages:Notifications', 'activity:Activity'],
     'the admin sub-tabs are out of order or renamed: ' + tabs.join(', '));
   /* Profiles Admin / Club Admin (Jacob, 2026-10-19): a switch, and the five
      club sub-tabs marked adm-club so they show only under Club Admin */
   /* four groups since 2026-12-01: each sub-tab names its group */
   { const g = Object.fromEntries([...ph.matchAll(/data-adm="([a-z]+)" data-group="([a-z]+)"/g)].map(m => [m[1], m[2]]));
-    assert.deepStrictEqual(g, { stats: 'activity', companies: 'profiles', accounts: 'profiles', listings: 'profiles', applications: 'review', upgrades: 'review', employment: 'review',
+    assert.deepStrictEqual(g, { stats: 'activity', companies: 'profiles', accounts: 'profiles', listings: 'profiles', applications: 'review', upgrades: 'review', parts: 'review', employment: 'review',
       clubs: 'projects', clubkw: 'projects', clubapps: 'review', clubppl: 'projects', clubproj: 'projects', clubup: 'projects', messages: 'activity', activity: 'activity' }, 'an admin sub-tab sits in the wrong group'); }
   assert.deepStrictEqual([...ph.matchAll(/class="adm-tab adm-club" data-adm="([a-z]+)"/g)].map(m => m[1]), ['clubs', 'clubkw', 'clubapps', 'clubppl', 'clubproj', 'clubup'], 'Project Admin is not Projects, Project Keywords, Project Applications, Team Members, Showcase (then Badges & Upgrades)');
   { const aj = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
-    assert.ok(/const approved = \(\) => allApps\.filter\(a=>a\.status==='Approved' && !isClubApp\(a\)\);/.test(aj) && /const clubApproved = /.test(aj), 'club listings are not split from Profiles Admin');
+    assert.ok(/const approved = \(\) => allApps\.filter\(a=>a\.status==='Approved' && !isClubApp\(a\) && !a\.is_part\);/.test(aj) && /const clubApproved = /.test(aj), 'club listings are not split from Profiles Admin');
     assert.ok(/lb\.innerHTML = live\.map\(extrasRow\)\.join\(''\);/.test(aj) && /const extrasRow = l => [\s\S]*?\$\{actionsCell\(l\)\}/.test(aj), 'Club Keywords lost the Edit, Badge, Lock, Pause and Remove actions');
     assert.ok(/await reloadClubs\(\);\s*\/\/ the club set first/.test(aj), 'Directory Admin can render before the club set is known');
     /* All Profiles lists every profile URL with its created date (Jacob, 2026-10-28) */
@@ -2380,8 +2392,8 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
       'the welcome page lost its confirmed badge or its three cards');
     assert.ok(!/Post Free Job|Post Free Resume|Set Up a Student Club/.test(wc.replace(/<!--[\s\S]*?-->/g, '')), 'a removed card (Job, Resume, Student Club) is back on the welcome page');
     { const jn = fs.readFileSync(path.join(ROOT, 'join.html'), 'utf8');
-      assert.ok(/<h2>Claim Your Circuits-Keywords™ or Part Numbers<\/h2>\s*<p>Choose Up To 10 Keywords for Free\.<\/p>\s*<p>Add Your Inventory by Part Number\.<\/p>/.test(jn) && !/Listed as <b id="j-company">/.test(jn),
-        '/join section 01 is not Claim Your Circuits-Keywords or Part Numbers with its two lines'); }
+      assert.ok(/<h2>Claim Your Circuits-Keywords™<\/h2>\s*<p>Choose Up To 10 Keywords for Free\.<\/p>\s*<p class="join-parts-link">Listing parts\? <a href="\/join\?parts=1">/.test(jn) && !/Listed as <b id="j-company">/.test(jn),
+        '/join section 01 is not Claim Your Circuits-Keywords with its line pointing to the parts form'); }
     assert.ok(/id="wc-copy"/.test(wc) && /clipboard\.writeText\('https:\/\/' \+ url\)/.test(wc),
       'the welcome page no longer offers the new address to copy');
     assert.ok((storeSrc2.match(/location\.origin \+ '\/welcome'/g) || []).length >= 2 && /emailRedirectTo: back,/.test(storeSrc2) && !/emailRedirectTo: location\.origin \+ '\/join'/.test(storeSrc2),

@@ -3183,3 +3183,12 @@ body.club-mode .pt-invites{display:none}
 /* The Viewing switch stays hidden (Jacob, 2026-12-11): projects open from the
    Projects tab with Back to Projects, so the dashboard needs no page picker. */
 #pt-company-wrap{display:none!important}
+/* Parts (2026-12-13): a project page has no parts tab */
+body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
+/* the Global Parts Directory: part numbers read as codes */
+.parts-table .part-no{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.95em;letter-spacing:.01em}
+.parts-table td.cell-web a.web-link{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+.parts-table a.circuits-url{color:var(--ink)}
+#tab-admin td.part-no{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+body.join-club .join-parts-link{display:none}
+

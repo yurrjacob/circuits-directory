@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="/styles.css?v=4501e3ca36">
+<link rel="stylesheet" href="/styles.css?v=ee8cb7959e">
 <!-- A confirmation link is meant for /welcome, the on-boarding page. If the
      project's redirect allow list sends it here instead, forward it before
      supabase-js reads the tokens out of the address bar, hash and all, so the
@@ -120,6 +120,9 @@
   <div class="pt-tabs">
     <button class="pt-tab active" data-tab="profile"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</button>
     <button class="pt-tab" data-tab="listings"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>Listings</button>
+    <!-- Parts (Jacob, 2026-12-13): Parts is its own platform, so its Parts
+         Keywords have their own tab, apart from the Directory keywords -->
+    <button class="pt-tab" data-tab="parts"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Parts</button>
     <!-- Projects (Jake's short list, 2026-12-07): its own tab again, with every
          project this account runs, + New project, and Edit project opening the
          project's forms (details, pictures, parts, keywords, team members) -->
@@ -457,11 +460,16 @@
          filled by portal.js on a project page only; everything else on this
          tab belongs to a person's page and hides there. -->
     <div id="pt-club-kw" class="pt-club-kw"></div>
-    <!-- Listings (dashboard simplification, 2026-12-01): Keywords and Part
-         Numbers, each with its own add button. Keywords and Part Numbers are drawn by
-         renderListings() into #pt-listings; Projects moved to their own
-         tab (2026-12-07). -->
+    <!-- Listings (dashboard simplification, 2026-12-01): the Directory
+         keywords, drawn by renderListings() into #pt-listings. Projects
+         moved to their own tab (2026-12-07), Parts to theirs (2026-12-13). -->
     <div class="pt-list" id="pt-listings"></div>
+  </section>
+
+  <!-- Parts Keywords (2026-12-13): the part numbers this account lists on the
+       Global Parts Directory, drawn by renderListings() into #pt-parts -->
+  <section class="pt-panel" id="tab-parts">
+    <div class="pt-list" id="pt-parts"></div>
   </section>
 
   <section class="pt-panel" id="tab-projects">
@@ -561,6 +569,7 @@
     <button type="button" class="adm-tab" data-adm="listings" data-group="profiles"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>Listings</button>
     <button type="button" class="adm-tab" data-adm="applications" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M8.5 13h7M8.5 16.5h5"/></svg>Website Applications</button>
     <button type="button" class="adm-tab" data-adm="upgrades" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Upgrade Applications</button>
+    <button type="button" class="adm-tab" data-adm="parts" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Parts Applications</button>
     <button type="button" class="adm-tab" data-adm="employment" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M8.5 7.5V5.8A1.8 1.8 0 0 1 10.3 4h3.4a1.8 1.8 0 0 1 1.8 1.8v1.7"/><path d="M3 12.5h18"/></svg>Recruiting Applications</button>
     <button type="button" class="adm-tab adm-club" data-adm="clubs" data-group="projects"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/></svg>Projects</button>
     <button type="button" class="adm-tab adm-club" data-adm="clubkw" data-group="projects"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Project Keywords</button>
@@ -845,6 +854,31 @@
     </div>
   </div>
 
+  <!-- Parts Applications (Jacob, 2026-12-13): Parts is its own platform.
+       Part numbers filed from a dashboard's Parts tab wait here; approved
+       ones are listed on the Global Parts Directory (/parts). -->
+  <div class="panel" data-adm="parts">
+    <div class="panel-head"><h2>Parts Applications</h2><span class="hint" id="pa-hint">Every Part Number A Company Asked To List On The Global Parts Directory. Approve New Ones; Edit, Pause Or Remove Live Ones</span></div>
+    <div class="panel-body">
+      <h3 class="adm-sub">Waiting For Approval</h3>
+      <div class="table-scroll">
+        <table class="dash-table">
+          <thead><tr><th>Company</th><th>Part Number</th><th>Email</th><th>Asked</th><th>Actions</th></tr></thead>
+          <tbody id="pa-pending-body"></tbody>
+        </table>
+      </div>
+      <div id="pa-pending-empty" class="empty-line" style="display:none">No Parts Waiting For Approval.</div>
+      <h3 class="adm-sub">Live Parts</h3>
+      <div class="table-scroll">
+        <table class="dash-table">
+          <thead><tr><th>Company</th><th>Part Number</th><th>Listed</th><th>Actions</th></tr></thead>
+          <tbody id="pa-live-body"></tbody>
+        </table>
+      </div>
+      <div id="pa-live-empty" class="empty-line" style="display:none">No Parts Are Listed Yet.</div>
+    </div>
+  </div>
+
   <!-- Club Admin: Club Applications (Jacob, 2026-10-28): the Website
        Applications of clubs, pending and approved, without pricing,
        keywords or banners. Contact, Email, Phone and Website can be edited
@@ -1047,10 +1081,10 @@
 
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
 <script src="/vendor/qrcode-generator-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
-<script src="/store.js?v=002f889f16"></script>
-<script src="/app.js?v=42d7c34c5d"></script>
-<script src="/portal.js?v=79521bf1e4"></script>
-<script src="/admin.js?v=70acc31e3a"></script>
+<script src="/store.js?v=4e01fd074c"></script>
+<script src="/app.js?v=2959ba02a9"></script>
+<script src="/portal.js?v=153d99cd4a"></script>
+<script src="/admin.js?v=10f2f2fcff"></script>
 <script>
 /* Save profile, Save club and Save members all run the one save. Save club
    was never wired, so pressing it did nothing (Jacob, 2026-10-12: "Save

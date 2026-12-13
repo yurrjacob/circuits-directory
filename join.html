@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://circuits.com/assets/og-card.png">
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="styles.css?v=4501e3ca36">
+<link rel="stylesheet" href="styles.css?v=ee8cb7959e">
 <script src="/nav.js?v=b0dd81456f"></script>
 </head>
 <body>
@@ -66,9 +66,9 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
 <div class="step-head">
 <span class="step-num">01</span>
 <div>
-<h2>Claim Your Circuits-Keywords™ or Part Numbers</h2>
+<h2>Claim Your Circuits-Keywords™</h2>
 <p>Choose Up To 10 Keywords for Free.</p>
-<p>Add Your Inventory by Part Number.</p>
+<p class="join-parts-link">Listing parts? <a href="/join?parts=1">Add your part numbers to the Global Parts Directory</a>.</p>
 </div>
 </div>
 <!-- the Benefits heading and its three bullets came off section 01
@@ -285,8 +285,8 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
 </footer>
 
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
-<script src="store.js?v=002f889f16"></script>
-<script src="app.js?v=42d7c34c5d"></script>
+<script src="store.js?v=4e01fd074c"></script>
+<script src="app.js?v=2959ba02a9"></script>
 <script>
 (async function initGetListed(){
   const el = id => document.getElementById(id);
@@ -305,6 +305,27 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
     const h = document.querySelector('#join-form > section.step .step-head h2'); if(h) h.textContent = 'Claim Your Project Keywords';
     el('success').innerHTML = '<b>Request received.</b> Circuits.com reviews every project keyword. Each one shows under <b>Pending Project Keywords</b> on the <a href="/portal#listings">Project Keywords</a> tab until it is approved, then it goes live in the Projects search and on the Global Projects List.';
   }
+  /* Parts Keywords (Jacob, 2026-12-13: Parts is its own platform):
+     /join?parts=1 files part numbers, free, up to 10, checked against the
+     Global Parts Directory; no paid upgrades */
+  const PARTS = new URLSearchParams(location.search).get('parts') === '1';
+  function partsMode(){
+    document.body.classList.add('join-parts');
+    document.title = 'List Your Parts For Free | Circuits.com';
+    document.querySelector('.form-wrap h1').textContent = 'List Your Parts For Free';
+    document.querySelector('.form-wrap .lede').textContent = 'Add the part numbers you stock or make. Approved parts are listed on the Global Parts Directory, where buyers search by part number.';
+    el('join-extras').hidden = true;
+    document.querySelectorAll('#join-form section.step').forEach(s => {
+      const n = (s.querySelector('.step-num') || {}).textContent || '';
+      if(n.trim() !== '01' && n.trim() !== '06') s.hidden = true;
+    });
+    const step = document.querySelector('#join-form > section.step .step-head');
+    if(step){ step.querySelector('h2').textContent = 'Add Your Part Numbers'; step.querySelectorAll('p').forEach((p, i) => { if(i === 0) p.textContent = 'Up To 10 Part Numbers for Free.'; else p.hidden = true; }); }
+    el('kw-input').placeholder = 'e.g. STM32F407VGT6';
+    el('kw-input').setAttribute('aria-label', 'Part number');
+    el('success').innerHTML = '<b>Request received.</b> Circuits.com reviews every part. Each one shows as Pending on the <a href="/portal#parts">Parts</a> tab of your dashboard until it is approved, then on the <a href="/parts">Global Parts Directory</a>.';
+  }
+  if(PARTS) partsMode();
   const user = await currentUser();
   if(!user){ location.replace('/register'); return; }
 
@@ -318,7 +339,7 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
   let cos = await myPages();
   if(!cos.length){ const r = await registerCompany(); if(!r.error) cos = await myPages(); }
   if(!cos.length){ location.replace('/portal'); return; }
-  const club = wantClub ? cos.find(c => c.slug === wantClub && c.kind === 'club') : null;
+  const club = wantClub && !PARTS ? cos.find(c => c.slug === wantClub && c.kind === 'club') : null;
   const page = club || cos.find(c => c.kind !== 'club') || cos[0];
   const co = await fetchCompany(page.slug);
   if(club) clubMode(co);
@@ -363,22 +384,23 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
     }
   };
   const draw = () => {
-    tags.innerHTML = kws.map((k, i) => `<span class="kw-tag"><a class="kw-check-link" href="${club ? '/clubs' : '/results'}?q=${encodeURIComponent(k)}" target="_blank" rel="noopener">${escapeHtml(k)}</a><button type="button" data-i="${i}" aria-label="Remove">&times;</button></span>`).join('');
-    el('kw-count').innerHTML = `<b>${kws.length}</b> of 10 keywords`;
+    tags.innerHTML = kws.map((k, i) => `<span class="kw-tag"><a class="kw-check-link" href="${PARTS ? '/parts' : club ? '/clubs' : '/results'}?q=${encodeURIComponent(k)}" target="_blank" rel="noopener">${escapeHtml(k)}</a><button type="button" data-i="${i}" aria-label="Remove">&times;</button></span>`).join('');
+    el('kw-count').innerHTML = `<b>${kws.length}</b> of 10 ${PARTS ? 'parts' : 'keywords'}`;
     drawPicks(); quote();
   };
   const add = () => {
-    const k = cleanKw(input.value);
+    const k = PARTS ? cleanPart(input.value) : cleanKw(input.value);
     if(!k) return;
     if(kws.includes(k)){ input.value = ''; return; }
-    if(mine.some(l => l.keyword_norm === normKw(k))){ say('You already have a listing for "' + k + '". See it under Listings on your dashboard.'); return; }
-    if(kws.length >= 10){ say('Ten keywords at a time. Remove one to add another.'); return; }
+    if(PARTS ? mine.some(l => l.is_part && partKey(l.keyword) === partKey(k)) : mine.some(l => !l.is_part && l.keyword_norm === normKw(k))){
+      say('You already list "' + k + '". See it under ' + (PARTS ? 'Parts' : 'Listings') + ' on your dashboard.'); return; }
+    if(kws.length >= 10){ say(PARTS ? 'Ten parts at a time. Remove one to add another.' : 'Ten keywords at a time. Remove one to add another.'); return; }
     kws.push(k); Object.values(picks).forEach(set => set.add(k));
     input.value = ''; say(''); draw(); input.focus();
   };
   el('kw-add').addEventListener('click', add);
   input.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); add(); } });
-  el('kw-check').addEventListener('click', () => { const k = cleanKw(input.value); if(!k){ input.focus(); return; } window.open((club ? '/clubs' : '/results') + '?q=' + encodeURIComponent(k), '_blank', 'noopener'); });
+  el('kw-check').addEventListener('click', () => { const k = PARTS ? cleanPart(input.value) : cleanKw(input.value); if(!k){ input.focus(); return; } window.open((PARTS ? '/parts' : club ? '/clubs' : '/results') + '?q=' + encodeURIComponent(k), '_blank', 'noopener'); });
   tags.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
     const gone = kws.splice(+b.dataset.i, 1)[0]; Object.values(picks).forEach(set => set.delete(gone)); draw(); });
   /* a tick opens the picker with every keyword on; a keyword chip toggles */
@@ -449,7 +471,7 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
   el('join-form').addEventListener('submit', async e => {
     e.preventDefault();
     if(input.value.trim()) add();
-    if(!kws.length){ say('Add at least one keyword. That is what buyers search to find you.'); input.focus(); return; }
+    if(!kws.length){ say(PARTS ? 'Add at least one part number.' : 'Add at least one keyword. That is what buyers search to find you.'); input.focus(); return; }
     if(el('badge-check').checked && !badgeText){ el('badge-custom').focus(); say('Type your custom badge, or pick one of the ready-made ones.'); return; }
     el('terms-err').style.display = el('f-terms').checked ? 'none' : 'block';
     if(!el('f-terms').checked) return;
@@ -468,7 +490,7 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
     /* the whole request in ONE insert: staff get one message per insert
        statement, so the keywords asked for together arrive as one
        notification, and a keyword added later is its own */
-    const rows = kws.map(k => Object.assign(rowFor(k), { keyword: k }));
+    const rows = kws.map(k => Object.assign(rowFor(k), { keyword: k }, PARTS ? { is_part: true, banner: false, badge: null } : {}));
     const btn = el('j-submit'); btn.disabled = true; btn.textContent = 'Sending…';
     try{ await addApplicationRows(rows); }
     catch(ex){ btn.disabled = false; btn.textContent = 'Submit Request'; say((ex && ex.message) || 'Could not send that just now. Try again in a moment.'); return; }

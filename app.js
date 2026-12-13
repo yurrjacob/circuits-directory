@@ -60,21 +60,21 @@ function gotoSearch(term){
 }
 
 /* Home page search wiring (Jacob, 2026-09-03; cut to three tabs 2026-11-26).
-   Directory searches the supplier directory; Parts runs the same Directory
-   search until parts exist (every account will get 10 free parts); Projects
+   Directory searches the supplier directory; Parts searches the Global Parts
+   Directory on /parts (its own platform since 2026-12-13); Projects
    (data-target "clubs") is the Global Club List on /clubs. Hire Talent
    (/talent) and Search Work (/jobs) are off the home page, but their entries
    stay below so a tab can come back with its button alone. The one-line hint
    above the box was removed for every tab the same day. */
 const HOME_PLACEHOLDER = {
   directory: 'Search products, services, companies or keywords...',
-  parts:     'Search part numbers, components, suppliers or keywords...',
+  parts:     'Search part numbers or suppliers...',
   recruits:  'Search new recruits by job title, or keywords...',
   jobs:      'Search open jobs by title or keyword...',
   clubs:     'Search projects, design builds, hardware integration, or keywords...'
 };
-/* the Popular line each tab shows; Parts borrows the Directory's */
-const HOME_POPULAR = { parts: 'directory' };
+/* the Popular line each tab shows; Parts has none until parts fill up */
+const HOME_POPULAR = {};
 function homeTarget(form){ return form.dataset.target || 'directory'; }
 function initHome(){
   const input = document.getElementById('home-search');
@@ -90,7 +90,8 @@ function initHome(){
   form.addEventListener('submit', e => {
     e.preventDefault();
     const t = homeTarget(form), q = (input.value || '').trim();
-    if(t === 'directory' || t === 'parts'){ gotoSearch(q); return; }   // Parts: the Directory until parts exist
+    if(t === 'parts'){ location.href = '/parts' + (q ? '?q=' + encodeURIComponent(q) : ''); return; }   // Parts is its own platform (2026-12-13)
+    if(t === 'directory'){ gotoSearch(q); return; }
     location.href = (t === 'recruits' ? '/talent' : t === 'clubs' ? '/clubs' : '/jobs') + (q ? '?q=' + encodeURIComponent(q) : '');
   });
   document.querySelectorAll('.search-mode [data-target]').forEach(b => b.addEventListener('click', () => {
@@ -120,6 +121,32 @@ function dirRowHtml(r, i){
     <td data-label="Company Name"><b>${name}</b></td>
     <td data-label="Keyword"><a class="kw-tag kw-mini" href="/results?q=${encodeURIComponent(r.keyword)}${r.company_slug ? '&hl=' + encodeURIComponent(r.company_slug) : ''}">${escapeHtml(r.keyword)}</a></td>
     <td data-label="Circuits URL">${h ? `<a class="web-link" href="/${encodeURIComponent(h)}">circuits.com/${escapeHtml(h)}</a>` : '<span class="cell-muted">none yet</span>'}</td>
+  </tr>`;
+}
+
+/* The Global Parts Directory (2026-12-13). A part number matches with case,
+   spaces, dashes and slashes ignored, anywhere in the number, so "stm32f4"
+   finds STM32F407VGT6 and "kyn28 12" finds KYN28-12. A company's name
+   matches too, the way to see everything one supplier lists. */
+const partKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+function partMatches(q, r){
+  const k = partKey(q);
+  if(!k) return true;
+  return partKey(r.keyword).includes(k) || (typeof matchesQuery === 'function' && matchesQuery(q, r.company || ''));
+}
+function partRowHtml(r, i){
+  const h = String(r.company_handle || '').toLowerCase();
+  const logo = isLogoUrl(r.logo) ? `<span class="co-logo"><img src="${escapeHtml(r.logo)}" alt="${escapeHtml(r.company)} logo"></span>`
+    : `<span class="co-logo club-logo-ph">${escapeHtml(String(r.company || 'C').slice(0, 1).toUpperCase())}</span>`;
+  const name = h ? `<a class="res-name" href="/${encodeURIComponent(h)}">${escapeHtml(r.company)}</a>` : escapeHtml(r.company);
+  const site = safeUrl(r.website);
+  return `<tr data-slug="${escapeHtml(r.company_slug || '')}">
+    <td class="rank" data-label="#">${i + 1}</td>
+    <td class="logo-col">${h ? `<a class="co-logo-link" href="/${encodeURIComponent(h)}" aria-label="${escapeHtml(r.company)} profile">${logo}</a>` : logo}</td>
+    <td data-label="Part Number"><b class="part-no">${escapeHtml(r.keyword)}</b></td>
+    <td data-label="Company Name"><b>${name}</b></td>
+    <td class="cell-web" data-label="Website">${site ? `<a class="doc-link web-link" href="${escapeHtml(site)}" target="_blank" rel="noopener nofollow">Website</a>` : ''}</td>
+    <td data-label="Circuits URL">${h ? `<a class="circuits-url" href="/${encodeURIComponent(h)}">circuits.com/${escapeHtml(h)}</a>` : '<span class="cell-muted">none yet</span>'}</td>
   </tr>`;
 }
 
@@ -570,7 +597,7 @@ async function initInbox(){
     if(!storedSession()) return;
     const add = (src, integrity) => new Promise((ok, no) => { const t = document.createElement('script'); t.src = src; if(integrity) t.integrity = integrity; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
     /* the same vendored file, and the same hash, every page carries (audit item 3, 2026-09-21) */
-    try{ await add('/vendor/supabase-js-2.116.0.js', 'sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP'); await add('/store.js?v=002f889f16'); }catch(e){ return; }
+    try{ await add('/vendor/supabase-js-2.116.0.js', 'sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP'); await add('/store.js?v=4e01fd074c'); }catch(e){ return; }
   }
   if(typeof sb === 'undefined' || !sb || typeof currentUser !== 'function') return;
   let user = null;

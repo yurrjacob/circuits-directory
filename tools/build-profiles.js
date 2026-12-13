@@ -39,7 +39,8 @@ const MANIFEST = path.join(__dirname, '.generated-profiles.json');
 const STATIC_PAGES = [
   ['/', 'index.html'], ['/join', 'join.html'], ['/jobs', 'jobs.html'], ['/talent', 'talent.html'],
   ['/clubs', 'clubs.html'], ['/global', 'global.html'], ['/about', 'about.html'],
-  ['/contact', 'contact.html'], ['/register', 'register.html'], ['/terms', 'terms.html'], ['/privacy', 'privacy.html']
+  ['/contact', 'contact.html'], ['/register', 'register.html'], ['/terms', 'terms.html'], ['/privacy', 'privacy.html'],
+  ['/parts', 'parts.html']
 ];
 
 async function api(q) {
@@ -65,15 +66,19 @@ const isSample = co => /^sample-/.test(co.slug || '') || /^sample-/.test(co.hand
    JavaScript, or a visit where the data fetch fails, still reads who the
    company is and what it is listed under. profile.js replaces it with the
    full live page as soon as the data arrives. */
-function bodyFor(co, keywords) {
+function bodyFor(co, keywords, parts = []) {
   const logo = /^https?:\/\//i.test(co.logo || '')
     ? `<img class="pf-static-logo" src="${esc(co.logo)}" alt="${esc(co.name)} logo" width="96" height="96" loading="lazy">\n    ` : '';
   const kw = keywords.length
     ? `\n    <h2>Circuits-Keywords&trade;</h2>\n    <ul class="pf-static-kw">${keywords.map(k =>
         `<li><a href="/results?q=${encodeURIComponent(k)}">${esc(k)}</a></li>`).join('')}</ul>` : '';
+  /* Parts Keywords (2026-12-13) are searched on the Global Parts Directory */
+  const pt = parts.length
+    ? `\n    <h2>Parts</h2>\n    <ul class="pf-static-kw">${parts.map(k =>
+        `<li><a href="/parts?q=${encodeURIComponent(k)}">${esc(k)}</a></li>`).join('')}</ul>` : '';
   const desc = co.description && co.description !== co.tagline ? `\n    <p>${esc(co.description)}</p>` : '';
   return `<article class="pf-static">
-    ${logo}<h1>${esc(co.name)}</h1>${co.tagline ? `\n    <p class="pf-static-tag">${esc(co.tagline)}</p>` : ''}${desc}${kw}
+    ${logo}<h1>${esc(co.name)}</h1>${co.tagline ? `\n    <p class="pf-static-tag">${esc(co.tagline)}</p>` : ''}${desc}${kw}${pt}
     <p class="pf-static-load"><span class="spin" aria-hidden="true"></span>Loading contact details&hellip;</p>
   </article>`;
 }
@@ -114,7 +119,7 @@ function jsonLdFor(co, keywords, canonical) {
    their own descriptions; the static page shows a comma instead (the live
    page script draws the company's text as stored). */
 const noDash = v => typeof v === 'string' ? v.replace(/\s*[\u2014\u2013]\s*/g, ', ') : v;
-function pageFor(template, co, keywords = []) {
+function pageFor(template, co, keywords = [], parts = []) {
   co = Object.fromEntries(Object.entries(co).map(([k, v]) => [k, noDash(v)]));
   keywords = keywords.map(noDash);
   const title = (co.kind !== 'club' && co.title_source === 'contact' && (co.contact || '').trim() ? co.contact.trim() : co.name) + (co.kind === 'club' ? ' | Project' : ' | Supplier Profile') + ' | Circuits.com';
@@ -133,7 +138,7 @@ function pageFor(template, co, keywords = []) {
     /* the company's own words go in last, so text like {{TITLE}} inside a
        description is left as typed */
     .split('{{JSONLD}}').join(isSample(co) ? '' : jsonLdFor(co, keywords, canonical))   // test data carries no schema
-    .split('{{BODY}}').join(bodyFor(co, keywords));
+    .split('{{BODY}}').join(bodyFor(co, keywords, parts));
 }
 
 /* lastmod for a hand-written page is the date of the last commit that
@@ -167,16 +172,23 @@ if (require.main !== module) {
   const current = readSitemap();
 
   const snap = DATA ? JSON.parse(fs.readFileSync(DATA, 'utf8')) : null;
-  const live = snap ? snap.live : await api('applications?status=eq.Approved&select=company_slug,paused,keyword,keyword_norm,is_club');
+  const live = snap ? snap.live : await api('applications?status=eq.Approved&select=company_slug,paused,keyword,keyword_norm,is_club,is_part');
 
   /* Keyword result pages worth indexing: at least one live, non-sample listing.
      robots.txt allows /results and app.js noindexes empty pages, so the sitemap
      is what tells Google which keyword pages actually answer a search. */
   const kwSeen = new Map();
   /* and each company's live keywords, for its own page */
-  const kwBySlug = new Map();
+  const kwBySlug = new Map(), partsBySlug = new Map();
   for (const r of live) {
     if (r.paused || !r.keyword || !r.keyword_norm) continue;
+    if (r.is_part) {   // Parts Keywords: listed on the page, searched on /parts
+      if (r.company_slug) {
+        if (!partsBySlug.has(r.company_slug)) partsBySlug.set(r.company_slug, new Map());
+        partsBySlug.get(r.company_slug).set(r.keyword_norm, r.keyword);
+      }
+      continue;
+    }
     if (r.company_slug) {
       if (!kwBySlug.has(r.company_slug)) kwBySlug.set(r.company_slug, new Map());
       kwBySlug.get(r.company_slug).set(r.keyword_norm, r.keyword);
@@ -189,6 +201,7 @@ if (require.main !== module) {
     if (spelled && (!kwSeen.has(r.keyword_norm) || spelled < kwSeen.get(r.keyword_norm))) kwSeen.set(r.keyword_norm, spelled);
   }
   const keywordsOf = co => [...(kwBySlug.get(co.slug) || new Map()).values()].sort((a, b) => a.localeCompare(b));
+  const partsOf = co => [...(partsBySlug.get(co.slug) || new Map()).values()].sort((a, b) => a.localeCompare(b));
 
   /* The keyword pages Google should hold, asked of the database itself
      (sitemap_keywords, tools/search-plurals.sql): each live keyword searched
@@ -258,7 +271,7 @@ if (require.main !== module) {
       console.error('SKIPPED ' + file + ', a file with that name already exists.');
       continue;
     }
-    fs.writeFileSync(target, pageFor(template, co, keywordsOf(co)));
+    fs.writeFileSync(target, pageFor(template, co, keywordsOf(co), partsOf(co)));
     written.push(file);
   }
   fs.writeFileSync(MANIFEST, JSON.stringify(written.sort(), null, 2) + '\n');

@@ -555,14 +555,19 @@ async function initProfile(){
   const anyBanner = kws.some(k => k.banner);
   /* a club's keywords live in the club search (2026-10-28) */
   const kwHref = k => isClub ? '/clubs?q=' + encodeURIComponent(k.keyword) : `/results?q=${encodeURIComponent(k.keyword)}&hl=${encodeURIComponent(slug)}`;
-  html += section(isClub ? 'Keywords' : 'Keyword Listings', kws.length
-    ? `<div class="kw-tags pf-kws">${kws.map(k =>
+  /* Parts Keywords (2026-12-13) are their own platform: their own section,
+     searched on the Global Parts Directory */
+  const dirKws = kws.filter(k => !k.is_part), partKws = kws.filter(k => k.is_part);
+  html += section(isClub ? 'Keywords' : 'Keyword Listings', dirKws.length
+    ? `<div class="kw-tags pf-kws">${dirKws.map(k =>
         `<a class="kw-tag${k.banner ? ' kw-sponsored' : ''}" href="${kwHref(k)}"${k.banner ? ` title="${SPONSOR_TITLE}"` : ''}>${escapeHtml(k.keyword)}${k.banner ? starHtml() : ''}`
         + badgeHtml(k.badge, 'kw-lb')
         + `</a>`
       ).join('')}</div>`
       + (anyBanner ? `<p class="pf-note">A starred keyword is one this company exclusively sponsors: its banner stands above that keyword's results.</p>` : '')
     : '');
+  if(partKws.length) html += section('Parts', `<div class="kw-tags pf-kws">${partKws.map(k =>
+      `<a class="kw-tag" href="/parts?q=${encodeURIComponent(k.keyword)}">${escapeHtml(k.keyword)}</a>`).join('')}</div>`);
 
   /* Listing documents deliberately do NOT get their own section here, they
      belong to the keyword listing, not the profile. The only place one may
