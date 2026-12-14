@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Global Projects | Circuits.com</title>
-<meta name="description" content="Global Projects: hardware projects in the circuits industry on Circuits.com, with their organization, keywords and Circuits.com address.">
+<title>Global Project Directory | Circuits.com</title>
+<meta name="description" content="Global Project Directory: hardware projects in the circuits industry on Circuits.com, with their organization, keywords and Circuits.com address.">
 <link rel="canonical" href="https://circuits.com/clubs">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Circuits.com">
-<meta property="og:title" content="Global Projects | Circuits.com">
+<meta property="og:title" content="Global Project Directory | Circuits.com">
 <meta property="og:description" content="Student clubs in the circuits industry, with their university, Circuits.com address and club email.">
 <meta property="og:url" content="https://circuits.com/clubs">
 <meta property="og:image" content="https://circuits.com/assets/og-card.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Global Projects | Circuits.com">
+<meta name="twitter:title" content="Global Project Directory | Circuits.com">
 <meta name="twitter:description" content="Student clubs in the circuits industry, with their university, Circuits.com address and club email.">
 <meta name="twitter:image" content="https://circuits.com/assets/og-card.png">
 <link rel="icon" href="/assets/favicon.png">
@@ -49,12 +49,12 @@
 </header>
 
 <main id="content">
-<!-- Global Projects, formerly the Global Club List (Jacob, 2026-10-12;
+<!-- Global Project Directory (2026-12-14), before that Global Projects, formerly the Global Club List (Jacob, 2026-10-12;
      renamed 2026-11-23 list). The rows are still the approved club pages
      (kind 'club'). Columns left to right: #, logo, Project Title,
      Organization Name, Keywords, Circuits URL. No running total, like the
      Global Directory. Shuffled on every visit, then it revolves. -->
-<h1 class="sr-only">Global Projects</h1>
+<h1 class="sr-only">Global Project Directory</h1>
 <div class="subbar">
   <div class="inner subbar-inner">
     <form id="club-form" class="mini-search" autocomplete="off">
@@ -62,7 +62,7 @@
       <button type="submit" class="search-go mini" aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
     </form>
     <div class="subbar-meta">
-      <span class="kw-line"><b>Global Projects</b></span>
+      <span class="kw-line"><b>Global Project Directory</b></span>
       <span class="count-line" id="club-count">Loading projects&hellip;</span>
       <button type="button" class="mini-btn green rv-btn" id="club-rv" aria-pressed="false">Pause</button>
     </div>
@@ -131,7 +131,7 @@
       </tr>`;
     }).join('');
     empty.hidden = !!rows.length;
-    empty.textContent = list.length ? 'No project matches that search yet. Clear it to see all of Global Projects.' : 'No projects on Global Projects yet. The first approved project appears here.';
+    empty.textContent = list.length ? 'No project matches that search yet. Clear it to see the whole Global Project Directory.' : 'No projects in the Global Project Directory yet. The first approved project appears here.';
   }
   draw();
   revolveRows(body, { button: document.getElementById('club-rv') });

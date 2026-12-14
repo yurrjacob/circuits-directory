@@ -268,7 +268,7 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   const minFor = { directory: 8, recruits: 9, jobs: 6, clubs: 5, parts: 5 };
   assert.ok(!/RF Transceivers|IC Packaging|Clock Generators|Motion Control ICs/.test(pops[0][3]), 'a removed Directory Popular term is back');
   /* Search Clubs: Global Club List in the centre of five (Jacob, 2026-10-12) */
-  assert.deepStrictEqual((pops[2][3].match(/>([^<]+)<\/a>/g) || []).map(x => x.slice(1, -4)), ['Electronics Projects', 'Robotics Projects', 'Global Projects', 'Aerospace Projects', 'AI Projects'], 'the Projects Popular line is not the five project terms with Global Projects in the middle');
+  assert.deepStrictEqual((pops[2][3].match(/>([^<]+)<\/a>/g) || []).map(x => x.slice(1, -4)), ['Electronics Projects', 'Robotics Projects', 'Global Project Directory', 'Aerospace Projects', 'AI Projects'], 'the Projects Popular line is not the five project terms with the Global Project Directory in the middle');
   for (const [, index, , strip] of pops) {
     const links = strip.match(/href="([^"]+)"/g) || [];
     assert.ok(links.length >= minFor[index], `the ${index} Popular line lost some of its suggestions (${links.length})`);
@@ -290,7 +290,7 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
 {
   const cl = fs.readFileSync(path.join(ROOT, 'clubs.html'), 'utf8');
   /* Global Projects, formerly the Global Club List (2026-11-23 list) */
-  assert.ok(/<title>Global Projects \| Circuits\.com<\/title>/.test(cl), '/clubs is not titled Global Projects');
+  assert.ok(/<title>Global Project Directory \| Circuits\.com<\/title>/.test(cl), '/clubs is not titled Global Project Directory');
   assert.deepStrictEqual([...cl.matchAll(/<th[^>]*>([^<]*(?:<span class="sr-only">[^<]*<\/span>)?)<\/th>/g)].map(m => m[1].replace(/<[^>]+>/g, '')), ['#', 'Logo', 'Project Title', 'Organization Name', 'Keywords', 'Circuits URL'], 'the Global Projects columns are not #, logo, Project Title, Organization Name, Keywords, Circuits URL');
   assert.ok(/count\.textContent = '';/.test(cl) && !/'Showing <b>'/.test(cl), 'Global Projects shows internal statistics above the list again');
   /* the club page (Jacob, 2026-10-28) */
@@ -422,7 +422,7 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   assert.ok(/revolveRows\(body, \{ button: document\.getElementById\('dir-rv'\) \}\)/.test(gl) && /revolveRows\(body, \{ button: document\.getElementById\('club-rv'\) \}\)/.test(cl), 'a Global list no longer revolves');
   assert.ok(/async function fetchGlobalDirectory\(\)[\s\S]*?\.eq\('is_club', false\)/.test(fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8')) && !/async function fetchGlobalDirectory\(\)\{[^}]*select\('\*'\)/.test(fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8')), 'the Global Directory reads club keywords or uses select(*)');
   assert.ok(/<a class="pop-list-link" href="\/global">Global Directory<\/a>/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')) && /\.pop-list-link,\.pop-list-link:visited\{color:#1a5fd0/.test(fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')), 'the Directory Popular line lost its blue Global Directory link');
-  assert.ok(/<a class="pop-list-link" href="\/clubs">Global Projects<\/a>/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')), 'the Projects Popular line lost its blue Global Projects link');
+  assert.ok(/<a class="pop-list-link" href="\/clubs">Global Project Directory<\/a>/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')), 'the Projects Popular line lost its blue Global Projects link');
   /* both Global lists scramble, every row a new random place (Jacob, 2026-10-30) */
   { const ap = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
     const rv = ap.slice(ap.indexOf('function revolveRows('), ap.indexOf('function revolveRows(') + 2500);
@@ -1387,6 +1387,7 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
     assert.ok(/id="home-dir-rows"/.test(home) && /list\.slice\(0, 10\)\.map\(/.test(home) && /revolveRows\(body\)/.test(home), 'the homepage lost its ten revolving Global Directory rows');
     /* the box follows the search tab: Parts shows the Global Parts Directory (2026-12-13) */
     assert.ok(/async function showHomeDir\(which\)/.test(home) && /fetchGlobalParts\(\)/.test(home) && /box\.style\.minHeight = box\.offsetHeight \+ 'px'/.test(home) && /wireHomeDirSwitch\(\);/.test(home), 'the homepage box no longer switches to the Global Parts Directory on the Parts tab, or the page jumps when it does');
+    assert.ok(/clubs: \{ title: 'Global Project Directory', href: '\/clubs'/.test(home) && /fetchClubs\(\)/.test(home) && /loadHomeClubs\(\);/.test(home), 'the homepage box no longer switches to the Global Project Directory on the Projects tab');
     assert.ok(/next\.style\.minHeight = popTall \+ 'px'/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8')) && /\.home-page \.popular\.pop-fade\{opacity:0\}/.test(fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')) && /loadHomeParts\(\);/.test(home), 'the Popular line no longer changes like the box below it (fade, held height, live parts)');
     /* the foot line: the email sentence is true only on the welcome page (Jacob, 2026-10-07) */
     /* and it sends a newcomer to the Create Profile form (Jacob, 2026-10-12) */

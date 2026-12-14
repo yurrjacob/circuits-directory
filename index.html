@@ -122,7 +122,7 @@
       <a href="/results?q=connectors">Connectors</a>
     </div>
     <!-- Parts (2026-12-13): its own platform, the Global Parts Directory in
-         the centre of its line, like Global Projects -->
+         the centre of its line, like the Global Project Directory -->
     <div class="popular" data-for="parts" hidden>
       Popular:
       <a href="/parts?q=CR324CXDS">CR324CXDS</a>&middot;
@@ -138,7 +138,7 @@
       Popular:
       <a href="/clubs?q=electronics">Electronics Projects</a>&middot;
       <a href="/clubs?q=robotics">Robotics Projects</a>&middot;
-      <a class="pop-list-link" href="/clubs">Global Projects</a>&middot;
+      <a class="pop-list-link" href="/clubs">Global Project Directory</a>&middot;
       <a href="/clubs?q=aerospace">Aerospace Projects</a>&middot;
       <a href="/clubs?q=ai">AI Projects</a>
     </div>
@@ -147,8 +147,9 @@
     <!-- Ten random listings from the Global Directory, revolving like
          /global does. They replaced the four Start cards (Jacob, 2026-11-16).
          The box follows the search tab above (2026-12-13): Parts shows the
-         Global Parts Directory in the same place and size, Directory and
-         Projects show the Global Directory. -->
+         Global Parts Directory and Projects the Global Project Directory
+         (2026-12-14) in the same place and size, Directory the Global
+         Directory. -->
     <div class="wc-wrap wc-wrap-cards wc-home">
     <section class="home-dir" id="home-dir" aria-labelledby="home-dir-h" aria-busy="true">
       <div class="home-dir-head">
@@ -205,10 +206,39 @@
 <script>
 initHome();
 /* The box under the search follows its tab (2026-12-13): Parts shows ten
-   random rows of the Global Parts Directory, the other tabs the Global
-   Directory. Same place, same height (held while the rows change), a short
-   fade, and the parts load the first time the Parts tab is picked. */
-const HOME_DIR = { directory: '', parts: null, showing: 'directory' };
+   random rows of the Global Parts Directory, Projects ten of the Global
+   Project Directory (2026-12-14), Directory the Global Directory. Same
+   place, same height (held while the rows change), a short fade; parts and
+   projects load quietly right after the Global Directory. */
+const HOME_DIR = { directory: '', parts: null, clubs: null, showing: 'directory' };
+const HOME_DIR_VIEW = {
+  directory: { title: 'Global Directory', href: '/global', c1: 'Company Name', c2: 'Keyword' },
+  parts: { title: 'Global Parts Directory', href: '/parts', c1: 'Part Number', c2: 'Company Name' },
+  clubs: { title: 'Global Project Directory', href: '/clubs', c1: 'Project Title', c2: 'Organization Name' }
+};
+function homeClubRowHtml(c, i){
+  const h = String(c.handle || c.slug || '').toLowerCase();
+  const logo = isLogoUrl(c.logo) ? `<span class="co-logo"><img src="${escapeHtml(c.logo)}" alt="${escapeHtml(c.name)} logo"></span>`
+    : `<span class="co-logo club-logo-ph">${escapeHtml(String(c.name || 'P').slice(0, 1).toUpperCase())}</span>`;
+  return `<tr>
+    <td class="rank" data-label="#">${i + 1}</td>
+    <td class="logo-col"><a class="co-logo-link" href="/${encodeURIComponent(h)}" aria-label="${escapeHtml(c.name)} page">${logo}</a></td>
+    <td data-label="Project Title"><b><a href="/${encodeURIComponent(h)}">${escapeHtml(c.name)}</a></b></td>
+    <td class="cell-muted" data-label="Organization Name">${escapeHtml(c.college_name || '')}</td>
+    <td data-label="Circuits URL"><a class="web-link" href="/${encodeURIComponent(h)}">circuits.com/${escapeHtml(h)}</a></td>
+  </tr>`;
+}
+let homeClubsLoad = null;
+function loadHomeClubs(){
+  if(homeClubsLoad) return homeClubsLoad;
+  return homeClubsLoad = (async () => {
+    try{
+      const list = await fetchClubs();
+      for(let i = list.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+      HOME_DIR.clubs = list.length ? list.slice(0, 10).map(homeClubRowHtml).join('') : '';
+    }catch(e){ HOME_DIR.clubs = ''; }
+  })();
+}
 function homePartRowHtml(r, i){
   const h = String(r.company_handle || '').toLowerCase();
   const logo = isLogoUrl(r.logo) ? `<span class="co-logo"><img src="${escapeHtml(r.logo)}" alt="${escapeHtml(r.company)} logo"></span>`
@@ -246,20 +276,22 @@ function loadHomeParts(){
   })();
 }
 async function showHomeDir(which){
-  if(which !== 'parts') which = 'directory';
+  if(!HOME_DIR_VIEW[which]) which = 'directory';
   if(HOME_DIR.showing === which) return;
   if(which === 'parts' && HOME_DIR.parts === null) await loadHomeParts();
-  if(which === 'parts' && !HOME_DIR.parts) return;   // nothing to show: keep the Global Directory
+  if(which === 'clubs' && HOME_DIR.clubs === null) await loadHomeClubs();
+  if(which !== 'directory' && !HOME_DIR[which]) which = 'directory';   // nothing to show: the Global Directory
+  if(HOME_DIR.showing === which) return;
   const box = document.querySelector('#home-dir .home-dir-box'), body = document.getElementById('home-dir-rows');
   box.style.minHeight = box.offsetHeight + 'px';   // the page below never moves
   box.classList.add('hd-fade');
   await new Promise(r => setTimeout(r, 160));
-  const parts = which === 'parts';
-  document.getElementById('home-dir-title').textContent = parts ? 'Global Parts Directory' : 'Global Directory';
-  document.getElementById('home-dir-all').setAttribute('href', parts ? '/parts' : '/global');
-  document.getElementById('home-dir-c1').textContent = parts ? 'Part Number' : 'Company Name';
-  document.getElementById('home-dir-c2').textContent = parts ? 'Company Name' : 'Keyword';
-  body.innerHTML = parts ? HOME_DIR.parts : HOME_DIR.directory;
+  const v = HOME_DIR_VIEW[which];
+  document.getElementById('home-dir-title').textContent = v.title;
+  document.getElementById('home-dir-all').setAttribute('href', v.href);
+  document.getElementById('home-dir-c1').textContent = v.c1;
+  document.getElementById('home-dir-c2').textContent = v.c2;
+  body.innerHTML = HOME_DIR[which];
   HOME_DIR.showing = which;
   box.classList.remove('hd-fade');
 }
@@ -282,6 +314,7 @@ fetchGlobalDirectory().then(list => {
   revolveRows(body);
   wireHomeDirSwitch();
   loadHomeParts();
+  loadHomeClubs();
   /* the Directory Popular line: the eight most listed keywords, counted
      without regard to case, with the Global Directory link in the middle */
   const n = {}, label = {};
