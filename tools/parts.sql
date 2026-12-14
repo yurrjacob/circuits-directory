@@ -161,3 +161,21 @@ begin
     execute d;
   end if;
 end $do$;
+
+-- ---- One request, keywords and parts together (2026-12-14) -----------------
+-- Get Listed now has a Parts step under the keywords, and both go in one
+-- insert. The staff alert grouped rows by company only, so a mixed request
+-- read as "New parts request" listing the keywords too. Grouping by is_part
+-- as well sends one "New listing request" and one "New parts request".
+do $do$
+declare d text;
+begin
+  d := pg_get_functiondef('public.notify_applications_batch'::regproc);
+  if position('group by i.company_slug, i.company, i.company_handle, i.is_part' in d) = 0 then
+    d := replace(d, 'group by i.company_slug, i.company, i.company_handle', 'group by i.company_slug, i.company, i.company_handle, i.is_part');
+    if position('group by i.company_slug, i.company, i.company_handle, i.is_part' in d) = 0 then
+      raise exception 'notify_applications_batch: anchor not found';
+    end if;
+    execute d;
+  end if;
+end $do$;

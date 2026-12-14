@@ -3193,7 +3193,10 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 .parts-table td.cell-web a.web-link{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 .parts-table a.circuits-url{color:var(--ink)}
 #tab-admin td.part-no{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-body.join-club .join-parts-link{display:none}
+/* Get Listed step 02, part numbers (2026-12-14): an Optional tag on the
+   heading, and part numbers in monospace in the box and on their chips */
+.step-opt{display:inline-block;margin-left:8px;font-size:.62rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:#e7f0ff;color:#1a4ba0;padding:3px 8px;border-radius:6px;vertical-align:4px}
+.kw-input-row input.part-input,.kw-tag.part-tag a{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.01em}
 /* Admin review counts (2026-12-13): a red number on To Review and on each of
    its sub-tabs while something waits for a decision */
 .adm-count{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 6px;margin-left:7px;border-radius:10px;background:#d93025;color:#fff;font-size:.7rem;font-weight:800;line-height:1;vertical-align:1px;font-variant-numeric:tabular-nums}

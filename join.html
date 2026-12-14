@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://circuits.com/assets/og-card.png">
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="styles.css?v=d1a7d066b2">
+<link rel="stylesheet" href="styles.css?v=4bae76efe7">
 <script src="/nav.js?v=7fde409f33"></script>
 </head>
 <body>
@@ -62,13 +62,12 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
 
 <form id="join-form" autocomplete="off" novalidate style="display:none">
 
-<section class="step">
+<section class="step" id="step-kw">
 <div class="step-head">
 <span class="step-num">01</span>
 <div>
 <h2>Claim Your Circuits-Keywords™</h2>
 <p>Choose Up To 10 Keywords for Free.</p>
-<p class="join-parts-link">Listing parts? <a href="/join?parts=1">Add your part numbers to the Global Parts Directory</a>.</p>
 </div>
 </div>
 <!-- the Benefits heading and its three bullets came off section 01
@@ -86,6 +85,31 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
 <div class="cat-count" id="kw-count"><b>0</b> of 10 keywords</div>
 </section>
 
+<!-- Part numbers sit right under the keywords as their own optional step
+     (Jacob, 2026-12-14, Idea C), replacing the underlined "Listing parts?"
+     link. Both go in the same request. /join?parts=1 shows this step alone,
+     numbered 01. -->
+<section class="step" id="step-parts">
+<div class="step-head">
+<span class="step-num">02</span>
+<div>
+<h2>Add Your Part Numbers <span class="step-opt">Optional</span></h2>
+<p>Sell or stock parts? List up to 10 part numbers for free in the Global Parts Directory.</p>
+</div>
+</div>
+<div class="field">
+<div class="kw-input-row">
+<input id="part-input" class="part-input" type="text" placeholder="e.g. LM7805CT, STM32F407VGT6" maxlength="400" aria-label="Part numbers" autocomplete="off" spellcheck="false">
+<button type="button" class="mini-btn" id="part-check">Check</button>
+<button type="button" class="mini-btn green" id="part-add">Add</button>
+</div>
+<p class="field-hint">Paste several at once, separated by commas. Part numbers keep their dashes and capitals.</p>
+<div class="kw-tags" id="part-tags"></div>
+<div id="part-err" class="err-msg" style="display:none"></div>
+</div>
+<div class="cat-count" id="part-count"><b>0</b> of 10 parts</div>
+</section>
+
 <!-- the free path looks free (Jacob, 2026-10-30): the paid upgrades sit
      folded under one optional section; it opens when one is ticked -->
 <details class="join-extras" id="join-extras">
@@ -93,7 +117,7 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
 <span class="join-extras-s">Sponsor Banner, Trust Badge, Locked Position, with a price estimate. Your keywords above are free either way.</span></summary>
 <section class="step">
 <div class="step-head">
-<span class="step-num">02</span>
+<span class="step-num">03</span>
 <div>
 <h2>Purchase a Circuits-Keyword™ Banner</h2>
 <p>Optional. Get featured as the Exclusive Circuits-Keyword™ Sponsor on every keyword you claim.</p>
@@ -137,7 +161,7 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
 
 <section class="step">
 <div class="step-head">
-<span class="step-num">03</span>
+<span class="step-num">04</span>
 <div>
 <h2>Add Trust Upgrade</h2>
 <p>Optional. A Trust Badge shown next to your listing on every keyword you claim.</p>
@@ -192,7 +216,7 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
 
 <section class="step">
 <div class="step-head">
-<span class="step-num">04</span>
+<span class="step-num">05</span>
 <div>
 <h2>Lock Your Position</h2>
 <p>Optional. Results shuffle on every search. A locked position pins you to the spot you choose, every time.</p>
@@ -227,7 +251,7 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
 
 <section class="step">
 <div class="step-head">
-<span class="step-num">05</span>
+<span class="step-num">06</span>
 <div><h2>Pricing Estimate</h2>
 <p>Listings are free. Each extra is priced per keyword. Nothing is charged now; we confirm by email before anything is billed.</p></div>
 </div>
@@ -246,9 +270,9 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
 
 </details>
 
-<section class="step">
+<section class="step" id="step-ideas">
 <div class="step-head">
-<span class="step-num">06</span>
+<span class="step-num">07</span>
 <div><h2>Have Any Ideas? Tell Us What You're Thinking</h2></div>
 </div>
 <div class="field">
@@ -298,16 +322,16 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
     document.querySelector('.form-wrap h1').textContent = 'Choose Your Free Project Keywords';
     document.querySelector('.form-wrap .lede').textContent = 'Pick the Circuits-Keywords\u2122 people search to find ' + c.name + '. Project keywords are listed in the Projects search and on the Global Projects List, never in the Directory.';
     el('join-extras').hidden = true;   // no paid upgrades for club keywords
-    document.querySelectorAll('#join-form section.step').forEach(s => {
-      const n = (s.querySelector('.step-num') || {}).textContent || '';
-      if(n.trim() !== '01' && n.trim() !== '06') s.hidden = true;
-    });
+    document.querySelectorAll('#join-form section.step').forEach(s => { if(s.id !== 'step-kw' && s.id !== 'step-ideas') s.hidden = true; });
+    el('step-ideas').querySelector('.step-num').textContent = '02';
     const h = document.querySelector('#join-form > section.step .step-head h2'); if(h) h.textContent = 'Claim Your Project Keywords';
     el('success').innerHTML = '<b>Request received.</b> Circuits.com reviews every project keyword. Each one shows under <b>Pending Project Keywords</b> on the <a href="/portal#listings">Project Keywords</a> tab until it is approved, then it goes live in the Projects search and on the Global Projects List.';
   }
   /* Parts Keywords (Jacob, 2026-12-13: Parts is its own platform):
-     /join?parts=1 files part numbers, free, up to 10, checked against the
-     Global Parts Directory; no paid upgrades */
+     /join?parts=1 shows only the part numbers step (numbered 01) and the
+     message step, free, up to 10, checked against the Global Parts
+     Directory; no paid upgrades. Without it, parts are the optional step 02
+     under the keywords (2026-12-14). */
   const PARTS = new URLSearchParams(location.search).get('parts') === '1';
   function partsMode(){
     document.body.classList.add('join-parts');
@@ -315,14 +339,11 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
     document.querySelector('.form-wrap h1').textContent = 'List Your Parts For Free';
     document.querySelector('.form-wrap .lede').textContent = 'Add the part numbers you stock or make. Approved parts are listed on the Global Parts Directory, where buyers search by part number.';
     el('join-extras').hidden = true;
-    document.querySelectorAll('#join-form section.step').forEach(s => {
-      const n = (s.querySelector('.step-num') || {}).textContent || '';
-      if(n.trim() !== '01' && n.trim() !== '06') s.hidden = true;
-    });
-    const step = document.querySelector('#join-form > section.step .step-head');
-    if(step){ step.querySelector('h2').textContent = 'Add Your Part Numbers'; step.querySelectorAll('p').forEach((p, i) => { if(i === 0) p.textContent = 'Up To 10 Part Numbers for Free.'; else p.hidden = true; }); }
-    el('kw-input').placeholder = 'e.g. STM32F407VGT6';
-    el('kw-input').setAttribute('aria-label', 'Part number');
+    document.querySelectorAll('#join-form section.step').forEach(s => { if(s.id !== 'step-parts' && s.id !== 'step-ideas') s.hidden = true; });
+    el('step-parts').querySelector('.step-num').textContent = '01';
+    el('step-parts').querySelector('.step-opt').hidden = true;
+    el('step-parts').querySelector('.step-head p').textContent = 'Up To 10 Part Numbers for Free. Approved parts are listed on the Global Parts Directory.';
+    el('step-ideas').querySelector('.step-num').textContent = '02';
     el('success').innerHTML = '<b>Request received.</b> Circuits.com reviews every part. Each one shows as Pending on the <a href="/portal#parts">Parts</a> tab of your dashboard until it is approved, then on the <a href="/parts">Global Parts Directory</a>.';
   }
   if(PARTS) partsMode();
@@ -384,25 +405,49 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
     }
   };
   const draw = () => {
-    tags.innerHTML = kws.map((k, i) => `<span class="kw-tag"><a class="kw-check-link" href="${PARTS ? '/parts' : club ? '/clubs' : '/results'}?q=${encodeURIComponent(k)}" target="_blank" rel="noopener">${escapeHtml(k)}</a><button type="button" data-i="${i}" aria-label="Remove">&times;</button></span>`).join('');
-    el('kw-count').innerHTML = `<b>${kws.length}</b> of 10 ${PARTS ? 'parts' : 'keywords'}`;
+    tags.innerHTML = kws.map((k, i) => `<span class="kw-tag"><a class="kw-check-link" href="${club ? '/clubs' : '/results'}?q=${encodeURIComponent(k)}" target="_blank" rel="noopener">${escapeHtml(k)}</a><button type="button" data-i="${i}" aria-label="Remove">&times;</button></span>`).join('');
+    el('kw-count').innerHTML = `<b>${kws.length}</b> of 10 keywords`;
     drawPicks(); quote();
   };
   const add = () => {
-    const k = PARTS ? cleanPart(input.value) : cleanKw(input.value);
+    const k = cleanKw(input.value);
     if(!k) return;
     if(kws.includes(k)){ input.value = ''; return; }
-    if(PARTS ? mine.some(l => l.is_part && partKey(l.keyword) === partKey(k)) : mine.some(l => !l.is_part && l.keyword_norm === normKw(k))){
-      say('You already list "' + k + '". See it under ' + (PARTS ? 'Parts' : 'Listings') + ' on your dashboard.'); return; }
-    if(kws.length >= 10){ say(PARTS ? 'Ten parts at a time. Remove one to add another.' : 'Ten keywords at a time. Remove one to add another.'); return; }
+    if(mine.some(l => !l.is_part && l.keyword_norm === normKw(k))){
+      say('You already list "' + k + '". See it under Listings on your dashboard.'); return; }
+    if(kws.length >= 10){ say('Ten keywords at a time. Remove one to add another.'); return; }
     kws.push(k); Object.values(picks).forEach(set => set.add(k));
     input.value = ''; say(''); draw(); input.focus();
   };
   el('kw-add').addEventListener('click', add);
   input.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); add(); } });
-  el('kw-check').addEventListener('click', () => { const k = PARTS ? cleanPart(input.value) : cleanKw(input.value); if(!k){ input.focus(); return; } window.open((PARTS ? '/parts' : club ? '/clubs' : '/results') + '?q=' + encodeURIComponent(k), '_blank', 'noopener'); });
+  el('kw-check').addEventListener('click', () => { const k = cleanKw(input.value); if(!k){ input.focus(); return; } window.open((club ? '/clubs' : '/results') + '?q=' + encodeURIComponent(k), '_blank', 'noopener'); });
   tags.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
     const gone = kws.splice(+b.dataset.i, 1)[0]; Object.values(picks).forEach(set => set.delete(gone)); draw(); });
+  /* part numbers (step 02): several at once, separated by commas, kept in
+     capitals with their dashes; free, up to 10, no paid upgrades */
+  const parts = [], pInput = el('part-input'), pTags = el('part-tags'), pErr = el('part-err');
+  const pSay = t => { pErr.textContent = t; pErr.style.display = t ? 'block' : 'none'; };
+  const pDraw = () => {
+    pTags.innerHTML = parts.map((k, i) => `<span class="kw-tag part-tag"><a class="kw-check-link" href="/parts?q=${encodeURIComponent(k)}" target="_blank" rel="noopener">${escapeHtml(k)}</a><button type="button" data-i="${i}" aria-label="Remove">&times;</button></span>`).join('');
+    el('part-count').innerHTML = `<b>${parts.length}</b> of 10 parts`;
+  };
+  const pAdd = () => {
+    const list = pInput.value.split(/[,;\n]+/).map(cleanPart).filter(k => partKey(k).length >= 2);
+    const left = []; let msg = '';
+    for(const k of list){
+      if(parts.some(p => partKey(p) === partKey(k))) continue;
+      if(mine.some(l => l.is_part && partKey(l.keyword) === partKey(k))){ msg = 'You already list "' + k + '". See it under Parts on your dashboard.'; continue; }
+      if(parts.length >= 10){ msg = 'Ten parts at a time. Remove one to add another.'; left.push(k); continue; }
+      parts.push(k);
+    }
+    pInput.value = left.join(', '); pSay(msg); pDraw(); pInput.focus();
+  };
+  el('part-add').addEventListener('click', pAdd);
+  pInput.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); pAdd(); } });
+  el('part-check').addEventListener('click', () => { const k = cleanPart(pInput.value.split(/[,;\n]+/)[0]); if(!k){ pInput.focus(); return; } window.open('/parts?q=' + encodeURIComponent(k), '_blank', 'noopener'); });
+  pTags.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; parts.splice(+b.dataset.i, 1); pDraw(); });
+
   /* a tick opens the picker with every keyword on; a keyword chip toggles */
   for(const k of Object.keys(boxes)) el(boxes[k]).addEventListener('change', () => { if(on(k)) kws.forEach(w => picks[k].add(w)); drawPicks(); quote(); });
   document.querySelectorAll('.kw-pick').forEach(box => box.addEventListener('click', e => {
@@ -471,7 +516,12 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
   el('join-form').addEventListener('submit', async e => {
     e.preventDefault();
     if(input.value.trim()) add();
-    if(!kws.length){ say(PARTS ? 'Add at least one part number.' : 'Add at least one keyword. That is what buyers search to find you.'); input.focus(); return; }
+    if(pInput.value.trim()) pAdd();
+    if(!kws.length && !parts.length){
+      if(PARTS){ pSay('Add at least one part number.'); pInput.focus(); }
+      else{ say('Add at least one keyword. That is what buyers search to find you.'); input.focus(); }
+      return;
+    }
     if(el('badge-check').checked && !badgeText){ el('badge-custom').focus(); say('Type your custom badge, or pick one of the ready-made ones.'); return; }
     el('terms-err').style.display = el('f-terms').checked ? 'none' : 'block';
     if(!el('f-terms').checked) return;
@@ -490,13 +540,15 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
     /* the whole request in ONE insert: staff get one message per insert
        statement, so the keywords asked for together arrive as one
        notification, and a keyword added later is its own */
-    const rows = kws.map(k => Object.assign(rowFor(k), { keyword: k }, PARTS ? { is_part: true, banner: false, badge: null } : {}));
+    const rows = kws.map(k => Object.assign(rowFor(k), { keyword: k }))
+      .concat(parts.map(k => Object.assign({}, base, { keyword: k, is_part: true, banner: false, badge: null })));
     const btn = el('j-submit'); btn.disabled = true; btn.textContent = 'Sending…';
     try{ await addApplicationRows(rows); }
     catch(ex){ btn.disabled = false; btn.textContent = 'Submit Request'; say((ex && ex.message) || 'Could not send that just now. Try again in a moment.'); return; }
     /* a club request is announced by the database to staff ("New club keyword
        request"), and the listing-request mail would send a second copy */
     if(!club) notifyListingRequest(base.email, base.company);
+    if(parts.length && !PARTS) el('success').insertAdjacentHTML('beforeend', ' Your part numbers show as Pending on the <a href="/portal#parts">Parts</a> tab until they are approved, then on the <a href="/parts">Global Parts Directory</a>.');
     el('join-form').style.display = 'none';
     el('success').style.display = 'block';
     window.scrollTo({ top: 0 });

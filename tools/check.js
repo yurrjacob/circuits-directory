@@ -312,8 +312,8 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   {
     const jn = fs.readFileSync(path.join(ROOT, 'join.html'), 'utf8');
     const d = jn.indexOf('<details class="join-extras" id="join-extras">'), e = jn.indexOf('</details>', d);
-    assert.ok(d > jn.indexOf('<span class="step-num">01</span>') && ['02', '03', '04', '05'].every(n => { const i = jn.indexOf(`<span class="step-num">${n}</span>`); return i > d && i < e; })
-      && jn.indexOf('<span class="step-num">06</span>') > e, 'the paid upgrades are no longer folded under the optional section between 01 and 06');
+    assert.ok(d > jn.indexOf('<span class="step-num">02</span>') && jn.indexOf('<span class="step-num">02</span>') > jn.indexOf('<span class="step-num">01</span>') && ['03', '04', '05', '06'].every(n => { const i = jn.indexOf(`<span class="step-num">${n}</span>`); return i > d && i < e; })
+      && jn.indexOf('<span class="step-num">07</span>') > e, 'the paid upgrades are no longer folded under the optional section between the part numbers (02) and the message (07)');
     assert.ok(!/<details class="join-extras"[^>]*\bopen\b/.test(jn), 'the paid upgrades start open');
   }
   /* keywords are the next step everywhere (Jacob, 2026-10-30) */
@@ -346,7 +346,8 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
       assert.ok((st.match(/\.eq\('is_club', false\)\.eq\('is_part', false\)/g) || []).length >= 5 && !/\.eq\('is_club', false\)(?!\.eq\('is_part', false\))/.test(st), 'a Directory read in store.js no longer leaves parts out');
       assert.ok(/async function fetchGlobalParts\(\)[\s\S]{0,400}\.eq\('is_part', true\)/.test(st) && /fetchGlobalParts\(\)/.test(ps) && /partRowHtml/.test(ps) && /<link rel="canonical" href="https:\/\/circuits\.com\/parts">/.test(ps), 'the Global Parts Directory at /parts is gone or reads the wrong rows');
       assert.ok(/if\(t === 'parts'\)\{ location\.href = '\/parts'/.test(ap2), 'the home page Parts search no longer goes to the Global Parts Directory');
-      assert.ok(/PARTS \? \{ is_part: true, banner: false, badge: null \}/.test(jn2) && /PARTS \? cleanPart\(input\.value\)/.test(jn2) && /function cleanPart\(s\)/.test(st), '/join?parts=1 does not file part numbers as Parts Keywords');
+      assert.ok(/parts\.map\(k => Object\.assign\(\{\}, base, \{ keyword: k, is_part: true, banner: false, badge: null \}\)\)/.test(jn2) && /pInput\.value\.split\(\/\[,;\\n\]\+\/\)\.map\(cleanPart\)/.test(jn2) && /function cleanPart\(s\)/.test(st)
+        && /if\(s\.id !== 'step-parts' && s\.id !== 'step-ideas'\) s\.hidden = true;/.test(jn2), 'Get Listed does not file part numbers as Parts Keywords, or /join?parts=1 shows more than the parts step');
       assert.ok(/data-adm="parts" data-group="review">[\s\S]*?Parts Applications<\/button>/.test(ph2) && /<div class="panel" data-adm="parts">/.test(ph2) && /function renderParts\(\)/.test(aj) && /&& !a\.is_part\);\nconst pending/.test(aj), 'Admin lost Parts Applications, or Directory admin counts parts again');
       assert.ok(/add column if not exists is_part boolean not null default false/.test(psql) && /grant select \(is_part\) on public\.applications to anon, authenticated/.test(psql) && /'New parts request: '/.test(psql), 'tools/parts.sql no longer records the parts column, its anon grant or the staff alert');
     }
@@ -501,7 +502,7 @@ assert.ok(/<body class="home-page">/.test(fs.readFileSync(path.join(ROOT, 'index
   assert.ok(/\.eq\('status', 'Approved'\)\.eq\('is_club', true\)/.test(st), 'Search Clubs does not read club keywords only');
   const jn = fs.readFileSync(path.join(ROOT, 'join.html'), 'utf8');
   assert.ok(/get\('club'\)/.test(jn) && /cos\.find\(c => c\.slug === wantClub && c\.kind === 'club'\)/.test(jn) && /cos\.find\(c => c\.kind !== 'club'\)/.test(jn), 'the Get Listed form can file keywords under the wrong page');
-  assert.ok(/if\(n\.trim\(\) !== '01' && n\.trim\(\) !== '06'\) s\.hidden = true;/.test(jn), 'the club keyword form shows more than sections 01 and 06');
+  assert.ok(/if\(s\.id !== 'step-kw' && s\.id !== 'step-ideas'\) s\.hidden = true;/.test(jn), 'the club keyword form shows more than the keywords and message steps');
   const pj = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
   /* one keyword list with each keyword's status since 2026-12-01 */
   assert.ok(/<ul class="pt-ckw-list">/.test(pj) && /href="\/join\?club=\$\{encodeURIComponent\(PT\.co\.slug\)\}">\+ Add keywords<\/a>/.test(pj), 'a project lost its keyword list or its + Add keywords link');
@@ -2410,8 +2411,9 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
       'the welcome page lost its confirmed badge or its three cards');
     assert.ok(!/Post Free Job|Post Free Resume|Set Up a Student Club/.test(wc.replace(/<!--[\s\S]*?-->/g, '')), 'a removed card (Job, Resume, Student Club) is back on the welcome page');
     { const jn = fs.readFileSync(path.join(ROOT, 'join.html'), 'utf8');
-      assert.ok(/<h2>Claim Your Circuits-Keywords™<\/h2>\s*<p>Choose Up To 10 Keywords for Free\.<\/p>\s*<p class="join-parts-link">Listing parts\? <a href="\/join\?parts=1">/.test(jn) && !/Listed as <b id="j-company">/.test(jn),
-        '/join section 01 is not Claim Your Circuits-Keywords with its line pointing to the parts form'); }
+      assert.ok(/<h2>Claim Your Circuits-Keywords™<\/h2>\s*<p>Choose Up To 10 Keywords for Free\.<\/p>\s*<\/div>/.test(jn) && !/Listed as <b id="j-company">/.test(jn)
+        && /<section class="step" id="step-parts">[\s\S]{0,120}<span class="step-num">02<\/span>[\s\S]{0,40}<h2>Add Your Part Numbers <span class="step-opt">Optional<\/span><\/h2>/.test(jn) && !/join-parts-link/.test(jn),
+        '/join section 01 is not Claim Your Circuits-Keywords, or the part numbers are no longer their own optional step 02 under it'); }
     assert.ok(/id="wc-copy"/.test(wc) && /clipboard\.writeText\('https:\/\/' \+ url\)/.test(wc),
       'the welcome page no longer offers the new address to copy');
     assert.ok((storeSrc2.match(/location\.origin \+ '\/welcome'/g) || []).length >= 2 && /emailRedirectTo: back,/.test(storeSrc2) && !/emailRedirectTo: location\.origin \+ '\/join'/.test(storeSrc2),
