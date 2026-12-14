@@ -369,6 +369,13 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
       assert.ok(/sb\.rpc\('admin_add_parts'/.test(st) && /data-acc="add-part"/.test(adm) && /act === 'add-part' \|\| act === 'approve-part'/.test(adm) && /adminAddParts\(a\.user_id, parts\)/.test(adm)
         && /function public\.admin_add_parts\(p_user uuid, p_parts text\[\]\)/.test(fs.readFileSync(path.join(ROOT, 'tools/parts.sql'), 'utf8')),
         'Manage Accounts lost its Parts box, or it no longer adds part numbers live through admin_add_parts'); }
+    /* the general sanctions check on the review lists (2026-12-14) */
+    { const adm = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
+      assert.ok(/<tr class="\$\{conflict\?'row-warn':''\}">\s*\$\{sancCell\(p\)\}/.test(adm) && /<tr class="row-waiting">\$\{sancCell\(p\)\}/.test(adm)
+        && ['Cuba', 'Iran', 'North Korea', 'Syria', 'Crimea', 'Donetsk', 'Luhansk'].every(c => adm.includes(`['${c}', `)) && /await loadSanctionInfo\(\); renderAll\(\);/.test(adm)
+        && /select\('slug, address, phone, website, email'\)/.test(st),
+        'Website or Parts Applications lost the Check sanctions tag, or it no longer covers every Terms 7a country');
+      assert.ok(/we may screen company applications against U\.S\. trade sanctions/.test(fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8')), 'Privacy promises screening again instead of saying we may screen'); }
     const ea = fs.readFileSync(path.join(ROOT, 'tools', 'edge-auth.ts'), 'utf8');
     assert.ok(/action === "admin_set_email"[\s\S]{0,600}from\("staff"\)[\s\S]{0,120}if \(!st\) return json\(\{ error: "Staff only\." \}, 403\);/.test(ea), 'the auth function changes a sign-in email without checking the caller is staff');
   }

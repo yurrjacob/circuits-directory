@@ -252,7 +252,7 @@ function renderPending(){
     const conflict = bannerConflict(p);
     return `
     <tr class="${conflict?'row-warn':''}">
-      ${coCell(p.company, p.company_handle)}
+      ${sancCell(p)}
       <td class="kw">${esc(p.keyword)||'none'}</td>
       <td>${esc(p.email)||'none'}</td>
       <td>${p.banner ? '<span class="badge sponsored">Yes</span>' : 'No'}${conflict?' <span class="warn-flag" title="This keyword already has a live Exclusive Sponsor banner">⚠</span>':''}</td>
@@ -305,7 +305,7 @@ function renderAll(){ renderStats(); renderListings(); renderBanners(); renderBa
 function renderParts(){
   const pb = $('pa-pending-body'), lb = $('pa-live-body'); if(!pb || !lb) return;
   const pend = sortRows(partsPending(), 'company'), live = sortRows(partsApproved(), 'company');
-  pb.innerHTML = pend.map(p => `<tr class="row-waiting">${coCell(p.company, p.company_handle)}<td class="kw part-no">${esc(p.keyword) || 'none'}</td>
+  pb.innerHTML = pend.map(p => `<tr class="row-waiting">${sancCell(p)}<td class="kw part-no">${esc(p.keyword) || 'none'}</td>
       <td class="cell-muted">${esc(p.email) || 'none'}</td><td class="cell-muted">${p.created_at ? new Date(p.created_at).toLocaleDateString() : ''}</td>
       <td class="row-actions"><a class="mini-btn" href="/parts?q=${encodeURIComponent(p.keyword || '')}" target="_blank" rel="noopener">Check</a>
         <button class="mini-btn green" onclick="approveApp('${p.id}')">Approve</button>
@@ -544,7 +544,51 @@ async function deleteProjectUI(id){
   await reloadClubProjects();
 }
 function renderPanel(panel){ ({listings:renderListings,banners:renderBanners,badges:renderBadges,pending:renderPending}[panel])(); }
-async function reload(){ allApps = await fetchApplications(); allApps.forEach(a => { notePic(a.company_handle, a.logo); notePic(a.company_slug, a.logo); }); renderAll(); paintPics(); updateReviewBadges(); }
+async function reload(){ allApps = await fetchApplications(); allApps.forEach(a => { notePic(a.company_handle, a.logo); notePic(a.company_slug, a.logo); }); await loadSanctionInfo(); renderAll(); paintPics(); updateReviewBadges(); }
+
+/* ---- Sanctions check (Jacob, 2026-12-14) ----
+   A general check, not a list lookup: a request waiting in Website
+   Applications or Parts Applications gets a red "Check sanctions" tag when
+   the company's address, website, email or phone points to a country or
+   region named in Terms section 7a. Nothing is blocked and nothing is
+   logged; staff look, then approve or reject as usual. Phone numbers count
+   only when written with their country code (+98 or 0098), so a local
+   number never matches by accident. */
+const SANCTION_PLACES = [
+  ['Cuba', /\b(cuba|havana)\b/i, 'cu', ['53']],
+  ['Iran', /\b(iran|tehran|isfahan|mashhad|tabriz|shiraz)\b/i, 'ir', ['98']],
+  ['North Korea', /\b(north\s+korea|dprk|pyongyang|democratic\s+people'?s\s+republic\s+of\s+korea)\b/i, 'kp', ['850']],
+  ['Syria', /\b(syria|syrian\s+arab\s+republic|damascus|aleppo|homs|latakia)\b/i, 'sy', ['963']],
+  ['Crimea', /\b(crimea|sevastopol|simferopol|yalta|kerch)\b/i, null, []],
+  ['Donetsk', /\bdonetsk\b/i, null, []],
+  ['Luhansk', /\b(luhansk|lugansk)\b/i, null, []]
+];
+const SANC = { co: {} };
+async function loadSanctionInfo(){
+  const slugs = [...new Set(allApps.filter(a => a.status === 'Pending' && !isClubApp(a) && a.company_slug).map(a => a.company_slug))];
+  const rows = await fetchCompanyContacts(slugs.filter(s => !SANC.co[s]));
+  rows.forEach(r => { SANC.co[r.slug] = r; });
+}
+function sanctionHit(a){
+  const co = SANC.co[a.company_slug] || {};
+  const host = u => String(u || '').toLowerCase().replace(/^[a-z]+:\/\//, '').split(/[\/?#:]/)[0];
+  const tld = h => (h.match(/\.([a-z]{2,})$/) || [])[1] || '';
+  const doms = [host(co.website), host(a.website), String(co.email || '').split('@')[1] || '', String(a.email || '').split('@')[1] || ''].map(d => tld(d.toLowerCase()));
+  const intl = [co.phone, a.phone].map(p => String(p || '').replace(/[^\d+]/g, '')).map(p => /^\+/.test(p) ? p.slice(1) : /^00/.test(p) ? p.slice(2) : '').filter(Boolean);
+  const why = [];
+  for(const [place, re, cc, codes] of SANCTION_PLACES){
+    if(re.test(co.address || '')) why.push('address mentions ' + place);
+    if(cc && doms.includes(cc)) why.push('.' + cc + ' web or email address (' + place + ')');
+    if(codes.some(c => intl.some(p => p.startsWith(c)))) why.push('phone code +' + codes[0] + ' (' + place + ')');
+  }
+  return why.join('; ');
+}
+/* the company cell of a waiting request, with the tag when the check hits */
+function sancCell(p){
+  const why = sanctionHit(p), cell = coCell(p.company, p.company_handle);
+  if(!why) return cell;
+  return cell.replace(/<\/span><\/span><\/td>\s*$/, `<br><span class="sanc-flag" title="${esc('Terms section 7a: ' + why + '. Confirm the company is not in a sanctioned country or on a U.S. restricted-party list before approving.')}">Check sanctions</span></span></span></td>`);
+}
 
 /* per-panel sort + limit controls */
 document.querySelectorAll('.list-controls').forEach(bar=>{

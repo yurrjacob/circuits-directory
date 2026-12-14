@@ -3214,3 +3214,7 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 
 /* Manage Accounts: part numbers read as part numbers (2026-12-14) */
 .acc-kw.acc-part{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.01em}
+
+/* Admin review lists: a request whose company points to a Terms 7a country
+   (2026-12-14). Hover shows why. */
+.sanc-flag{display:inline-block;margin-top:5px;background:#b3261e;color:#fff;font-size:.66rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:4px;cursor:help;white-space:nowrap}

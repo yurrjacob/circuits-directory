@@ -1547,6 +1547,14 @@ async function setClubStatus(slug, status){
 }
 /* staff: every profile URL with when it was made and whether its email is
    confirmed, plus company pages no profile owns (Jacob, 2026-10-28) */
+/* staff: the contact details the sanctions check reads (Admin review lists,
+   2026-12-14). Explicit columns, never select('*'). */
+async function fetchCompanyContacts(slugs){
+  if(!sb || !slugs.length) return [];
+  const { data, error } = await sb.from('companies').select('slug, address, phone, website, email').in('slug', slugs);
+  if(error){ console.warn('fetchCompanyContacts', error.message); return []; }
+  return data || [];
+}
 async function fetchAdminProfiles(){
   if(!sb) return [];
   const { data, error } = await sb.rpc('admin_profiles');
