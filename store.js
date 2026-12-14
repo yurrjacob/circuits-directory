@@ -1598,6 +1598,13 @@ async function adminAddKeywords(userId, keywords){
   const { data, error } = await sb.rpc('admin_add_keywords', { p_user: userId, p_keywords: keywords });
   return error ? { error: error.message } : (data || {});
 }
+/* Manage Accounts' Parts box (2026-12-14): part numbers go live at once,
+   cleaned the same way the parts form cleans them (tools/parts.sql) */
+async function adminAddParts(userId, parts){
+  if(!sb) return { error: 'No connection' };
+  const { data, error } = await sb.rpc('admin_add_parts', { p_user: userId, p_parts: parts.map(cleanPart).filter(Boolean) });
+  return error ? { error: error.message } : (data || {});
+}
 async function adminSetHandle(userId, handle){
   if(!sb) return 'No connection';
   const { error } = await sb.rpc('admin_set_handle', { p_user: userId, p_handle: handle });

@@ -3208,3 +3208,6 @@ body.join-club .join-parts-link{display:none}
 .home-page .popular.pop-fade{opacity:0}
 @media (prefers-reduced-motion: reduce){ .home-page .popular{transition:none} }
 
+
+/* Manage Accounts: part numbers read as part numbers (2026-12-14) */
+.acc-kw.acc-part{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.01em}

@@ -93,3 +93,71 @@ select public.refresh_sitemap_keywords();
 
 -- circuits.com/parts is the Global Parts Directory, so no company can take it
 insert into public.reserved_handles (name) values ('parts') on conflict do nothing;
+
+-- ---- Staff add part numbers from Manage Accounts (Jacob, 2026-12-14) ---------
+-- The Parts box on each account in Admin > Profiles > Manage Accounts adds
+-- part numbers live, like the Directory Keywords box beside it. Matching is
+-- on the part number with dashes, spaces and case ignored, and only against
+-- the account's own parts: a part never collides with a Directory keyword. A
+-- waiting part with the same number is made live instead of duplicated. The
+-- owner gets one notice (and its email) naming what was added; the "new
+-- parts request" staff alert stays quiet because circuits.admin_kw is on.
+create or replace function public.admin_add_parts(p_user uuid, p_parts text[])
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare s text; c companies%rowtype; k text; pk text; added text[] := '{}'; skipped text[] := '{}'; pid uuid; lst text;
+begin
+  if not is_staff() then raise exception 'staff only' using errcode = 'insufficient_privilege'; end if;
+  s := admin_ensure_page(p_user);
+  select * into c from companies where slug = s;
+  if c.kind = 'club' then raise exception 'projects do not list parts' using errcode = 'check_violation'; end if;
+  perform set_config('circuits.admin_kw', 'on', true);
+  for k in select distinct on (regexp_replace(lower(y), '[^a-z0-9]', '', 'g')) y
+             from (select left(upper(regexp_replace(trim(x), '\s+', ' ', 'g')), 40) y from unnest(coalesce(p_parts, '{}')) x) t
+            where length(regexp_replace(lower(y), '[^a-z0-9]', '', 'g')) >= 2 limit 25 loop
+    pk := regexp_replace(lower(k), '[^a-z0-9]', '', 'g');
+    if exists (select 1 from applications a where a.company_slug = s and a.is_part and a.status = 'Approved'
+                and regexp_replace(lower(a.keyword), '[^a-z0-9]', '', 'g') = pk) then
+      skipped := skipped || k; continue;
+    end if;
+    pid := null;
+    select a.id into pid from applications a where a.company_slug = s and a.is_part and a.status = 'Pending'
+       and regexp_replace(lower(a.keyword), '[^a-z0-9]', '', 'g') = pk limit 1;
+    if pid is not null then
+      update applications set status = 'Approved' where id = pid;
+    else
+      insert into applications (company, contact, email, phone, website, logo, keywords, keyword, status, terms, company_slug, company_handle, is_part, banner, badge)
+      values (c.name, c.contact, c.email, c.phone, c.website, c.logo, array[k], k, 'Approved', true, s, c.handle, true, false, null);
+    end if;
+    added := added || k;
+  end loop;
+  perform set_config('circuits.admin_kw', 'off', true);
+  if array_length(added, 1) > 0 then
+    update companies set published = true where slug = s and not published;
+    lst := array_to_string(added, ', ');
+    perform notify_user(p_user,
+      'Parts added to your listing: ' || case when array_length(added, 1) = 1 then lst else array_length(added, 1) || ' part numbers' end,
+      'Circuits.com added ' || c.name || ' to the Global Parts Directory under ' || lst || '. ' ||
+      case when array_length(added, 1) = 1 then 'It is' else 'They are' end ||
+      ' live now: buyers searching ' || case when array_length(added, 1) = 1 then 'that part number' else 'those part numbers' end ||
+      ' find your company. Manage your parts under Parts in your dashboard.',
+      '/portal#parts');
+  end if;
+  insert into security_log (actor, action, target, detail)
+  values (auth_email(), 'admin_add_parts', s, jsonb_build_object('added', to_jsonb(added), 'skipped', to_jsonb(skipped)));
+  return jsonb_build_object('slug', s, 'added', to_jsonb(added), 'skipped', to_jsonb(skipped));
+end $$;
+revoke execute on function public.admin_add_parts(uuid, text[]) from public, anon;
+grant execute on function public.admin_add_parts(uuid, text[]) to authenticated;
+
+-- admin_add_keywords now only looks at Directory keywords, so a part number
+-- with the same letters never blocks or approves a keyword. Patched in place.
+do $do$
+declare d text;
+begin
+  d := pg_get_functiondef('public.admin_add_keywords(uuid,text[])'::regprocedure);
+  if position('not a.is_part' in d) = 0 then
+    d := replace(d, 'a.keyword_norm = kn and a.status', 'a.keyword_norm = kn and not a.is_part and a.status');
+    if position('not a.is_part' in d) = 0 then raise exception 'admin_add_keywords: anchor not found'; end if;
+    execute d;
+  end if;
+end $do$;

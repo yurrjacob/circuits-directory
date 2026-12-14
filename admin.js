@@ -891,8 +891,9 @@ if(typeof document !== 'undefined' && document.addEventListener) document.addEve
    the site and by email), then profile details, logo and banner, and the
    account itself (address, sign-in email). The buttons work through data-acc
    attributes and one listener each, so none of them needs a window export. */
-const ACC = { list: [], filter: 'all', q: '', sel: null, co: null, kws: [], wired: false, busy: false };
+const ACC = { list: [], filter: 'all', q: '', sel: null, co: null, kws: [], parts: [], wired: false, busy: false };
 const KW_FREE = 10;
+const PART_FREE = 10;   // free part numbers per account, as on the parts form
 const ACC_FILTERS = [
   ['all', 'All', () => true],
   ['unconfirmed', 'Unconfirmed', a => a.confirmed === false],
@@ -943,13 +944,14 @@ function renderAccountList(){
 }
 async function openAccount(uid){
   const a = ACC.list.find(x => x.user_id === uid); if(!a) return;
-  ACC.sel = uid; ACC.co = null; ACC.kws = [];
+  ACC.sel = uid; ACC.co = null; ACC.kws = []; ACC.parts = [];
   renderAccountList();
   $('acc-editor').innerHTML = '<div class="acc-empty">Loading…</div>';
   if(a.company_slug){
     const [co, kws] = await Promise.all([fetchCompany(a.company_slug), fetchMyListings(a.company_slug)]);
     if(ACC.sel !== uid) return;   // another account was picked meanwhile
     ACC.co = co; ACC.kws = (kws || []).filter(k => k.keyword && !k.is_club && !k.is_part);
+    ACC.parts = (kws || []).filter(k => k.keyword && !k.is_club && k.is_part);
   }
   renderAccountEditor(a);
 }
@@ -959,12 +961,15 @@ function renderAccountEditor(a){
   const live = ACC.kws.filter(k => k.status === 'Approved'), waiting = ACC.kws.filter(k => k.status === 'Pending');
   const field = (id, label, val, type) => `<label class="acc-f"><span>${label}</span><input id="acc-${id}" type="${type || 'text'}" value="${val}" autocomplete="off"></label>`;
   const logo = co.logo || a.logo, cover = co.cover_url;
-  const kwChip = k => {
+  const kwChip = (k, act) => {
     const st = k.status === 'Approved' ? (k.paused ? 'paused' : 'live') : k.status === 'Pending' ? 'wait' : 'off';
     const label = k.status === 'Approved' ? (k.paused ? 'Paused' : 'Live') : k.status;
-    return `<span class="acc-kw ${st}">${esc(k.keyword)}<i>${esc(label)}</i>`
-      + (k.status === 'Pending' ? `<button type="button" data-acc="approve-kw" data-kw="${esc(k.keyword)}">Make live</button>` : '') + '</span>';
+    return `<span class="acc-kw ${st}${act === 'approve-part' ? ' acc-part' : ''}">${esc(k.keyword)}<i>${esc(label)}</i>`
+      + (k.status !== 'Pending' ? '' : act === 'approve-part' ? `<button type="button" data-acc="approve-part" data-kw="${esc(k.keyword)}">Make live</button>`
+        : `<button type="button" data-acc="approve-kw" data-kw="${esc(k.keyword)}">Make live</button>`) + '</span>';
   };
+  const pLive = ACC.parts.filter(k => k.status === 'Approved'), pWait = ACC.parts.filter(k => k.status === 'Pending');
+  const club = co.kind === 'club';
   ed.innerHTML = `
   <div class="acc-head">
     <span class="acc-av acc-av-lg">${accAvatar(a)}</span>
@@ -981,11 +986,19 @@ function renderAccountEditor(a){
 
   <section class="acc-card">
     <h4>Directory Keywords <span class="cell-muted">${live.length} of ${KW_FREE} live${waiting.length ? ', ' + waiting.length + ' waiting' : ''}</span></h4>
-    <div class="acc-kws">${ACC.kws.length ? ACC.kws.map(kwChip).join('') : '<span class="cell-muted">No keywords yet.</span>'}</div>
+    <div class="acc-kws">${ACC.kws.length ? ACC.kws.map(k => kwChip(k)).join('') : '<span class="cell-muted">No keywords yet.</span>'}</div>
     <div class="acc-addkw"><input id="acc-newkw" type="text" placeholder="Add keywords, separated by commas: PCB Assembly, Flex PCB" autocomplete="off" aria-label="Keywords to add">
       <button type="button" class="btn btn-primary" data-acc="add-kw">Add &amp; make live</button></div>
     <p class="acc-note">Live in the Directory at once. ${esc(accName(a))} gets an email and a notice on Circuits.com naming what was added.</p>
   </section>
+${club ? '' : `
+  <section class="acc-card">
+    <h4>Parts <span class="cell-muted">${pLive.length} of ${PART_FREE} live${pWait.length ? ', ' + pWait.length + ' waiting' : ''}</span></h4>
+    <div class="acc-kws">${ACC.parts.length ? ACC.parts.map(k => kwChip(k, 'approve-part')).join('') : '<span class="cell-muted">No part numbers yet.</span>'}</div>
+    <div class="acc-addkw"><input id="acc-newpart" type="text" placeholder="Add part numbers, separated by commas: LM7805CT, STM32F407VGT6" autocomplete="off" spellcheck="false" aria-label="Part numbers to add">
+      <button type="button" class="btn btn-primary" data-acc="add-part">Add &amp; make live</button></div>
+    <p class="acc-note">Live in the Global Parts Directory at once, kept with their dashes and in capitals. ${esc(accName(a))} gets an email and a notice on Circuits.com naming what was added.</p>
+  </section>`}
 
   <section class="acc-card">
     <h4>Profile Details${a.company_slug ? '' : ' <span class="cell-muted">profile only: saving makes its page</span>'}</h4>
@@ -1041,7 +1054,7 @@ function wireAccounts(){
   const ed = $('acc-editor');
   ed.addEventListener('click', e => { const b = e.target.closest('[data-acc]'); if(b) accAction(b.dataset.acc, b); });
   ed.addEventListener('change', e => { const i = e.target.closest('[data-acc-file]'); if(i) accUpload(i.dataset.accFile, i); });
-  ed.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.id === 'acc-newkw'){ e.preventDefault(); accAction('add-kw', null); } });
+  ed.addEventListener('keydown', e => { if(e.key === 'Enter' && (e.target.id === 'acc-newkw' || e.target.id === 'acc-newpart')){ e.preventDefault(); accAction(e.target.id === 'acc-newpart' ? 'add-part' : 'add-kw', null); } });
 }
 /* a profile-only account gets its page the moment staff save something to it */
 async function accSlug(a){
@@ -1090,6 +1103,22 @@ async function accDo(act, a, btn){
     accToast(added.length ? 'Live now: ' + added.join(', ') + '. ' + name + ' has been told.' : 'Nothing new to add.');
     if(skipped.length) tell('Already live, so left as they were: ' + skipped.join(', ') + '.');
     await loadAccounts(true);
+    return;
+  }
+  if(act === 'add-part' || act === 'approve-part'){
+    const parts = (act === 'approve-part' ? [btn.dataset.kw] : accVal('newpart').split(/[,;\n]+/))
+      .map(cleanPart).filter(p => p.replace(/[^A-Z0-9]/g, '').length >= 2);
+    if(!parts.length){ tell('Type at least one part number. Separate several with commas.'); return; }
+    const live = ACC.parts.filter(k => k.status === 'Approved').length;
+    if(act === 'add-part' && live + parts.length > PART_FREE
+      && !await askConfirm(name + ' has ' + live + ' live part numbers. Adding ' + parts.length + ' more goes past the ' + PART_FREE + ' free ones. Add them anyway?', { danger: false })) return;
+    const r = await adminAddParts(a.user_id, parts);
+    if(r.error){ tell('Could not add: ' + r.error); return; }
+    const added = r.added || [], skipped = r.skipped || [];
+    accToast(added.length ? 'Live now: ' + added.join(', ') + '. ' + name + ' has been told.' : 'Nothing new to add.');
+    if(skipped.length) tell('Already live, so left as they were: ' + skipped.join(', ') + '.');
+    await loadAccounts(true);
+    if(typeof reload === 'function') reload();   // Parts Applications and its count
     return;
   }
   if(act === 'save-details'){

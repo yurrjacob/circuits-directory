@@ -361,9 +361,13 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     assert.ok(['acc-q', 'acc-filters', 'acc-resend-all', 'acc-list', 'acc-editor'].every(id => ph.includes(`id="${id}"`)), 'the Manage Accounts panel lost its search, filters, resend-all, list or editor');
     for(const [k, label] of [['unconfirmed', 'Unconfirmed'], ['nokw', 'No keywords'], ['under10', 'Under 10 keywords'], ['suspended', 'Suspended']])
       assert.ok(aj.includes(`['${k}', '${label}',`), 'Manage Accounts lost its ' + label + ' filter');
-    for(const act of ['resend', 'add-kw', 'approve-kw', 'save-details', 'rm-logo', 'rm-cover', 'set-handle', 'set-email', 'suspend'])
+    for(const act of ['resend', 'add-kw', 'approve-kw', 'add-part', 'approve-part', 'save-details', 'rm-logo', 'rm-cover', 'set-handle', 'set-email', 'suspend'])
       assert.ok(aj.includes(`act === '${act}'`) && (aj.includes(`data-acc="${act}"`) || act === 'suspend'), 'the Manage Accounts ' + act + ' button is not wired');
     assert.ok(/sb\.rpc\('admin_add_keywords'/.test(st) && /action: 'admin_set_email'/.test(st) && /Authorization: 'Bearer ' \+ token/.test(st), 'Manage Accounts no longer adds keywords through the database or changes the sign-in email through the auth function');
+    { const adm = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
+      assert.ok(/sb\.rpc\('admin_add_parts'/.test(st) && /data-acc="add-part"/.test(adm) && /act === 'add-part' \|\| act === 'approve-part'/.test(adm) && /adminAddParts\(a\.user_id, parts\)/.test(adm)
+        && /function public\.admin_add_parts\(p_user uuid, p_parts text\[\]\)/.test(fs.readFileSync(path.join(ROOT, 'tools/parts.sql'), 'utf8')),
+        'Manage Accounts lost its Parts box, or it no longer adds part numbers live through admin_add_parts'); }
     const ea = fs.readFileSync(path.join(ROOT, 'tools', 'edge-auth.ts'), 'utf8');
     assert.ok(/action === "admin_set_email"[\s\S]{0,600}from\("staff"\)[\s\S]{0,120}if \(!st\) return json\(\{ error: "Staff only\." \}, 403\);/.test(ea), 'the auth function changes a sign-in email without checking the caller is staff');
   }
