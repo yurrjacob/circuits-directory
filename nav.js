@@ -35,9 +35,9 @@
     try{ return localStorage.getItem(BRAND_KEY) === 'trace' ? 'trace' : 'classic'; }catch(e){ return 'classic'; }
   }
   var brand = readBrand();
-  var LOGOS = { 'logo-bar.png': 'logo-trace-bar.svg', 'logo-home.png': 'logo-trace-home.svg' };
+  var LOGOS = { 'logo-bar.png': 'logo-trace-bar.svg', 'logo-home.png': 'logo-trace-home.svg', 'favicon.png': 'favicon-trace.svg' };
   function swapLogos(){
-    var imgs = document.querySelectorAll('img[src*="assets/logo-bar.png"], img[src*="assets/logo-home.png"]');
+    var imgs = document.querySelectorAll('img[src*="assets/logo-bar.png"], img[src*="assets/logo-home.png"], img[src*="assets/favicon.png"]');
     for(var i = 0; i < imgs.length; i++){
       if(imgs[i].closest && imgs[i].closest('.brand-pick')) continue;
       var src = imgs[i].getAttribute('src');
@@ -52,6 +52,12 @@
     ff.rel = 'stylesheet';
     ff.href = 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap';
     document.head.appendChild(ff);
+    /* the browser tab icon too */
+    var icons = document.querySelectorAll('link[rel~="icon"]');
+    for(var j = 0; j < icons.length; j++){
+      icons[j].setAttribute('type', 'image/svg+xml');
+      icons[j].setAttribute('href', '/assets/favicon-trace.svg');
+    }
     if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', swapLogos);
     else swapLogos();
   }
