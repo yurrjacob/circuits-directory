@@ -45,7 +45,7 @@ img{max-width:100%}
 /* ---- Trademark marks (logo + tagline, site-wide) ---- */
 .tm-mark{font-size:.6rem;font-weight:700;font-style:normal;line-height:1;margin-left:2px;align-self:flex-start;color:#e8eaed;text-decoration:none}
 .tm-mark.tm-dark{color:var(--muted);align-self:auto}
-.hero-link{display:inline-flex;align-items:flex-start;text-decoration:none}
+.hero-link{display:inline-flex;align-items:flex-start;text-decoration:none;position:relative}
 .hero-link .tm-mark{font-size:1.05rem;color:var(--ink);margin-top:2px}
 @media(max-width:640px){.hero-link .tm-mark{font-size:.8rem}}
 /* The same green as the primary buttons, shrunk to sit beside the wordmark.
@@ -54,6 +54,12 @@ img{max-width:100%}
 .beta-tag{align-self:flex-start;background:var(--green);color:#0f0f0f;font-weight:700;
   font-size:.62rem;letter-spacing:.12em;line-height:1;border-radius:6px;padding:4px 8px;
   margin:6px 0 0 10px;text-transform:uppercase}
+/* Centered logo (2026-12-16): the badge hangs off the logo's right edge
+   instead of taking space in the row, so the wordmark itself sits dead
+   center on the page, lined up with the tagline and search below it. */
+.hero-link .beta-tag{position:absolute;left:100%;top:0;white-space:nowrap}
+/* on narrow screens there is no room beside it, so it tucks above the logo's right end */
+@media(max-width:700px){.hero-link .beta-tag{left:auto;right:0;top:-20px;margin:0}}
 @media(max-width:640px){.beta-tag{font-size:.55rem;padding:3px 6px;margin:4px 0 0 7px}}
 .tm-mark.tm-tagline{font-size:.72rem;color:var(--muted);vertical-align:top;margin-left:3px}
 .footer-brand{display:inline-flex;align-items:flex-start;gap:1px}
