@@ -11,7 +11,7 @@ function val(id){ const e = el(id); return e ? (e.value || '').trim() : ''; }
 function show(id, on){ const e = el(id); if(e) e.style.display = on ? '' : 'none'; }
 function toast(text, ok){
   const t = el('pt-toast'); if(!t) return;
-  t.textContent = text; t.style.color = ok ? 'var(--k-3f6300)' : '#b3261e'; t.style.display = 'block';
+  t.textContent = text; t.style.color = ok ? '#3f6300' : '#b3261e'; t.style.display = 'block';
   setTimeout(() => { t.style.display = 'none'; }, 4000);
 }
 
@@ -147,7 +147,7 @@ function wireSeeking(){
     const b = e.target.closest('.me-save'); if(!b || b.disabled) return;
     /* looked up on every call: a save re-renders the tab, and a message on the
        old, detached elements is a message nobody sees */
-    const say = (t, bad) => document.querySelectorAll('.me-msg').forEach(m => { m.textContent = t; m.style.color = bad ? '#b3261e' : (t === 'Saving…' ? '' : 'var(--k-3f6300)'); });
+    const say = (t, bad) => document.querySelectorAll('.me-msg').forEach(m => { m.textContent = t; m.style.color = bad ? '#b3261e' : (t === 'Saving…' ? '' : '#3f6300'); });
     b.disabled = true;
     try{ await saveResume(b, say); } finally { b.disabled = false; }
   });
@@ -376,7 +376,7 @@ function pjPartsDraw(){
   const add = el('pj-part-add'); if(add) add.disabled = PJ.parts.length >= PJ_PARTS_MAX;
 }
 function wireProjects(){
-  const say = (t, bad) => { const m = el('pj-msg'); m.textContent = t; m.style.color = bad ? '#b3261e' : 'var(--k-3f6300)'; };
+  const say = (t, bad) => { const m = el('pj-msg'); m.textContent = t; m.style.color = bad ? '#b3261e' : '#3f6300'; };
   const changed = () => { if(typeof markDirty === 'function') markDirty(); };
   /* + Add pictures or videos: upload a file, or paste a link */
   const addBtn = el('pj-add-media'), menu = el('pj-add-menu');
@@ -470,7 +470,7 @@ function renderFresh(){
   el('pt-name').textContent = PT.user.email || '';
   el('pt-view').style.display = 'none';
   el('pt-company-wrap').style.display = 'none';
-  el('pt-fresh-note').innerHTML = '<p class="pf-note" style="color:var(--k-3f6300);margin:0 0 12px">This account has no Circuits.com address yet. Pick one below, add your company, club or organization name and save to create your profile.</p>';
+  el('pt-fresh-note').innerHTML = '<p class="pf-note" style="color:#3f6300;margin:0 0 12px">This account has no Circuits.com address yet. Pick one below, add your company, club or organization name and save to create your profile.</p>';
   /* the name typed on Create Your Account Profile is the person's own: it is
      the Contact Person here, not the company name (Jacob, 2026-10-12) */
   PT.co.contact = (ME && ME.display_name) || '';
@@ -1871,7 +1871,7 @@ function wireClubCreate(){
       const why = await handleAvailable(asked, null, null);
       if(hIn.value !== asked) return;
       msg.textContent = why || ('circuits.com/' + asked + ' is available.');
-      msg.style.color = why ? '#b3261e' : 'var(--k-3f6300)';
+      msg.style.color = why ? '#b3261e' : '#3f6300';
     }, 400);
   });
   /* a name suggests an address */
@@ -1950,7 +1950,7 @@ function wireHandleCheck(){
       const why = await handleAvailable(asked, PT.slug, PT.user && PT.user.id);
       if(input.value !== asked) return;   // a slow answer for an earlier value
       msg.textContent = why || ('circuits.com/' + input.value + ' is available.');
-      msg.style.color = why ? '#b3261e' : 'var(--k-3f6300)';
+      msg.style.color = why ? '#b3261e' : '#3f6300';
     }, 400);
   });
 }
@@ -3169,7 +3169,7 @@ function wireJobs(){
     const kw = await setJobKeywords(id, keywords);
     if(kw.error){ msg.textContent = (editingId ? 'Saved' : 'Posted') + ', but the keywords were refused: ' + kw.error; msg.style.color = '#b3261e'; renderJobs(); return; }
     setMode(null);
-    msg.textContent = editingId ? 'Saved.' : 'Listed. It goes live on the Job Board once Circuits.com approves it, free. See it under Jobs Posted below.'; msg.style.color = 'var(--k-3f6300)';
+    msg.textContent = editingId ? 'Saved.' : 'Listed. It goes live on the Job Board once Circuits.com approves it, free. See it under Jobs Posted below.'; msg.style.color = '#3f6300';
     renderJobs();
   });
 }

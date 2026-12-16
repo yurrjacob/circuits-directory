@@ -1721,7 +1721,7 @@ async function requireStaff(){
   if(!staff){
     document.body.innerHTML = '<div style="max-width:520px;margin:80px auto;font-family:Arial,sans-serif;text-align:center;color:#1a1a1a">'
       + '<h2>Not authorized</h2><p style="color:#5f6368">This account isn’t on the Circuits.com staff list. '
-      + 'Sign in with an account that has admin.</p><p><a href="portal" style="color:var(--k-5f9b00);font-weight:600">Back to your profile</a></p></div>';
+      + 'Sign in with an account that has admin.</p><p><a href="portal" style="color:#5f9b00;font-weight:600">Back to your profile</a></p></div>';
     return false;
   }
   return true;

@@ -638,7 +638,7 @@ async function initInbox(){
     if(!storedSession()) return;
     const add = (src, integrity) => new Promise((ok, no) => { const t = document.createElement('script'); t.src = src; if(integrity) t.integrity = integrity; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
     /* the same vendored file, and the same hash, every page carries (audit item 3, 2026-09-21) */
-    try{ await add('/vendor/supabase-js-2.116.0.js', 'sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP'); await add('/store.js?v=e2ed39793b'); }catch(e){ return; }
+    try{ await add('/vendor/supabase-js-2.116.0.js', 'sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP'); await add('/store.js?v=0fc35e8e92'); }catch(e){ return; }
   }
   if(typeof sb === 'undefined' || !sb || typeof currentUser !== 'function') return;
   let user = null;
@@ -940,7 +940,7 @@ const SPONSOR_BANNERS = false;
 async function initResults(forcedTerm){
   const params = new URLSearchParams(location.search);
   const q = forcedTerm || params.get('q') || '';
-  const COLORS = ['var(--k-76c000)','#0f6fff','#ff7a00','#9b51e0','#e02d5b','#00a8a8','#444b54','#c9a400'];
+  const COLORS = ['#76c000','#0f6fff','#ff7a00','#9b51e0','#e02d5b','#00a8a8','#444b54','#c9a400'];
   if(typeof renderSavedStrip === 'function') renderSavedStrip();
 
   const mini = document.getElementById('mini-search');
@@ -1444,7 +1444,7 @@ if(handleInput) handleInput.addEventListener('input', ()=>{
     if(handleInput.value !== asked) return;
     handleState = why ? 'bad' : 'ok';
     handleMsg.textContent = why || ('circuits.com/' + asked + ' is yours to reserve.');
-    handleMsg.style.color = why ? '#b3261e' : 'var(--k-3f6300)';
+    handleMsg.style.color = why ? '#b3261e' : '#3f6300';
   }, 400);
 });
 
@@ -1457,7 +1457,7 @@ function passwordsMatch(){
   const same = passEl.value === pass2El.value;
   if(passMsg){
     passMsg.textContent = same ? 'Passwords match.' : 'Passwords do not match.';
-    passMsg.style.color = same ? 'var(--k-3f6300)' : '#b3261e';
+    passMsg.style.color = same ? '#3f6300' : '#b3261e';
   }
   return same;
 }
@@ -1672,7 +1672,7 @@ async function initReset(){
       if(!p2.value){ match.textContent = ''; return false; }
       const ok = p1.value === p2.value;
       match.textContent = ok ? 'Passwords match.' : 'Passwords do not match.';
-      match.style.color = ok ? 'var(--k-3f6300)' : '#b3261e';
+      match.style.color = ok ? '#3f6300' : '#b3261e';
       return ok;
     };
     p1.addEventListener('input', check);
@@ -1771,7 +1771,7 @@ async function adoptExistingCompany(){
   const msg = el('handle-msg');
   if(msg){
     msg.textContent = 'circuits.com/' + co.handle + ' is your existing address.';
-    msg.style.color = 'var(--k-3f6300)';
+    msg.style.color = '#3f6300';
   }
 
   /* contact details are a convenience, not an identity, prefilled, still editable */
@@ -1894,7 +1894,7 @@ function initRegister(){
       if(handleInput.value !== asked) return;
       handleState = why ? 'bad' : 'ok';
       handleMsg.textContent = why || ('circuits.com/' + asked + ' is available.');
-      handleMsg.style.color = why ? '#b3261e' : 'var(--k-3f6300)';
+      handleMsg.style.color = why ? '#b3261e' : '#3f6300';
     }, 400);
   });
 
@@ -1904,7 +1904,7 @@ function initRegister(){
     if(!pass2El.value){ passMsg.textContent = ''; return false; }
     const ok = passEl.value === pass2El.value;
     passMsg.textContent = ok ? 'Passwords match.' : 'Passwords do not match.';
-    passMsg.style.color = ok ? 'var(--k-3f6300)' : '#b3261e';
+    passMsg.style.color = ok ? '#3f6300' : '#b3261e';
     return ok;
   }
   passEl.addEventListener('input', passwordsMatch);
