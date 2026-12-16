@@ -25,55 +25,6 @@
     return;
   }
 
-  /* Branding switch (Jacob, 2026-12-16): Settings offers the classic look or
-     the new Trace look. The choice is kept in this browser only, read here in
-     <head> so the page paints in the chosen colors from the start. Classic is
-     the default and needs nothing; Trace sets data-brand on <html> (styles.css
-     does the colors), loads its fonts, and swaps the two logo images. */
-  var BRAND_KEY = 'circuits-brand';
-  function readBrand(){
-    try{ return localStorage.getItem(BRAND_KEY) === 'trace' ? 'trace' : 'classic'; }catch(e){ return 'classic'; }
-  }
-  var brand = readBrand();
-  var LOGOS = { 'logo-bar.png': 'logo-trace-bar.svg', 'logo-home.png': 'logo-trace-home.svg' };
-  function swapLogos(){
-    var imgs = document.querySelectorAll('img[src*="assets/logo-bar.png"], img[src*="assets/logo-home.png"]');
-    for(var i = 0; i < imgs.length; i++){
-      if(imgs[i].closest && imgs[i].closest('.brand-pick')) continue;
-      var src = imgs[i].getAttribute('src');
-      for(var from in LOGOS){
-        if(src.indexOf(from) !== -1){ imgs[i].setAttribute('src', src.replace(from, LOGOS[from])); break; }
-      }
-    }
-  }
-  if(brand === 'trace'){
-    document.documentElement.setAttribute('data-brand', 'trace');
-    var ff = document.createElement('link');
-    ff.rel = 'stylesheet';
-    ff.href = 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap';
-    document.head.appendChild(ff);
-    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', swapLogos);
-    else swapLogos();
-  }
-  /* The Settings card: radio inputs named brand-choice. Choosing one saves it
-     and reloads, so every part of the page (logos, fonts) changes together. */
-  function wireBrandChoice(){
-    var radios = document.querySelectorAll('input[name="brand-choice"]');
-    for(var i = 0; i < radios.length; i++){
-      radios[i].checked = radios[i].value === brand;
-      radios[i].addEventListener('change', function(){
-        if(!this.checked || this.value === brand) return;
-        try{
-          if(this.value === 'trace') localStorage.setItem(BRAND_KEY, 'trace');
-          else localStorage.removeItem(BRAND_KEY);
-        }catch(e){}
-        location.reload();
-      });
-    }
-  }
-  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireBrandChoice);
-  else wireBrandChoice();
-
   /* Searched list pages stay out of Google (2026-12-13): Search Console
      called /jobs?q=analog engineer a soft 404, because a search with no
      matches is a near-empty page. Each list page already names its plain
