@@ -202,7 +202,7 @@
 </div>
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
 <script src="store.js?v=0fc35e8e92"></script>
-<script src="app.js?v=96abea23dc"></script>
+<script src="app.js?v=6a8efea1ba"></script>
 <script>
 initHome();
 /* The box under the search follows its tab (2026-12-13): Parts shows ten
@@ -213,8 +213,8 @@ initHome();
 const HOME_DIR = { directory: '', parts: null, clubs: null, showing: 'directory' };
 const HOME_DIR_VIEW = {
   directory: { title: 'Global Directory', href: '/global', c1: 'Company Name', c2: 'Keyword' },
-  parts: { title: 'Global Parts Directory', href: '/parts', c1: 'Part Number', c2: 'Company Name' },
-  clubs: { title: 'Global Project Directory', href: '/clubs', c1: 'Project Title', c2: 'Organization Name' }
+  parts: { title: 'Global Parts Directory', href: '/parts', c1: 'Company Name', c2: 'Part #' },
+  clubs: { title: 'Global Project Directory', href: '/clubs', c1: 'Project Name', c2: 'Organization Name' }
 };
 function homeClubRowHtml(c, i){
   const h = String(c.handle || c.slug || '').toLowerCase();
@@ -223,8 +223,8 @@ function homeClubRowHtml(c, i){
   return `<tr>
     <td class="rank" data-label="#">${i + 1}</td>
     <td class="logo-col"><a class="co-logo-link" href="/${encodeURIComponent(h)}" aria-label="${escapeHtml(c.name)} page">${logo}</a></td>
-    <td data-label="Project Title"><b><a href="/${encodeURIComponent(h)}">${escapeHtml(c.name)}</a></b></td>
-    <td class="cell-muted" data-label="Organization Name">${escapeHtml(c.college_name || '')}</td>
+    <td data-label="Project Name"><b><a href="/${encodeURIComponent(h)}">${escapeHtml(c.name)}</a></b></td>
+    <td data-label="Organization Name">${escapeHtml(c.college_name || '')}</td>
     <td data-label="Circuits URL"><a class="web-link" href="/${encodeURIComponent(h)}">circuits.com/${escapeHtml(h)}</a></td>
   </tr>`;
 }
@@ -246,8 +246,8 @@ function homePartRowHtml(r, i){
   return `<tr>
     <td class="rank" data-label="#">${i + 1}</td>
     <td class="logo-col">${h ? `<a class="co-logo-link" href="/${encodeURIComponent(h)}" aria-label="${escapeHtml(r.company)} profile">${logo}</a>` : logo}</td>
-    <td data-label="Part Number"><a class="kw-tag kw-mini part-no" href="/parts?q=${encodeURIComponent(r.keyword)}">${escapeHtml(r.keyword)}</a></td>
     <td data-label="Company Name"><b>${h ? `<a href="/${encodeURIComponent(h)}">${escapeHtml(r.company)}</a>` : escapeHtml(r.company)}</b></td>
+    <td data-label="Part #"><a class="kw-tag kw-mini part-no" href="/parts?q=${encodeURIComponent(r.keyword)}">${escapeHtml(r.keyword)}</a></td>
     <td data-label="Circuits URL">${h ? `<a class="web-link" href="/${encodeURIComponent(h)}">circuits.com/${escapeHtml(h)}</a>` : '<span class="cell-muted">none yet</span>'}</td>
   </tr>`;
 }

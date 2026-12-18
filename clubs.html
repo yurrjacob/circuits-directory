@@ -71,7 +71,7 @@
 <div class="listings">
   <div class="table-wrap">
     <table class="listings-table club-table">
-      <thead><tr><th class="rank">#</th><th class="logo-col"><span class="sr-only">Logo</span></th><th>Project Title</th><th>Organization Name</th><th>Keywords</th><th>Circuits URL</th></tr></thead>
+      <thead><tr><th class="rank">#</th><th class="logo-col"><span class="sr-only">Logo</span></th><th>Project Name</th><th>Organization Name</th><th>Circuits URL</th></tr></thead>
       <tbody id="clubs"></tbody>
     </table>
   </div>
@@ -95,7 +95,7 @@
 
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
 <script src="store.js?v=0fc35e8e92"></script>
-<script src="app.js?v=96abea23dc"></script>
+<script src="app.js?v=6a8efea1ba"></script>
 <script>
 (async function initClubs(){
   const body = document.getElementById('clubs'), empty = document.getElementById('clubs-empty');
@@ -116,17 +116,17 @@
     const sq = strip(q);
     const rows = searchKeys(sq).length ? list.filter(c => matchesQuery(sq, hay(c))) : list;
     count.textContent = '';   // no internal statistics above the list (2026-11-23 list)
+    /* the Company Global Directory's format (Jacob, 2026-12-18): #, logo,
+       Project Name, Organization Name, Circuits URL; no Keywords column */
     body.innerHTML = rows.map((c, i) => {
       const h = String(c.handle || c.slug).toLowerCase();
       const logo = isLogoUrl(c.logo) ? `<span class="co-logo"><img src="${escapeHtml(c.logo)}" alt="${escapeHtml(c.name)} logo"></span>`
         : `<span class="co-logo club-logo-ph">${escapeHtml(String(c.name || 'C').slice(0, 1).toUpperCase())}</span>`;
-      const kws = (c.keywords || []).map(k => `<a class="kw-tag kw-mini" href="/clubs?q=${encodeURIComponent(k)}">${escapeHtml(k)}</a>`).join(' ');
       return `<tr>
         <td class="rank" data-label="#">${i + 1}</td>
         <td class="logo-col"><a class="co-logo-link" href="/${encodeURIComponent(h)}" aria-label="${escapeHtml(c.name)} page">${logo}</a></td>
-        <td data-label="Project Title"><b><a href="/${encodeURIComponent(h)}">${escapeHtml(c.name)}</a></b></td>
-        <td class="cell-muted" data-label="Organization Name">${escapeHtml(c.college_name || '')}</td>
-        <td data-label="Keywords">${kws || '<span class="cell-muted">none yet</span>'}</td>
+        <td data-label="Project Name"><b><a href="/${encodeURIComponent(h)}">${escapeHtml(c.name)}</a></b></td>
+        <td data-label="Organization Name">${escapeHtml(c.college_name || '')}</td>
         <td data-label="Circuits URL"><a class="web-link" href="/${encodeURIComponent(h)}">circuits.com/${escapeHtml(h)}</a></td>
       </tr>`;
     }).join('');

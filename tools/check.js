@@ -291,7 +291,7 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   const cl = fs.readFileSync(path.join(ROOT, 'clubs.html'), 'utf8');
   /* Global Projects, formerly the Global Club List (2026-11-23 list) */
   assert.ok(/<title>Global Project Directory \| Circuits\.com<\/title>/.test(cl), '/clubs is not titled Global Project Directory');
-  assert.deepStrictEqual([...cl.matchAll(/<th[^>]*>([^<]*(?:<span class="sr-only">[^<]*<\/span>)?)<\/th>/g)].map(m => m[1].replace(/<[^>]+>/g, '')), ['#', 'Logo', 'Project Title', 'Organization Name', 'Keywords', 'Circuits URL'], 'the Global Projects columns are not #, logo, Project Title, Organization Name, Keywords, Circuits URL');
+  assert.deepStrictEqual([...cl.matchAll(/<th[^>]*>([^<]*(?:<span class="sr-only">[^<]*<\/span>)?)<\/th>/g)].map(m => m[1].replace(/<[^>]+>/g, '')), ['#', 'Logo', 'Project Name', 'Organization Name', 'Circuits URL'], 'the Global Project Directory columns are not #, logo, Project Name, Organization Name, Circuits URL (Jacob, 2026-12-18)');
   assert.ok(/count\.textContent = '';/.test(cl) && !/'Showing <b>'/.test(cl), 'Global Projects shows internal statistics above the list again');
   /* the club page (Jacob, 2026-10-28) */
   {
@@ -392,6 +392,11 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
       assert.ok(/const KW_ROOM = Math\.max\(0, 10 - KW_USED\), PART_ROOM = Math\.max\(0, 10 - PART_USED\);/.test(jn) && /if\(kws\.length >= KW_ROOM\)\{ capMsg\(err, 'keywords'\); return; \}/.test(jn) && /\/portal#upgrades/.test(jn) && /free_limit/.test(jn), 'the join page no longer counts the free caps across the profile or points to Upgrades');
       assert.ok(/const FREE_CAP = 10;/.test(pjs) && /href="\/portal#upgrades" data-go-tab="upgrades"/.test(pjs) && /addButton\('\+ Add keywords', '\/join\?club='/.test(pjs), 'the dashboard add buttons no longer lead to Upgrades at the cap');
       assert.ok(/raise exception 'free_limit_%'/.test(fs.readFileSync(path.join(ROOT, 'tools', 'parts.sql'), 'utf8')), 'the free cap is not recorded in tools/parts.sql'); }
+    /* every directory in the Company Global Directory's format (Jacob, 2026-12-18) */
+    { const pt = fs.readFileSync(path.join(ROOT, 'parts.html'), 'utf8'), apj = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+      assert.deepStrictEqual([...pt.matchAll(/<th[^>]*>([^<]*(?:<span class="sr-only">[^<]*<\/span>)?)<\/th>/g)].map(m => m[1].replace(/<[^>]+>/g, '')), ['#', 'Logo', 'Company Name', 'Part #', 'Circuits URL'], 'the Global Parts Directory columns are not #, logo, Company Name, Part #, Circuits URL');
+      const pr = apj.slice(apj.indexOf('function partRowHtml'), apj.indexOf('function revolveRows'));
+      assert.ok(/<td data-label="Company Name"><b>\$\{name\}<\/b><\/td>/.test(pr) && /<a class="web-link" href="\/\$\{encodeURIComponent\(h\)\}">circuits\.com\//.test(pr) && !/res-name|circuits-url|data-label="Website"/.test(pr), 'a parts row is not in the company directory format (black company link, blue Circuits URL, no Website)'); }
     /* Project Badges on Badges & Upgrades (2026-12-18): Gold, Silver, Bronze and nine colours, Save and Remove */
     assert.ok(/const BADGE_COLORS = \[\['Gold', [^\]]*\], \['Silver', [^\]]*\], \['Bronze', /.test(aj) && (aj.match(/BADGE_COLORS = \[[\s\S]*?\]\];/)[0].match(/'#[0-9a-f]{6}'/g) || []).length === 12 && /id="pjb-body"/.test(fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8')) && /saveProjectBadgeUI/.test(aj) && /removeProjectBadgeUI/.test(aj), 'Project Badges lost its colours (Gold, Silver, Bronze plus nine), its table, or Save and Remove Badge');
     assert.ok(/<th>Build Name<\/th><th>Project Title<\/th><th>Organization or University Name<\/th><th># of Parts Listed<\/th>/.test(ph), 'the Showcase columns are not Build Name, Project Title, Organization or University Name, # of Parts Listed');

@@ -147,18 +147,19 @@ function partMatches(q, r){
   return partKey(r.keyword).includes(k) || (typeof matchesQuery === 'function' && matchesQuery(q, r.company || ''));
 }
 function partRowHtml(r, i){
+  /* the Company Global Directory's format (Jacob, 2026-12-18): #, logo,
+     Company Name (black, to the profile), Part #, Circuits URL (blue, to the
+     profile); the Website column came off */
   const h = String(r.company_handle || '').toLowerCase();
   const logo = isLogoUrl(r.logo) ? `<span class="co-logo"><img src="${escapeHtml(r.logo)}" alt="${escapeHtml(r.company)} logo"></span>`
     : `<span class="co-logo club-logo-ph">${escapeHtml(String(r.company || 'C').slice(0, 1).toUpperCase())}</span>`;
-  const name = h ? `<a class="res-name" href="/${encodeURIComponent(h)}">${escapeHtml(r.company)}</a>` : escapeHtml(r.company);
-  const site = safeUrl(r.website);
+  const name = h ? `<a href="/${encodeURIComponent(h)}">${escapeHtml(r.company)}</a>` : escapeHtml(r.company);
   return `<tr data-slug="${escapeHtml(r.company_slug || '')}">
     <td class="rank" data-label="#">${i + 1}</td>
     <td class="logo-col">${h ? `<a class="co-logo-link" href="/${encodeURIComponent(h)}" aria-label="${escapeHtml(r.company)} profile">${logo}</a>` : logo}</td>
-    <td data-label="Part Number"><b class="part-no">${escapeHtml(r.keyword)}</b></td>
     <td data-label="Company Name"><b>${name}</b></td>
-    <td class="cell-web" data-label="Website">${site ? `<a class="doc-link web-link" href="${escapeHtml(site)}" target="_blank" rel="noopener nofollow">Website</a>` : ''}</td>
-    <td data-label="Circuits URL">${h ? `<a class="circuits-url" href="/${encodeURIComponent(h)}">circuits.com/${escapeHtml(h)}</a>` : '<span class="cell-muted">none yet</span>'}</td>
+    <td data-label="Part #"><a class="kw-tag kw-mini part-no" href="/parts?q=${encodeURIComponent(r.keyword)}">${escapeHtml(r.keyword)}</a></td>
+    <td data-label="Circuits URL">${h ? `<a class="web-link" href="/${encodeURIComponent(h)}">circuits.com/${escapeHtml(h)}</a>` : '<span class="cell-muted">none yet</span>'}</td>
   </tr>`;
 }
 
