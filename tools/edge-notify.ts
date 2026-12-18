@@ -27,6 +27,9 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
     acknowledgement from the claims row, and the sender of a contact message
     only gets a copy when the check verifiably passed, so an address typed
     into the request is never mailed on the request's say-so alone.
+    v21 (2026-12-18): the welcome mail's Post Projects for Free button opens
+    the dashboard's Projects tab (/portal#projects); #club is the hidden
+    tab of a project page and dropped an account on its Profile tab.
     v20 (2026-11-27): 'confirm_resend' sends a fresh one-time confirmation
     link on request, for staff (by account id, Manage Accounts) or for the
     signed-in owner of the account. Supabase's own resend refused every call
@@ -299,7 +302,7 @@ Deno.serve(async (req: Request) => {
     const buttons = welcome
       ? `<p style="margin:14px 0 0">${button(`${SITE}/portal#listings`, "Free Directory Listing")}</p>` +
         `<p style="margin:10px 0 0">${button(`${SITE}/join`, "Post Parts for Free")}</p>` +
-        `<p style="margin:10px 0 0">${button(`${SITE}/portal#club`, "Post Projects for Free")}</p>`
+        `<p style="margin:10px 0 0">${button(`${SITE}/portal#projects`, "Post Projects for Free")}</p>`
       : `<p style="margin:14px 0 0">${button(href, link === "/join" ? "Choose Your Free Keywords" : "Open on Circuits.com")}</p>`;
     const sent = await send(to, subject, shell(
       kicker(field(n.sender_name, 60) || "Circuits.com") +

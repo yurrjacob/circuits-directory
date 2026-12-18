@@ -321,7 +321,7 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     const wc = fs.readFileSync(path.join(ROOT, 'welcome.html'), 'utf8'), pj = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8'), rg = fs.readFileSync(path.join(ROOT, 'register.html'), 'utf8');
     assert.ok(/<a class="wc-card wc-card-main" href="\/join" id="wc-kw-card">/.test(wc) && wc.indexOf('wc-card-main') < wc.indexOf('id="wc-parts-card"'), 'the welcome page no longer leads with Choose Your Free Directory Keywords');
     assert.ok(/note\.className = 'pt-kw-nudge';/.test(pj) && /if\(none && !PT\.tabFromHash && !\(PT\.co && PT\.co\.kind === 'club'\)\) activateTab\('listings'\);/.test(pj), 'an account with no keywords is no longer sent to Your Listings with the nudge');
-    assert.ok(/<li>Register Your Account and Pick Your Free Keywords\.<\/li>/.test(rg), 'the register steps no longer end in picking keywords');
+    assert.ok(/<li>Register Your Account\.<\/li>/.test(rg) && /<li>Your Keywords, Parts &amp; Projects Go Live in the Directory Once Approved\.<\/li>/.test(rg), 'the register steps lost the Dec 18 wording');
   }
   /* Stats (Jacob, 2026-10-30): a third side beside Directory Admin and Club Admin */
   {
@@ -1321,7 +1321,7 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
   /* Directory, Hire Talent (people on /talent, for employers), Search Jobs
      (roles on /jobs, for people): three plain choices in one pill */
   /* the dashboard's Post Free Job and Post Free Resume doors sit in the homepage footer (Jacob, 2026-11-16) */
-  assert.ok(/<a href="\/portal#hiring">Post Free Job<\/a>/.test(home) && /<a href="\/portal#seeking">Post Free Resume<\/a>/.test(home) && /<a class="foot-cta" href="\/portal#listings">Post Free Listing<\/a>/.test(home) && /<a href="\/portal#club">Post Free Project<\/a>/.test(home), 'the homepage footer lost one of Post Free Listing, Job, Resume or Project');
+  assert.ok(/<a href="\/portal#hiring">Post Free Job<\/a>/.test(home) && /<a href="\/portal#seeking">Post Free Resume<\/a>/.test(home) && /<a class="foot-cta" href="\/portal#listings">Post Free Listing<\/a>/.test(home) && /<a href="\/portal#projects">Post Free Project<\/a>/.test(home), 'the homepage footer lost one of Post Free Listing, Job, Resume or Project');
   /* the tabs read Directory, Parts, Projects (Jacob, 2026-11-26); Projects
      keeps the clubs target, Hire Talent and Search Work are off the home page */
   assert.deepStrictEqual([...home.matchAll(/data-target="([a-z]+)" role="tab"[^>]*>([^<]+)</g)].map(m => m[1] + ':' + m[2]), ['directory:Directory', 'parts:Parts', 'clubs:Projects'], 'the homepage search tabs are not Directory, Parts, Projects');
@@ -1679,9 +1679,9 @@ assert.ok(storeReg.includes('handle_taken'),
   const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'), storeSrc = fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8'), portalSrc = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
   const reg = appSrc.slice(appSrc.indexOf('function initRegister'), appSrc.indexOf('async function initBrowse'));
   assert.ok(/armSpamTrap\(form\);\s*mountTurnstile\(form\);/.test(reg) && /if\(looksLikeSpam\(form\)\)\{ showCreated\(\); return; \}/.test(reg), 'the register form lost its honeypot and timing trap');
-  assert.ok(/registerProfile\(email, passEl\.value, handle, v\('r-name'\), turnstileToken\(form\), REG_INVITE, kws\)/.test(reg), 'the register form does not send the CAPTCHA token (or its keywords)');
-  /* keywords at sign-up (Jacob, 2026-10-30): picked on the register form, carried in the sign-up metadata */
-  assert.ok(/id="r-kw"[^>]*list="r-kw-list"/.test(fs.readFileSync(path.join(ROOT, 'register.html'), 'utf8')) && /keywords: \(keywords \|\| \[\]\)\.map\(cleanKw\)[^\n]*\.slice\(0, 10\)/.test(storeSrc), 'the register form no longer asks for keywords, or does not send them');
+  assert.ok(/registerProfile\(email, passEl\.value, handle, v\('r-name'\), turnstileToken\(form\), REG_INVITE, \[\]\)/.test(reg), 'the register form does not send the CAPTCHA token');
+  /* no keyword box at sign-up (Jacob, 2026-12-18); the sign-up metadata still carries keywords for older links */
+  assert.ok(!/id="r-kw"/.test(fs.readFileSync(path.join(ROOT, 'register.html'), 'utf8')) && /keywords: \(keywords \|\| \[\]\)\.map\(cleanKw\)[^\n]*\.slice\(0, 10\)/.test(storeSrc), 'the register form asks for keywords again, or registerProfile lost its keyword cap');
   assert.ok(/^const TURNSTILE_SITE_KEY = '[^']*';$/m.test(storeSrc), 'store.js lost TURNSTILE_SITE_KEY');
   assert.ok(/captchaToken: captchaToken \|\| undefined/.test(storeSrc.slice(storeSrc.indexOf('async function registerProfile'))), 'registerProfile() drops the CAPTCHA token');
   assert.ok(/signInWithPassword\(\{ email: id, password, options: \{ captchaToken: captchaToken \|\| undefined \} \}\)/.test(storeSrc) && (storeSrc.match(/captchaToken: captchaToken \|\| undefined/g) || []).length >= 4,
@@ -2409,7 +2409,7 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
     /* since the 2026-11-23 list: Keywords, Post Parts, Post Free Projects */
     for (const [label, href] of [['Choose Your Free Directory Keywords', '/join'],
                                  ['Post Parts', '/join'],
-                                 ['Post Free Projects', '/portal#club']]) {
+                                 ['Post Free Projects', '/portal#projects']]) {
       assert.ok(new RegExp(`href="${href.replace('#', '#')}"[\\s\\S]{0,900}${label}`).test(wc),
         `the welcome page lost the ${label} door, or it no longer opens ${href}`);
     }
@@ -2438,7 +2438,7 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
        Free (the Projects tab) */
     { const wb = (notifySrc.match(/const buttons = welcome\s*\?([\s\S]*?)\s*:\s*`<p style="margin:14px 0 0">\$\{button\(href/) || ['', ''])[1];
       assert.deepStrictEqual([...wb.matchAll(/button\(`\$\{SITE\}(\/[a-z#]+)`, "([^"]+)"\)/g)].map(m => m[1] + ':' + m[2]),
-        ['/portal#listings:Free Directory Listing', '/join:Post Parts for Free', '/portal#club:Post Projects for Free'], 'the welcome email is not the three buttons Free Directory Listing, Post Parts for Free, Post Projects for Free'); }
+        ['/portal#listings:Free Directory Listing', '/join:Post Parts for Free', '/portal#projects:Post Projects for Free'], 'the welcome email is not the three buttons Free Directory Listing, Post Parts for Free, Post Projects for Free'); }
     /* re-send confirmation (2026-11-23 list): staff and the owner go through
        the notify function, whose recipient is the account's own email; a
        visitor's resend carries the Turnstile token */
