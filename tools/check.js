@@ -298,8 +298,8 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     const pf = fs.readFileSync(path.join(ROOT, 'profile.js'), 'utf8');
     /* one build per project page (2026-12-01): About, the build, Team Members; no showcase, no promo hub, no contact block */
     assert.ok(/if\(isClub\) html \+= projectBuildHtml\(\(projects \|\| \[\]\)[^;]*\) \+ officersHtml\(co\);/.test(pf) && /section\('Pictures and videos', media/.test(pf) && /section\('Parts used', partsTableHtml/.test(pf), 'the project page is not About, then the build (pictures and videos, documents, parts), then Team Members');
-    assert.ok(/isClub \? projectHeroHtml\(co\)/.test(pf) && /Share this project<\/h2>/.test(pf), 'the project page still opens like a club, or shows a contact block');
-    assert.ok(/section\(`Team Members \\u00b7 \$\{members\.length\}`/.test(pf) && !/<details class="pf-members-dd"/.test(pf) && /<a class="web-link" href="\$\{handleLink\(m\.handle\)\}">/.test(pf) && !/function membersHtml/.test(pf) && !/founder-role[^\n]*Officer/.test(pf), 'the project page does not list Team Members as linked names, or officer cards are back');
+    assert.ok(/isClub \? projectHeroHtml\(co\)/.test(pf) && /Share this project<\/h2>/.test(pf) && /<h2 class="pf-sec-h">Get in touch<\/h2>\s*\$\{emailCta\}/.test(pf) && !/isClub \? `<h2 class="pf-sec-h">Share this project/.test(pf), 'the project page lost its Get in touch box (the company one) or its Share this project box');
+    assert.ok(/section\(`Team Members \\u00b7 \$\{members\.length\}`/.test(pf) && !/<details class="pf-members-dd"/.test(pf) && !/<a class="web-link" href="\$\{handleLink\(m\.handle\)\}">/.test(pf) && !/function membersHtml/.test(pf) && !/founder-role[^\n]*Officer/.test(pf), 'the project page does not list Team Members as linked names, or officer cards are back');
     assert.ok(/function livePeople\(list\)[\s\S]{0,200}!t\.status \|\| t\.status === 'Approved'/.test(pf), 'people waiting for approval show on the club page');
   }
   /* follow-up emails (Jacob, 2026-10-30): the confirm reminder mails only the account behind a nudge row */
@@ -1544,8 +1544,8 @@ for (const f of ['index.html', 'join.html']) {
     && /class="pf-cover" style="background-image:url\('\$\{escapeHtml\(url\)\}'\)"/.test(pf) && /class="pf-cover pf-cover-default"/.test(pf),
     'the profile no longer draws the banner behind the logo, or has no default when none was uploaded');
   /* every logo stands on a banner: both page kinds call it, always covered */
-  /* a project page always stands on the default banner (2026-12-01) */
-  assert.strictEqual((pf.match(/coverHtml\((isClub \? '' : cover, co\.name|'', name)\)/g) || []).length, 2, 'not every profile page draws a banner behind its logo');
+  /* a project page shows its own banner too (2026-12-18), the default without one */
+  assert.strictEqual((pf.match(/coverHtml\((cover, co\.name|'', name)\)/g) || []).length, 2, 'not every profile page draws a banner behind its logo');
   assert.ok(!/<div class="pf-head">/.test(pf), 'a profile head is drawn without its banner');
   /* The flat grey default (Jacob, 2026-09-03) was replaced on 2026-09-22 at
      Jacob's word ("Yes do it"): a dark sweep into the brand green with a faint

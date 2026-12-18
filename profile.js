@@ -356,14 +356,14 @@ function livePeople(list){
   return (Array.isArray(list) ? list : []).filter(t => t && ((t.name || '').trim() || (t.handle || '').trim()) && (!t.status || t.status === 'Approved') && t.confirmed !== false);   // an invite not yet accepted stays off (2026-12-01)
 }
 /* Team Members (2026-11-27; it was Officers & Members): every approved team
-   member, each linked to their own profile. Officers are gone. */
+   member by name. Officers are gone. */
 function officersHtml(co){
   const members = livePeople(co.members);
   if(!members.length) return '';
-  /* a plain list, no dropdown (2026-12-01) */
-  return section(`Team Members \u00b7 ${members.length}`, `<ul class="pf-members-list">${members.map(m => `<li>${(m.handle || '').trim()
-        ? `<a class="web-link" href="${handleLink(m.handle)}">${escapeHtml((m.name || m.handle).trim())}</a>`
-        : escapeHtml((m.name || '').trim())}</li>`).join('')}</ul>`, ' id="officers"');
+  /* a plain list, no dropdown (2026-12-01); names only, no links: team
+     members do not get pages of their own (Jacob, 2026-12-18) */
+  return section(`Team Members \u00b7 ${members.length}`, `<ul class="pf-members-list">${members.map(m =>
+        `<li>${escapeHtml((m.name || m.handle || '').trim())}</li>`).join('')}</ul>`, ' id="officers"');
 }
 /* the student's side: skills they typed, badges they earned, projects they are on */
 function badgeIcon(kind){
@@ -510,7 +510,7 @@ async function initProfile(){
      with the head overlapping its bottom edge so the logo stands on it */
   const cover = isLogoUrl(co.cover_url) ? co.cover_url : '';
   CLUB_PROJECTS = isClub ? (projects || []) : [];
-  let html = coverHtml(isClub ? '' : cover, co.name) + (isClub ? projectHeroHtml(co) : `
+  let html = coverHtml(cover, co.name) + (isClub ? projectHeroHtml(co) : `   // a project has a banner too (2026-12-18)
   <div class="pf-head pf-head-covered">
     <div class="pf-logo">${logo}</div>
     <div class="pf-id">
@@ -651,16 +651,10 @@ async function initProfile(){
      back, buyers now reach the company by the contact details themselves. */
 
   /* ---- sidebar: one place for everything a buyer needs to act ---- */
-  html += `</div><aside class="pf-side">
-    <div class="pf-side-card">
-      ${isClub ? `<h2 class="pf-sec-h">Share this project</h2>
-      ${linkBoxHtml(co.handle, co)}` : `<h2 class="pf-sec-h">Get in touch</h2>
-      ${looksEmail(co.email)
-        ? `<a class="btn btn-primary pf-cta" id="pf-email-cta"
-             href="mailto:${escapeHtml(co.email.trim())}?subject=${encodeURIComponent('Enquiry via Circuits.com: ' + co.name)}">Email ${escapeHtml(co.name)}</a>`
-        : ''}
-      ${linkBoxHtml(co.handle, co)}
-      ${person ? resumeExportHtml(person) : ''}
+  /* Get in touch is the same box on a company and a project (Jacob,
+     2026-12-18): the email button, contact rows and social links. A project
+     keeps Share this project for copying its address. */
+  const touchRows = `
       <div class="pf-rows">
         ${fitsLine(co.contact, 80) ? row('Contact', co.contact) : ''}
         ${looksPhone(co.phone) ? row('Phone', co.phone, { href: 'tel:' + co.phone.replace(/[^\d+]/g, ''), id: 'pf-phone' }) : ''}
@@ -668,8 +662,22 @@ async function initProfile(){
         ${site ? row('Website', site.replace(/^https?:\/\//, '').replace(/\/$/, ''), { href: site, id: 'pf-site', ext: true }) : ''}
         ${fitsLine(co.address, 120) ? row('Address', co.address) : ''}
       </div>
-      ${socialLinks(co.socials)}`}
+      ${socialLinks(co.socials)}`;
+  const emailCta = looksEmail(co.email)
+    ? `<a class="btn btn-primary pf-cta" id="pf-email-cta"
+         href="mailto:${escapeHtml(co.email.trim())}?subject=${encodeURIComponent('Enquiry via Circuits.com: ' + co.name)}">Email ${escapeHtml(co.name)}</a>`
+    : '';
+  html += `</div><aside class="pf-side">
+    <div class="pf-side-card">
+      <h2 class="pf-sec-h">Get in touch</h2>
+      ${emailCta}
+      ${isClub ? '' : linkBoxHtml(co.handle, co)}
+      ${!isClub && person ? resumeExportHtml(person) : ''}${touchRows}
     </div>
+    ${isClub ? `<div class="pf-side-card">
+      <h2 class="pf-sec-h">Share this project</h2>
+      ${linkBoxHtml(co.handle, co)}
+    </div>` : ''}
 
   </aside></div>
   <p class="pf-source">Details, certifications and badges on this page are supplied by the company.
