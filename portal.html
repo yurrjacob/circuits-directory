@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="/styles.css?v=3ae364d5e5">
+<link rel="stylesheet" href="/styles.css?v=6ec96acd15">
 <!-- A confirmation link is meant for /welcome, the on-boarding page. If the
      project's redirect allow list sends it here instead, forward it before
      supabase-js reads the tokens out of the address bar, hash and all, so the
@@ -929,6 +929,16 @@
   <div class="panel" data-adm="clubup">
     <div class="panel-head"><h2>Badges &amp; Upgrades</h2><span class="hint">Upgrade Requests From Projects, And Every Project Keyword With A Badge, Banner Or Locked Position. Badge, Lock And Edit Apply One Directly</span></div>
     <div class="panel-body">
+      <!-- Project Badges (Jacob, 2026-12-18): one row per project; staff type
+           the text and pick Gold, Silver, Bronze or one of nine colours -->
+      <h3 class="adm-sub">Project Badges</h3>
+      <div class="table-scroll">
+        <table class="dash-table">
+          <thead><tr><th>Project</th><th>Badge</th><th>Preview</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="pjb-body"></tbody>
+        </table>
+      </div>
+      <div id="pjb-empty" class="empty-line" style="display:none">No Projects Yet.</div>
       <h3 class="adm-sub">Requests</h3>
       <div class="table-scroll">
         <table class="dash-table">
@@ -958,7 +968,7 @@
       <h3 class="adm-sub">Waiting For Approval</h3>
       <div class="table-scroll">
         <table class="dash-table">
-          <thead><tr><th>Organization</th><th>Name</th><th>Role</th><th>Email</th><th>Profile URL</th><th>Confirmed</th><th>Badge</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Organization</th><th>Name</th><th>Role</th><th>Email</th><th>Profile URL</th><th>Confirmed</th><th>Actions</th></tr></thead>
           <tbody id="cp-pending-body"></tbody>
         </table>
       </div>
@@ -966,7 +976,7 @@
       <h3 class="adm-sub">Live Team Members</h3>
       <div class="table-scroll">
         <table class="dash-table">
-          <thead><tr><th>Organization</th><th>Name</th><th>Role</th><th>Email</th><th>Profile URL</th><th>Confirmed</th><th>Badge</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Organization</th><th>Name</th><th>Role</th><th>Email</th><th>Profile URL</th><th>Confirmed</th><th>Actions</th></tr></thead>
           <tbody id="cp-body"></tbody>
         </table>
       </div>
@@ -1091,7 +1101,7 @@
 <script src="/store.js?v=0fc35e8e92"></script>
 <script src="/app.js?v=96abea23dc"></script>
 <script src="/portal.js?v=0562c65bab"></script>
-<script src="/admin.js?v=bc8d505c73"></script>
+<script src="/admin.js?v=acf091070e"></script>
 <script>
 /* Save profile, Save club and Save members all run the one save. Save club
    was never wired, so pressing it did nothing (Jacob, 2026-10-12: "Save

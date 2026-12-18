@@ -342,8 +342,68 @@ function renderClubKeywords(){
   $('ck-hint').textContent = pend.length ? pend.length + (pend.length === 1 ? ' project keyword waiting for approval' : ' project keywords waiting for approval')
     : live.length + (live.length === 1 ? ' live project keyword' : ' live project keywords');
 }
+/* Project badges (Jacob, 2026-12-18): one row per project, the badge its
+   page shows beside the title. Text typed by staff; Gold, Silver and Bronze
+   first, then nine colours across the spectrum. Save Badge and Remove Badge
+   write companies.club_badge; only staff can (guard_talent_staff_fields). */
+const BADGE_COLORS = [['Gold', '#b8860b'], ['Silver', '#8a9199'], ['Bronze', '#a0522d'],
+  ['Red', '#c5221f'], ['Orange', '#b45309'], ['Lime', '#4d7c0f'], ['Green', '#15803d'], ['Teal', '#0f766e'],
+  ['Blue', '#1d4ed8'], ['Indigo', '#4338ca'], ['Purple', '#7e22ce'], ['Pink', '#be185d']];
+function projectBadgeRow(c){
+  const s = esc(c.slug), b = c.club_badge || {};
+  const color = /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color.toLowerCase() : BADGE_COLORS[0][1];
+  const text = (b.text || '').trim();
+  return `<tr>
+      ${whoCell(c.name, `<a href="/${esc(c.handle || c.slug)}" target="_blank" rel="noopener"><b>${esc(c.name)}</b></a>`, `<span class="cell-muted">${esc(c.college_name || '')}</span>`, [c.handle, c.slug], c.logo)}
+      <td class="pbadge-cell"><input type="text" class="adm-cell-in" id="pjb-t-${s}" value="${esc(text)}" placeholder="Badge text, e.g. 1st Place" maxlength="40" aria-label="Badge text for ${esc(c.name)}" oninput="projectBadgePreview('${s}')">
+        <div class="pbadge-swatches" role="radiogroup" aria-label="Badge colour for ${esc(c.name)}">${BADGE_COLORS.map(([n, hex]) =>
+          `<button type="button" class="pbadge-sw${hex === color ? ' on' : ''}" style="background:${hex}" title="${n}" aria-label="${n}" aria-checked="${hex === color}" role="radio" data-hex="${hex}" onclick="pickProjectBadgeColor('${s}', '${hex}')"></button>`).join('')}</div>
+        <input type="hidden" id="pjb-c-${s}" value="${esc(color)}"></td>
+      <td><span class="pf-club-badge pbadge-prev" id="pjb-p-${s}" style="background:${esc(color)}"${text ? '' : ' hidden'}>${esc(text)}</span>${text ? '' : `<span class="cell-muted" id="pjb-none-${s}">No badge</span>`}</td>
+      <td>${c.club_status === 'Approved' ? 'Live' : esc(c.club_status || 'Pending')}</td>
+      <td class="row-actions"><button class="mini-btn green" onclick="saveProjectBadgeUI('${s}')">Save Badge</button>
+        <button class="mini-btn" onclick="removeProjectBadgeUI('${s}')"${text ? '' : ' disabled'}>Remove Badge</button></td></tr>`;
+}
+function projectBadgePreview(slug){
+  const t = document.getElementById('pjb-t-' + slug), c = document.getElementById('pjb-c-' + slug), pv = document.getElementById('pjb-p-' + slug), none = document.getElementById('pjb-none-' + slug);
+  if(!t || !c || !pv) return;
+  const text = t.value.trim();
+  pv.textContent = text; pv.style.background = c.value; pv.hidden = !text;
+  if(none) none.hidden = !!text;
+}
+function pickProjectBadgeColor(slug, hex){
+  const c = document.getElementById('pjb-c-' + slug); if(!c) return;
+  c.value = hex;
+  const row = c.closest('td');
+  row.querySelectorAll('.pbadge-sw').forEach(b => { const on = b.dataset.hex === hex; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+  projectBadgePreview(slug);
+}
+async function saveProjectBadgeUI(slug){
+  const c = allClubs.find(x => x.slug === slug); if(!c) return;
+  const t = document.getElementById('pjb-t-' + slug), col = document.getElementById('pjb-c-' + slug);
+  const text = t ? t.value.trim() : '';
+  if(!text){ tell('Type the badge text first, or use Remove Badge.'); if(t) t.focus(); return; }
+  const color = col && BADGE_COLORS.some(([, h]) => h === col.value) ? col.value : BADGE_COLORS[0][1];
+  const err = await updateClubPeople(slug, { club_badge: { text, color } });
+  if(err){ tell('Could not save: ' + err); return; }
+  if(typeof toast === 'function') toast('Badge saved on ' + c.name + '.', true);
+  await reloadClubs();
+}
+async function removeProjectBadgeUI(slug){
+  const c = allClubs.find(x => x.slug === slug); if(!c) return;
+  if(!await askConfirm('Remove the badge from ' + c.name + '?')) return;
+  const err = await updateClubPeople(slug, { club_badge: null });
+  if(err){ tell('Could not remove: ' + err); return; }
+  if(typeof toast === 'function') toast('Badge removed from ' + c.name + '.', true);
+  await reloadClubs();
+}
 function renderClubUpgrades(){
   const rb = $('cu-req-body'), lb = $('cu-live-body'); if(!rb || !lb) return;
+  const bb = $('pjb-body');
+  if(bb){
+    bb.innerHTML = allClubs.map(projectBadgeRow).join('');
+    $('pjb-empty').style.display = allClubs.length ? 'none' : 'block';
+  }
   const reqs = openUpgrades.filter(r => clubSlugs.has(r.company_slug));
   rb.innerHTML = reqs.map(upgradeRow).join('');
   $('cu-req-empty').style.display = reqs.length ? 'none' : 'block';
@@ -366,8 +426,9 @@ function clubPeopleRows(){
 }
 function personBadgeDefault(r){ return r.c.name || 'Team Member'; }
 function personRow(r, pending){
-  const p = r.p, b = p.badge || {}, k = esc(r.key);
-  const color = /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : '#3f6300';
+  /* no Badge column (Jacob, 2026-12-18): a project's badge is set once, on
+     Badges & Upgrades; a badge already saved on a person stays as it is */
+  const p = r.p, k = esc(r.key);
   return `<tr class="${pending ? 'row-waiting' : ''}">
       <td><a href="/${esc(r.c.handle || r.c.slug)}" target="_blank" rel="noopener">${esc(r.c.name)}</a><br><span class="cell-muted">${esc(r.c.college_name || '')}</span></td>
       ${whoCell(p.name || p.handle, '<b>' + esc(p.name || p.handle) + '</b>', '', [p.handle])}
@@ -375,11 +436,9 @@ function personRow(r, pending){
       <td class="cell-muted">${clubEmails[r.c.slug + ':' + p.id] ? `<a href="mailto:${esc(clubEmails[r.c.slug + ':' + p.id])}">${esc(clubEmails[r.c.slug + ':' + p.id])}</a>` : 'none'}</td>
       <td>${p.handle ? `<a href="/${esc(p.handle)}" target="_blank" rel="noopener">circuits.com/${esc(p.handle)}</a>` : '<span class="cell-muted">none, named only</span>'}</td>
       <td>${p.confirmed ? '<b>Yes</b>' : '<span class="cell-muted">No</span>'}</td>
-      <td><span class="adm-badge-edit"><input type="text" id="pb-t-${k}" value="${esc(b.text || '')}" placeholder="${esc(personBadgeDefault(r))}" data-fallback maxlength="40" aria-label="Badge text" oninput="badgePreview(this)"><input type="color" id="pb-c-${k}" value="${esc(color)}" aria-label="Badge colour" oninput="badgePreview(this)"></span>
-        <span class="adm-badge-prev" style="color:${esc(color)}">${esc(b.text || personBadgeDefault(r))}</span></td>
       <td class="row-actions">
-        ${pending ? `<button class="mini-btn green" onclick="approvePersonUI('${k}')">Approve</button><button class="mini-btn" onclick="savePersonBadgeUI('${k}')">Save Badge</button><button class="mini-btn" onclick="denyPersonUI('${k}')">Deny</button>`
-          : `<button class="mini-btn green" onclick="savePersonBadgeUI('${k}')">Save Badge</button><button class="mini-btn" onclick="denyPersonUI('${k}')">Unapprove</button>`}
+        ${pending ? `<button class="mini-btn green" onclick="approvePersonUI('${k}')">Approve</button><button class="mini-btn" onclick="denyPersonUI('${k}')">Deny</button>`
+          : `<button class="mini-btn" onclick="denyPersonUI('${k}')">Unapprove</button>`}
         <button class="mini-btn danger" onclick="removePersonUI('${k}')">Remove</button></td></tr>`;
 }
 async function renderClubPeople(){
@@ -410,14 +469,8 @@ async function changePerson(key, fn, done){
   if(done && typeof toast === 'function') toast(done, true);
   await reloadClubs();
 }
-function badgeFromRow(key){
-  const t = document.getElementById('pb-t-' + key), c = document.getElementById('pb-c-' + key);
-  const text = t ? t.value.trim() : '', color = c && /^#[0-9a-f]{6}$/i.test(c.value) ? c.value : '';
-  return text ? Object.assign({ text }, color ? { color } : {}) : null;
-}
 async function approvePersonUI(key){
-  const badge = badgeFromRow(key);
-  await changePerson(key, p => { p.status = 'Approved'; if(badge) p.badge = badge; }, 'Approved. Their badge is on their profile.');
+  await changePerson(key, p => { p.status = 'Approved'; }, 'Approved. Their badge is on their profile.');
 }
 async function denyPersonUI(key){
   const [slug, list, id] = String(key).split('|');
@@ -425,10 +478,6 @@ async function denyPersonUI(key){
   const p = (c[list] || []).find(x => x && x.id === id); if(!p) return;
   if(!await askConfirm('Deny ' + (p.name || p.handle) + ' on ' + c.name + '? They stay on the club\'s list but carry no badge.')) return;
   await changePerson(key, q => { q.status = 'Denied'; }, 'Denied.');
-}
-async function savePersonBadgeUI(key){
-  const badge = badgeFromRow(key);
-  await changePerson(key, p => { if(badge) p.badge = badge; else delete p.badge; }, 'Badge saved.');
 }
 async function removePersonUI(key){
   const [slug, list, id] = String(key).split('|');
@@ -1680,6 +1729,6 @@ Object.assign(window, {
   badgePreview,
   editListing, editBadge, removeListing, togglePause, lockListing,
   approveApp, rejectApp, setSuspended, approveJob, closeJob, approveUpgrade, denyUpgrade, sendNotificationUI, notifyAudienceUI, setRecruitStatus, deleteCompanyUI, setClubStatusUI, toggleProjectUI, deleteProjectUI, setProfileSuspendedUI,
-  approvePersonUI, denyPersonUI, savePersonBadgeUI, removePersonUI, saveClubAppUI, approveClubAppUI
+  approvePersonUI, denyPersonUI, removePersonUI, projectBadgePreview, pickProjectBadgeColor, saveProjectBadgeUI, removeProjectBadgeUI, saveClubAppUI, approveClubAppUI
 });
 })();

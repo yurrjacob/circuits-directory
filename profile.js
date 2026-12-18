@@ -527,6 +527,8 @@ async function initProfile(){
   </div>`) + `
   <div class="pf-layout"><div class="pf-main">`;
 
+  /* only the owner and staff can open a project waiting for approval (2026-12-18) */
+  if(isClub && co.club_status !== 'Approved') html += `<p class="pf-pending-note">Waiting for Circuits.com to approve this project. Only you and Circuits.com can see this page until then.</p>`;
   /* ---- about ---- */
   html += section('About ' + co.name, co.description
     ? `<p class="pf-prose">${escapeHtml(co.description).replace(/\n+/g, '</p><p class="pf-prose">')}</p>` : '');

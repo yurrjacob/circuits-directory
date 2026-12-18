@@ -744,3 +744,26 @@ revoke all on function public.my_team_invites() from public;
 revoke all on function public.respond_team_invite(text, boolean) from public;
 grant execute on function public.my_team_invites() to authenticated;
 grant execute on function public.respond_team_invite(text, boolean) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 2026-12-18 (Jacob): a project and its keywords go live only once approved.
+-- Keywords were already gated (applications: public_read_approved, and the
+-- insert and billing guards force Pending for owners). The project page itself
+-- was readable by anyone while Pending; now a club row, and its build rows,
+-- are public only once club_status = 'Approved'. Owner and staff still see it.
+create or replace function public.company_public(p_slug text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from companies c where c.slug = p_slug and c.suspended_at is null
+                 and (c.kind is distinct from 'club' or c.club_status = 'Approved'));
+$$;
+revoke execute on function public.company_public(text) from public;
+grant execute on function public.company_public(text) to anon, authenticated;
+
+drop policy if exists companies_read on public.companies;
+create policy companies_read on public.companies for select
+  using ((suspended_at is null and (kind is distinct from 'club' or club_status = 'Approved'))
+         or owns_company(slug) or is_staff());
+
+drop policy if exists projects_read on public.projects;
+create policy projects_read on public.projects for select
+  using ((published and company_public(company_slug)) or owns_company(company_slug) or is_staff());

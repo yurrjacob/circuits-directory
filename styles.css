@@ -3218,3 +3218,14 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 /* Admin review lists: a request whose company points to a Terms 7a country
    (2026-12-14). Hover shows why. */
 .sanc-flag{display:inline-block;margin-top:5px;background:#b3261e;color:#fff;font-size:.66rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:4px;cursor:help;white-space:nowrap}
+
+/* a project waiting for approval, seen by its owner (2026-12-18) */
+.pf-pending-note{margin:0 0 18px;padding:12px 16px;border-radius:10px;background:#fff8e1;border:1px solid #f0d58a;color:#5c4400;font-size:.92rem}
+
+/* Admin, Project Badges (2026-12-18): Gold, Silver, Bronze, then nine colours */
+.pbadge-cell{min-width:240px}
+.pbadge-swatches{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pbadge-sw{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+.pbadge-sw.on{box-shadow:0 0 0 2px var(--dark)}
+.pbadge-sw:nth-child(3){margin-right:10px}
+.pbadge-prev[hidden]{display:none}
