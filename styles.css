@@ -1893,7 +1893,7 @@ select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{
    page gets it without editing each header. */
 .nav-burger{display:none;background:none;border:1px solid rgba(255,255,255,.25);border-radius:8px;
   color:#e8eaed;width:40px;height:36px;cursor:pointer;align-items:center;justify-content:center;flex:0 0 auto}
-.nav-burger svg{display:block}
+.nav-burger svg{display:block;width:22px;height:22px;padding:0;gap:0}   /* .bars is also the stats chart's class; keep its height and padding off the icon */
 .nav-burger .x{display:none}
 body.nav-open .nav-burger .bars{display:none}
 body.nav-open .nav-burger .x{display:block}
@@ -3247,7 +3247,14 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
   .club-table .co-logo{width:40px;height:40px}
   /* Check and Add sit under the box at a thumb-sized height */
   .kw-input-row .mini-btn,.form-wrap .kw-input-row .mini-btn{flex:1 1 0;min-height:44px;padding:10px 18px}
-  /* the menu icon sits centred in a full-size button; it rode at the top */
   .nav-burger{width:44px;height:40px;padding:0}
-  .nav-burger svg{flex:none;align-self:center}
+  /* bigger tap targets: footer links, the Popular line, the brand, checkboxes, Pause */
+  .footer .flinks{gap:4px 14px}
+  .footer .flinks a{display:inline-block;padding:11px 0}
+  .footer .flinks a.foot-cta{padding:9px 14px}
+  .popular a{padding:8px 4px}
+  .topbar .brand > a{display:inline-block;padding:8px 0}
+  input[type=checkbox]:not(.cb-switch > input){width:20px;height:20px;flex:none}
+  .subbar .mini-btn{min-height:32px;padding:6px 16px}
+  .club-table .web-link{display:inline-block;padding:4px 0}
 }
