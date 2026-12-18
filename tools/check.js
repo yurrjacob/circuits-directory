@@ -387,6 +387,11 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     /* the Project Badge starts blank; staff type it (2026-11-23 list), and the page shows none until they do */
     assert.ok(/const text = \(b\.text \|\| ''\)\.trim\(\);/.test(aj) && /co\.club_status === 'Approved' && cbText \?/.test(fs.readFileSync(path.join(ROOT, 'profile.js'), 'utf8')), 'the Project Badge is pre-filled again, or shows without text');
     assert.ok(!/savePersonBadgeUI|id="pb-t-/.test(aj) && !/<th>Confirmed<\/th><th>Badge<\/th>/.test(fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8')) && /function badgePreview\(inp\)/.test(aj), 'Team Members has a Badge column again (removed 2026-12-18)');
+    /* free caps (Jacob, 2026-12-18): 10 keywords, 10 parts, 10 project keywords; more is on Upgrades */
+    { const jn = fs.readFileSync(path.join(ROOT, 'join.html'), 'utf8'), pjs = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
+      assert.ok(/const KW_ROOM = Math\.max\(0, 10 - KW_USED\), PART_ROOM = Math\.max\(0, 10 - PART_USED\);/.test(jn) && /if\(kws\.length >= KW_ROOM\)\{ capMsg\(err, 'keywords'\); return; \}/.test(jn) && /\/portal#upgrades/.test(jn) && /free_limit/.test(jn), 'the join page no longer counts the free caps across the profile or points to Upgrades');
+      assert.ok(/const FREE_CAP = 10;/.test(pjs) && /href="\/portal#upgrades" data-go-tab="upgrades"/.test(pjs) && /addButton\('\+ Add keywords', '\/join\?club='/.test(pjs), 'the dashboard add buttons no longer lead to Upgrades at the cap');
+      assert.ok(/raise exception 'free_limit_%'/.test(fs.readFileSync(path.join(ROOT, 'tools', 'parts.sql'), 'utf8')), 'the free cap is not recorded in tools/parts.sql'); }
     /* Project Badges on Badges & Upgrades (2026-12-18): Gold, Silver, Bronze and nine colours, Save and Remove */
     assert.ok(/const BADGE_COLORS = \[\['Gold', [^\]]*\], \['Silver', [^\]]*\], \['Bronze', /.test(aj) && (aj.match(/BADGE_COLORS = \[[\s\S]*?\]\];/)[0].match(/'#[0-9a-f]{6}'/g) || []).length === 12 && /id="pjb-body"/.test(fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8')) && /saveProjectBadgeUI/.test(aj) && /removeProjectBadgeUI/.test(aj), 'Project Badges lost its colours (Gold, Silver, Bronze plus nine), its table, or Save and Remove Badge');
     assert.ok(/<th>Build Name<\/th><th>Project Title<\/th><th>Organization or University Name<\/th><th># of Parts Listed<\/th>/.test(ph), 'the Showcase columns are not Build Name, Project Title, Organization or University Name, # of Parts Listed');
@@ -514,7 +519,7 @@ assert.ok(/<body class="home-page">/.test(fs.readFileSync(path.join(ROOT, 'index
   assert.ok(/if\(s\.id !== 'step-kw' && s\.id !== 'step-ideas'\) s\.hidden = true;/.test(jn), 'the club keyword form shows more than the keywords and message steps');
   const pj = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
   /* one keyword list with each keyword's status since 2026-12-01 */
-  assert.ok(/<ul class="pt-ckw-list">/.test(pj) && /href="\/join\?club=\$\{encodeURIComponent\(PT\.co\.slug\)\}">\+ Add keywords<\/a>/.test(pj), 'a project lost its keyword list or its + Add keywords link');
+  assert.ok(/<ul class="pt-ckw-list">/.test(pj) && /addButton\('\+ Add keywords', '\/join\?club=' \+ encodeURIComponent\(PT\.co\.slug\), n, 'keywords'\)/.test(pj), 'a project lost its keyword list or its + Add keywords link');
 }
 
 /* How It Works was merged into About; the old URL must still point somewhere */
@@ -1794,13 +1799,13 @@ const portalListings = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
 /* Your Listings (Jacob, 2026-09-03): the listings with their upgrades, then a
    Get Listed call to action pointing at the page; no inline request form */
 assert.ok(/data-tab="listings">(?:<svg[\s\S]*?<\/svg>)?Listings</.test(portalListings), 'the Listings tab is not called Listings');
-assert.ok(/<a class="btn btn-primary" href="\$\{addHref \|\| '\/join'\}">\$\{addLabel\}<\/a>/.test(fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8')), 'Listings lost its add buttons to Get Listed');
+assert.ok(/: `<a class="btn btn-primary" href="\$\{href\}">\$\{label\}<\/a>`;/.test(fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8')) && /\$\{addButton\(addLabel, addHref \|\| '\/join', capHeld\(list\), what\)\}/.test(fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8')), 'Listings lost its add buttons to Get Listed');
 assert.ok(!/id="al-input"|id="pt-addkw"/.test(portalListings) && !/function wireAddListing/.test(fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8')), 'the inline Get another listing form is back, Get Listed is the page for that');
 const portalJsSrc = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
 assert.ok(/let tab = \(location\.hash \|\| ''\)\.replace\('#', ''\);[\s\S]{0,700}activateTab\(tab\)/.test(portalJsSrc), 'portal.js no longer opens the tab named in the hash (/portal#listings, /portal#seeking)');
 assert.ok(/company_slug: co\.slug/.test(joinHtml), 'a requested listing is not tied to the company that asked for it');
 assert.ok(/status: 'Pending'/.test(joinHtml), 'a requested listing is not filed as Pending');
-assert.ok(/kws\.length >= 10/.test(joinHtml), 'the ten-keyword cap is gone from Get Listed');
+assert.ok(/kws\.length >= KW_ROOM/.test(joinHtml), 'the ten-keyword cap is gone from Get Listed');
 
 /* --- the estimate shown on Get Listed must equal what admin bills ---
        Each keyword becomes its own application row, so extras are per keyword.
@@ -2549,7 +2554,7 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
   assert.ok(/const savingShort = u => `save \$\$\{u\.month \* 12 - u\.year\}`/.test(pj)
     && /const upHead = \(label, u\) =>/.test(pj) && /BILLING === 'year' \? ` <span class="th-save">\$\{savingShort\(u\)\}<\/span>` : ''/.test(pj),
     'the Trust Badge / Sponsor Banner / Locked Position headings do not show what yearly saves on each');
-  assert.ok(/data-go-tab="upgrades">Upgrade<\/button>/.test(pj) && /const b = e\.target\.closest\('\[data-go-tab\]'\); if\(b\) activateTab\(b\.dataset\.goTab\);/.test(pj),
+  assert.ok(/data-go-tab="upgrades">Upgrade<\/button>/.test(pj) && /const b = e\.target\.closest\('\[data-go-tab\]'\); if\(!b\) return;[\s\S]{0,300}activateTab\(b\.dataset\.goTab\);/.test(pj),
     'Listings has no Upgrade button leading to the Upgrades tab');
   assert.ok(/\.pt-tab-upgrades\{color:#1f5fbf\}/.test(ptCss) && /\.btn-upgrade\{background:#1f5fbf/.test(ptCss),
     'the Upgrades tab and its buttons are no longer blue, which is what sets them apart');

@@ -695,7 +695,12 @@ function wireTabs(){
   }));
   const go = el('pt-go-upgrades');
   if(go) go.addEventListener('click', () => activateTab('upgrades'));
-  document.addEventListener('click', e => { const b = e.target.closest('[data-go-tab]'); if(b) activateTab(b.dataset.goTab); });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-go-tab]'); if(!b) return;
+    /* a project has no Upgrades tab: its upgrades are bought from your own page (2026-12-18) */
+    if(b.dataset.goTab === 'upgrades' && PT.co && PT.co.kind === 'club'){ e.preventDefault(); openPage(ownPageSlug(), 'upgrades'); return; }
+    activateTab(b.dataset.goTab);
+  });
   el('pt-signout').addEventListener('click', async e => {
     e.preventDefault();
     if(PT_DIRTY && !confirm('You have unsaved profile changes. Sign out and lose them?')) return;
@@ -2221,13 +2226,13 @@ function listingStatusChip(l){
 function renderClubKeywords(){
   const host = el('pt-club-kw'); if(!host) return;
   if(!(PT.co && PT.co.kind === 'club')){ host.innerHTML = ''; return; }
-  const n = PT.listings.filter(l => l.status === 'Approved' || l.status === 'Pending').length;
+  const n = capHeld(PT.listings);
   const status = l => l.status === 'Approved' ? (l.paused ? '<span class="badge">Paused</span>' : '<span class="badge live">Live</span>')
     : l.status === 'Pending' ? '<span class="badge pending">In review</span>' : `<span class="badge">${escapeHtml(l.status || '')}</span>`;
   host.innerHTML = `<section class="cb-card pt-ckw-box">
       <div class="pt-lsec-head"><div><h3 class="cb-h" style="margin:0">Keywords <span class="pf-note">${n} of 10 free</span></h3>
         <p class="pt-lsec-sub">How people find this project on Global Projects.</p></div>
-        <a class="btn btn-primary" href="/join?club=${encodeURIComponent(PT.co.slug)}">+ Add keywords</a></div>
+        ${addButton('+ Add keywords', '/join?club=' + encodeURIComponent(PT.co.slug), n, 'keywords')}</div>
       ${PT.listings.length ? `<ul class="pt-ckw-list">${PT.listings.map(l => `<li><b>${l.status === 'Approved'
           ? `<a href="/clubs?q=${encodeURIComponent(l.keyword || '')}" target="_blank" rel="noopener">${escapeHtml(l.keyword || '')}</a>` : escapeHtml(l.keyword || '')}</b>${status(l)}</li>`).join('')}</ul>`
         : '<p class="pf-note pt-ckw-empty" style="margin:0">No keywords yet. Add up to 10, free; each goes live once Circuits.com approves it.</p>'}
@@ -2264,9 +2269,19 @@ function listingRows(list){
 /* Listings (dashboard simplification, 2026-12-01): one section per platform,
    each with its own add button and table: Keywords on the Listings tab,
    Parts Keywords on the Parts tab (2026-12-13) */
+/* the free caps (Jacob, 2026-12-18): 10 of each, live and waiting together;
+   at the cap the add button leads to the Upgrades tab instead */
+const FREE_CAP = 10;
+const capHeld = list => list.filter(l => l.status === 'Approved' || l.status === 'Pending').length;
+function addButton(label, href, held, what){
+  return held >= FREE_CAP
+    ? `<a class="btn btn-primary" href="/portal#upgrades" data-go-tab="upgrades" title="All ${FREE_CAP} free ${what} are in use">Get more ${what}</a>`
+    : `<a class="btn btn-primary" href="${href}">${label}</a>`;
+}
 function listingSection(title, sub, addLabel, list, empty, addHref){
-  const head = `<div class="pt-lsec-head"><div><h3 class="pt-lsec-h">${title}</h3><p class="pt-lsec-sub">${sub}</p></div>
-      <a class="btn btn-primary" href="${addHref || '/join'}">${addLabel}</a></div>`;
+  const what = title === 'Parts Keywords' ? 'parts' : 'keywords';
+  const head = `<div class="pt-lsec-head"><div><h3 class="pt-lsec-h">${title} <span class="pf-note">${capHeld(list)} of ${FREE_CAP} free</span></h3><p class="pt-lsec-sub">${sub}</p></div>
+      ${addButton(addLabel, addHref || '/join', capHeld(list), what)}</div>`;
   const body = list.length ? `<div class="table-wrap"><table class="listings-table pt-ktable pt-ltable">
       <thead><tr><th class="rank">#</th><th>${title === 'Parts Keywords' ? 'Part number' : 'Keyword'}</th><th>Upgrades</th><th></th></tr></thead>
       <tbody>${listingRows(list)}</tbody></table></div>`

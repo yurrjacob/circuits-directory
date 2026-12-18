@@ -394,6 +394,14 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
   const boxes = { banner: 'promo-check', badge: 'badge-check', lock: 'lock-check' };
   const input = el('kw-input'), tags = el('kw-tags'), err = el('kw-err');
   const say = t => { err.textContent = t; err.style.display = t ? 'block' : 'none'; };
+  /* the free caps (Jacob, 2026-12-18): 10 Directory keywords and 10 part
+     numbers a profile, 10 keywords a project, live and waiting together;
+     the database refuses more, and the way to more is the Upgrades tab */
+  const held = part => (mine || []).filter(l => !!l.is_part === part && (l.status === 'Pending' || l.status === 'Approved')).length;
+  const KW_USED = held(false), PART_USED = held(true);
+  const KW_ROOM = Math.max(0, 10 - KW_USED), PART_ROOM = Math.max(0, 10 - PART_USED);
+  const UPGRADES = ' <a href="/portal#upgrades">Get more on the Upgrades tab</a>.';
+  const capMsg = (box, what) => { box.innerHTML = 'Your ' + (club ? 'project' : 'profile') + ' has its 10 free ' + what + '.' + UPGRADES; box.style.display = 'block'; };
   const on = k => el(boxes[k]).checked;
   const drawPicks = () => {
     for(const k of Object.keys(picks)){
@@ -406,7 +414,7 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
   };
   const draw = () => {
     tags.innerHTML = kws.map((k, i) => `<span class="kw-tag"><a class="kw-check-link" href="${club ? '/clubs' : '/results'}?q=${encodeURIComponent(k)}" target="_blank" rel="noopener">${escapeHtml(k)}</a><button type="button" data-i="${i}" aria-label="Remove">&times;</button></span>`).join('');
-    el('kw-count').innerHTML = `<b>${kws.length}</b> of 10 keywords`;
+    el('kw-count').innerHTML = `<b>${KW_USED + kws.length}</b> of 10 free keywords` + (KW_USED ? ` <span class="cell-muted">(${KW_USED} already listed)</span>` : '');
     drawPicks(); quote();
   };
   const add = () => {
@@ -415,11 +423,12 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
     if(kws.includes(k)){ input.value = ''; return; }
     if(mine.some(l => !l.is_part && l.keyword_norm === normKw(k))){
       say('You already list "' + k + '". See it under Listings on your dashboard.'); return; }
-    if(kws.length >= 10){ say('Ten keywords at a time. Remove one to add another.'); return; }
+    if(kws.length >= KW_ROOM){ capMsg(err, 'keywords'); return; }
     kws.push(k); Object.values(picks).forEach(set => set.add(k));
     input.value = ''; say(''); draw(); input.focus();
   };
   el('kw-add').addEventListener('click', add);
+  if(!KW_ROOM && !PARTS) capMsg(err, 'keywords');
   input.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); add(); } });
   el('kw-check').addEventListener('click', () => { const k = cleanKw(input.value); if(!k){ input.focus(); return; } window.open((club ? '/clubs' : '/results') + '?q=' + encodeURIComponent(k), '_blank', 'noopener'); });
   tags.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
@@ -430,7 +439,7 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
   const pSay = t => { pErr.textContent = t; pErr.style.display = t ? 'block' : 'none'; };
   const pDraw = () => {
     pTags.innerHTML = parts.map((k, i) => `<span class="kw-tag part-tag"><a class="kw-check-link" href="/parts?q=${encodeURIComponent(k)}" target="_blank" rel="noopener">${escapeHtml(k)}</a><button type="button" data-i="${i}" aria-label="Remove">&times;</button></span>`).join('');
-    el('part-count').innerHTML = `<b>${parts.length}</b> of 10 parts`;
+    el('part-count').innerHTML = `<b>${PART_USED + parts.length}</b> of 10 free parts` + (PART_USED ? ` <span class="cell-muted">(${PART_USED} already listed)</span>` : '');
   };
   const pAdd = () => {
     const list = pInput.value.split(/[,;\n]+/).map(cleanPart).filter(k => partKey(k).length >= 2);
@@ -438,12 +447,16 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
     for(const k of list){
       if(parts.some(p => partKey(p) === partKey(k))) continue;
       if(mine.some(l => l.is_part && partKey(l.keyword) === partKey(k))){ msg = 'You already list "' + k + '". See it under Parts on your dashboard.'; continue; }
-      if(parts.length >= 10){ msg = 'Ten parts at a time. Remove one to add another.'; left.push(k); continue; }
+      if(parts.length >= PART_ROOM){ msg = 'cap'; left.push(k); continue; }
       parts.push(k);
     }
-    pInput.value = left.join(', '); pSay(msg); pDraw(); pInput.focus();
+    pInput.value = left.join(', ');
+    if(msg === 'cap') capMsg(pErr, 'part numbers'); else pSay(msg);
+    pDraw(); pInput.focus();
   };
   el('part-add').addEventListener('click', pAdd);
+  if(!PART_ROOM && !club) capMsg(pErr, 'part numbers');
+  pDraw(); draw();
   pInput.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); pAdd(); } });
   el('part-check').addEventListener('click', () => { const k = cleanPart(pInput.value.split(/[,;\n]+/)[0]); if(!k){ pInput.focus(); return; } window.open('/parts?q=' + encodeURIComponent(k), '_blank', 'noopener'); });
   pTags.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; parts.splice(+b.dataset.i, 1); pDraw(); });
@@ -544,7 +557,14 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
       .concat(parts.map(k => Object.assign({}, base, { keyword: k, is_part: true, banner: false, badge: null })));
     const btn = el('j-submit'); btn.disabled = true; btn.textContent = 'Sending…';
     try{ await addApplicationRows(rows); }
-    catch(ex){ btn.disabled = false; btn.textContent = 'Submit Request'; say((ex && ex.message) || 'Could not send that just now. Try again in a moment.'); return; }
+    catch(ex){
+      btn.disabled = false; btn.textContent = 'Submit Request';
+      const m = (ex && ex.message) || '';
+      if(/free_limit_parts/.test(m)) capMsg(pErr, 'part numbers');
+      else if(/free_limit/.test(m)) capMsg(err, 'keywords');
+      else say(m || 'Could not send that just now. Try again in a moment.');
+      return;
+    }
     /* a club request is announced by the database to staff ("New club keyword
        request"), and the listing-request mail would send a second copy */
     if(!club) notifyListingRequest(base.email, base.company);

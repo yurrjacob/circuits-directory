@@ -179,3 +179,43 @@ begin
     execute d;
   end if;
 end $do$;
+
+-- ---------------------------------------------------------------------------
+-- Free caps (Jacob, 2026-12-18): a profile holds at most 10 Directory keywords
+-- and 10 part numbers, and a project 10 project keywords, live and waiting
+-- together. The 11th is refused for an owner (free_limit_keywords,
+-- free_limit_parts, free_limit_project); the pages point to /portal#upgrades.
+-- Staff can still add past the cap from Manage Accounts.
+create or replace function public.guard_application_insert()
+ returns trigger language plpgsql security definer set search_path to 'public'
+as $function$
+declare n int;
+begin
+  if is_staff() then return new; end if;
+  if current_setting('circuits.signup_kw', true) = 'on' then
+    new.status := 'Pending';
+    new.listing_price := null; new.banner_price := null; new.badge_price := null;
+    new.fee := null; new.locked_position := null; new.paused := false;
+    return new;
+  end if;
+  if new.company_slug is not null and not owns_company(new.company_slug) then
+    raise exception 'That company is not yours to list.' using errcode = 'check_violation';
+  end if;
+  if new.company_slug is not null then
+    select count(*) into n from applications a
+     where a.company_slug = new.company_slug and a.status in ('Pending', 'Approved')
+       and coalesce(a.is_part, false) = coalesce(new.is_part, false);
+    if n >= 10 then
+      raise exception 'free_limit_%', case when new.is_part then 'parts' when new.is_club then 'project' else 'keywords' end
+        using errcode = 'check_violation', hint = 'Free listings stop at 10. More are on the Upgrades tab: /portal#upgrades';
+    end if;
+  end if;
+  new.status          := 'Pending';
+  new.listing_price   := null;
+  new.banner_price    := null;
+  new.badge_price     := null;
+  new.fee             := null;
+  new.locked_position := null;
+  new.paused          := false;
+  return new;
+end $function$;
