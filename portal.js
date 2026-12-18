@@ -517,6 +517,15 @@ function applyPageMode(co){
   const form = document.querySelector('#tab-profile > .pf-form, #pt-club-details-host > .pf-form');
   const host = club ? el('pt-club-details-host') : el('tab-profile');
   if(form && host && form.parentElement !== host) host.appendChild(form);
+  /* Details (Jacob, 2026-12-18): a project's contact person, phone, email,
+     website and address sit in a Details box of their own; a profile keeps
+     them in Your details, where a marker holds each one's place */
+  const pcGrid = el('pt-proj-contact-grid');
+  if(pcGrid) ['f-contact', 'f-phone', 'f-email', 'f-website', 'f-address'].forEach(id => {
+    const f = el(id) && el(id).closest('.auth-field'); if(!f) return;
+    if(!f.__mark){ f.__mark = document.createComment(id); f.before(f.__mark); }
+    if(club) pcGrid.appendChild(f); else if(f.previousSibling !== f.__mark) f.__mark.after(f);
+  });
   /* a project's organization sits beside its name (2026-12-01); the field
      goes back to its own card for anything else */
   const orgF = el('f-college') && el('f-college').closest('.auth-field'), nameF = el('f-name') && el('f-name').closest('.auth-field');
@@ -733,7 +742,7 @@ async function loadCompany(slug){
   renderShare();
   renderProjectList();
   wireProjectsUi();
-  renderInvites();
+  renderTeamInvites();
 }
 
 /* Applying used to end in silence: the supplier refreshed the portal hoping,
@@ -1545,7 +1554,9 @@ const REQUIRED_FIELDS = ['f-name', 'f-contact', 'f-email'];
 function markMissing(){
   REQUIRED_FIELDS.forEach(id => {
     const i = el(id); const box = i && i.closest('.auth-field');
-    if(box) box.classList.toggle('is-missing', !i.value.trim());
+    /* a project needs only its name (contact and email are optional there) */
+    const optional = id !== 'f-name' && document.body.classList.contains('club-mode');
+    if(box) box.classList.toggle('is-missing', !optional && !i.value.trim());
   });
   const tb = el('f-title-box');
   if(tb) tb.classList.toggle('is-missing', !titleSource());
@@ -2265,7 +2276,7 @@ function listingSection(title, sub, addLabel, list, empty, addHref){
 /* the dashboard head (2026-12-01): logo, name, address and what is live */
 /* Team invites (2026-12-01): a project that added this person waits for them
    to Accept or Decline, here at the top of every tab of their own dashboard */
-async function renderInvites(){
+async function renderTeamInvites(){
   const host = el('pt-invites'); if(!host) return;
   const list = await fetchTeamInvites();
   host.hidden = !list.length;
@@ -2283,7 +2294,7 @@ async function renderInvites(){
     const err = await respondTeamInvite(b.dataset.inviteYes || b.dataset.inviteNo, !!y);
     if(err){ b.disabled = false; toast(err, false); return; }
     toast(y ? 'You joined the team. It shows on your profile once Circuits.com approves it.' : 'Invite declined.', true);
-    renderInvites();
+    renderTeamInvites();
   };
 }
 function renderHead(){

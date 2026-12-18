@@ -981,7 +981,7 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
      page, and register_company never seeds a contact */
   const portalHtmlReq = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
   for (const id of ['f-contact', 'f-email']) {
-    assert.ok(new RegExp(`<label for="${id}">[^<]*<span class="req">\\*</span></label><input id="${id}"[^>]*\\brequired\\b`).test(portalHtmlReq),
+    assert.ok(new RegExp(`<label for="${id}">(?:<span data-club-text="[^"]*">)?[^<]*(?:</span>)? <span class="req"(?: data-club-text="")?>\\*</span></label><input id="${id}"[^>]*\\brequired\\b`).test(portalHtmlReq),
       `Profile Details no longer marks ${id} as required`);
   }
   /* companies only since 2026-12-01: a project page has no contact person or public email */
@@ -1058,6 +1058,17 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
     assert.ok(/create table if not exists public\.club_invites/.test(sql) && /revoke all on public\.club_invites from public, anon, authenticated/.test(sql), 'club_invites must exist with no direct grants');
     assert.ok(/const INVITE_OK = t => \/\^\[a-f0-9\]\{32,64\}\$\//.test(st) && /async function acceptClubInvite/.test(st) && /async function clubInviteInfo/.test(st), 'store.js lost the invite functions or their token check');
     assert.ok(/id="pt-club-invites"/.test(ph) && /function renderInvites/.test(pj), 'the invite card is gone from the College Club tab');
+    /* two functions of one name: the later one silently wins, which is how the
+       project's invite link stopped drawing (2026-12-18) */
+    for (const f of ['portal.js', 'admin.js', 'app.js', 'store.js', 'nav.js', 'profile.js']) {
+      const names = (fs.readFileSync(path.join(ROOT, f), 'utf8').match(/^(?:async )?function [A-Za-z0-9_$]+/gm) || []).map(x => x.split(' ').pop());
+      const dup = names.filter((n, i) => names.indexOf(n) !== i);
+      assert.ok(!dup.length, f + ' declares the same function twice: ' + dup.join(', '));
+    }
+    /* a project's Details box, banner and Social Profiles (Jacob, 2026-12-18) */
+    assert.ok(/id="pt-proj-contact-grid"/.test(ph) && /\['f-contact', 'f-phone', 'f-email', 'f-website', 'f-address'\]\.forEach/.test(pj) && /data-club-text="About, Logo &amp;amp; Banner"/.test(ph), 'the project Details box or the About, Logo & Banner title is gone');
+    { const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+      assert.ok(!/body\.club-mode [^{]*(#pt-cover|#f-socials|#f-contact)[^{]*\{display:none/.test(css), 'a project page hides its banner, Social Profiles or contact fields again'); }
     assert.ok(/id="r-invite"/.test(rd('register.html')) && /function initRegisterInvite/.test(rd('app.js')) && /acceptPendingInvite/.test(rd('welcome.html')), 'the invite flow lost the register banner or the welcome acceptance');
     assert.ok(/kind in \('company','club'\)/.test(sql) && /show_clubs boolean/.test(sql) && /grant select \(skills, show_clubs\)/.test(sql),
       'clubs.sql must flag club pages, add the privacy switch and grant the new profile columns');

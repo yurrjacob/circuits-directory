@@ -3031,23 +3031,17 @@ body.club-mode:not(.admin-view) #tab-members{padding-top:26px}
 /* A project page (2026-12-01) is one build: the company and club fields stay
    in the form for companies but never show on a project page, and one Save
    project at the bottom saves it all. */
-body.club-mode .pt-dgrid > .auth-field:has(#f-contact),
-body.club-mode .pt-dgrid > .auth-field:has(#f-email),
-body.club-mode .pt-dgrid > .auth-field:has(#f-website),
-body.club-mode .pt-dgrid > .auth-field:has(#f-phone),
-body.club-mode .pt-dgrid > .auth-field:has(#f-address),
 body.club-mode .pt-dgrid > .auth-field:has(#f-founded),
 body.club-mode .pt-dgrid > .auth-field:has(#f-employees),
 body.club-mode .pt-dgrid + .pf-note,
-body.club-mode .pt-brand-pair > .auth-field:has(#pt-cover),
-body.club-mode .pf-form .cb-card:has(#f-socials),
 body.club-mode .pf-form > .pt-save-row,
 body.club-mode #pt-club-intro,
 body.club-mode #tab-club .cb-logo-row:has(#pt-college-logo),
 body.club-mode #tab-club .auth-field:has(#f-other-link),
 body.club-mode #tab-club .cb-card:has(#f-join),
 body.club-mode #tab-club .cb-save:has(.pt-save-club){display:none}
-body.club-mode .pt-brand-pair{grid-template-columns:minmax(0,1fr)}
+/* a project shows Details, its banner and Social Profiles (2026-12-18) */
+body:not(.club-mode) .pt-proj-contact{display:none}
 body.club-mode #tab-club .cb-grid{grid-template-columns:minmax(0,1fr)}
 
 /* the build: pictures and videos as tiles, then + Add (upload or link) */
