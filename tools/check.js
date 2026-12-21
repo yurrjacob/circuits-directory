@@ -367,8 +367,8 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
       assert.ok(aj.includes(`act === '${act}'`) && (aj.includes(`data-acc="${act}"`) || act === 'suspend'), 'the Manage Accounts ' + act + ' button is not wired');
     assert.ok(/sb\.rpc\('admin_add_keywords'/.test(st) && /action: 'admin_set_email'/.test(st) && /Authorization: 'Bearer ' \+ token/.test(st), 'Manage Accounts no longer adds keywords through the database or changes the sign-in email through the auth function');
     { const adm = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
-      assert.ok(/sb\.rpc\('admin_add_parts'/.test(st) && /data-acc="add-part"/.test(adm) && /act === 'add-part' \|\| act === 'approve-part'/.test(adm) && /adminAddParts\(a\.user_id, parts\)/.test(adm)
-        && /function public\.admin_add_parts\(p_user uuid, p_parts text\[\]\)/.test(fs.readFileSync(path.join(ROOT, 'tools/parts.sql'), 'utf8')),
+      assert.ok(/sb\.rpc\('admin_add_parts'/.test(st) && /data-acc="add-part"/.test(adm) && /act === 'add-part' \|\| act === 'approve-part'/.test(adm) && /adminAddParts\(a\.user_id, parts, a\.page \? a\.company_slug : null\)/.test(adm)
+        && /function public\.admin_add_parts\(p_user uuid, p_parts text\[\], p_slug text default null\)/.test(fs.readFileSync(path.join(ROOT, 'tools/page-listings.sql'), 'utf8')),
         'Manage Accounts lost its Parts box, or it no longer adds part numbers live through admin_add_parts'); }
     /* the general sanctions check on the review lists (2026-12-14) */
     { const adm = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
@@ -2235,7 +2235,7 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
 {
   const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
   const tabs = [...ph.matchAll(/class="adm-tab[^"]*" data-adm="([a-z]+)" data-group="[a-z]+">(?:<svg[\s\S]*?<\/svg>)?([^<]+)</g)].map(m => m[1] + ':' + m[2]);
-  assert.deepStrictEqual(tabs, ['stats:Stats', 'map:Map', 'companies:Accounts', 'listings:Listings', 'dparts:Parts', 'applications:New listings',
+  assert.deepStrictEqual(tabs, ['stats:Stats', 'map:Map', 'companies:Accounts', 'listings:Keywords', 'dparts:Parts', 'applications:New listings',
     'upgrades:Upgrades', 'parts:Parts', 'employment:Hiring', 'clubs:Projects', 'djobs:Hiring', 'jail:Jail', 'clubapps:Projects', 'searches:Searches', 'activity:Log'],
     'the admin sub-tabs are out of order or renamed: ' + tabs.join(', '));
   /* Profiles Admin / Club Admin (Jacob, 2026-10-19): a switch, and the five

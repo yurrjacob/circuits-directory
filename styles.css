@@ -3382,3 +3382,4 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 .acc-pick{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted);font-weight:600}
 .acc-pick select{font:inherit;font-weight:500;color:var(--ink);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--input-bg,#fff);min-height:38px}
 .acc-bar .acc-filters{flex-basis:100%}
+#tab-admin .panel[data-adm="companies"] .panel-head .hint{flex:1;text-align:right}

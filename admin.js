@@ -1112,17 +1112,17 @@ ${a.page ? `
   <section class="acc-card">
     <h4>Directory Keywords <span class="cell-muted">${live.length} of ${KW_FREE} live${waiting.length ? ', ' + waiting.length + ' waiting' : ''}</span></h4>
     <div class="acc-kws">${ACC.kws.length ? ACC.kws.map(k => kwChip(k)).join('') : '<span class="cell-muted">No keywords yet.</span>'}</div>
-    ${a.page ? '<p class="acc-note">Keywords are added once the company claims this page, or from the listings sheet.</p>' : `<div class="acc-addkw"><input id="acc-newkw" type="text" placeholder="Add keywords, separated by commas: PCB Assembly, Flex PCB" autocomplete="off" aria-label="Keywords to add">
+    ${`<div class="acc-addkw"><input id="acc-newkw" type="text" placeholder="Add keywords, separated by commas: PCB Assembly, Flex PCB" autocomplete="off" aria-label="Keywords to add">
       <button type="button" class="btn btn-primary" data-acc="add-kw">Add &amp; make live</button></div>
-    <p class="acc-note">Live in the Directory at once. ${esc(accName(a))} gets an email and a notice on Circuits.com naming what was added.</p>`}
+    <p class="acc-note">Live in the Directory at once. ${a.page ? 'Nobody is told: this page has no account yet.' : esc(accName(a)) + ' gets an email and a notice on Circuits.com naming what was added.'}</p>`}
   </section>
 ${club ? '' : `
   <section class="acc-card">
     <h4>Parts <span class="cell-muted">${pLive.length} of ${PART_FREE} live${pWait.length ? ', ' + pWait.length + ' waiting' : ''}</span></h4>
     <div class="acc-kws">${ACC.parts.length ? ACC.parts.map(k => kwChip(k, 'approve-part')).join('') : '<span class="cell-muted">No part numbers yet.</span>'}</div>
-    ${a.page ? '' : `<div class="acc-addkw"><input id="acc-newpart" type="text" placeholder="Add part numbers, separated by commas: LM7805CT, STM32F407VGT6" autocomplete="off" spellcheck="false" aria-label="Part numbers to add">
+    ${`<div class="acc-addkw"><input id="acc-newpart" type="text" placeholder="Add part numbers, separated by commas: LM7805CT, STM32F407VGT6" autocomplete="off" spellcheck="false" aria-label="Part numbers to add">
       <button type="button" class="btn btn-primary" data-acc="add-part">Add &amp; make live</button></div>
-    <p class="acc-note">Live in the Global Parts Directory at once, kept with their dashes and in capitals. ${esc(accName(a))} gets an email and a notice on Circuits.com naming what was added.</p>`}
+    <p class="acc-note">Live in the Global Parts Directory at once, kept with their dashes and in capitals. ${a.page ? 'Nobody is told: this page has no account yet.' : esc(accName(a)) + ' gets an email and a notice on Circuits.com naming what was added.'}</p>`}
   </section>`}
 
   <section class="acc-card">
@@ -1167,22 +1167,38 @@ function openAddAccount(){
   ed.innerHTML = `<section class="acc-card">
     <h4>Add an account</h4>
     <div class="acc-grid acc-grid-2">
-      <label class="acc-f"><span>Sign-in email *</span><input id="acc-new-email" type="email" autocomplete="off"></label>
       <label class="acc-f"><span>Name *</span><input id="acc-new-name" type="text" autocomplete="off"></label>
+      <label class="acc-f"><span>Sign-in email <i class="cell-muted">optional</i></span><input id="acc-new-email" type="email" autocomplete="off"></label>
       <label class="acc-f"><span>Circuits.com address *</span><span class="acc-handle"><i>circuits.com/</i><input id="acc-new-handle" type="text" spellcheck="false" autocomplete="off"></span></label>
       <label class="acc-f"><span>Type</span><select id="acc-new-type"><option value="company">Company</option><option value="individual">Person</option></select></label>
     </div>
-    <p class="acc-note">They get an email from Circuits.com to set their password. Until they do, the account shows as unconfirmed.</p>
-    <div class="acc-save"><button type="button" class="btn btn-primary" id="acc-new-go">Send invite</button><span class="acc-msg" id="acc-new-msg" role="status"></span></div>
+    <p class="acc-note" id="acc-new-note">No email: the page goes live with no account, and the company claims it later with its claim link. Fill in the rest of its details after.</p>
+    <div class="acc-save"><button type="button" class="btn btn-primary" id="acc-new-go">Make page</button><span class="acc-msg" id="acc-new-msg" role="status"></span></div>
   </section>`;
   const name = $('acc-new-name'), handle = $('acc-new-handle');
   name.addEventListener('input', () => { if(!handle.dataset.touched) handle.value = slugify(name.value).slice(0, 32); });
   handle.addEventListener('input', () => { handle.dataset.touched = '1'; });
+  const mail = $('acc-new-email');
+  mail.addEventListener('input', () => {
+    const has = !!mail.value.trim();
+    $('acc-new-go').textContent = has ? 'Send invite' : 'Make page';
+    $('acc-new-note').textContent = has ? 'They get an email from Circuits.com to set their password. Until they do, the account shows as unconfirmed.'
+      : 'No email: the page goes live with no account, and the company claims it later with its claim link. Fill in the rest of its details after.';
+  });
   $('acc-new-go').addEventListener('click', async e => {
     const msg = $('acc-new-msg'), go = e.currentTarget;
     const fields = { email: $('acc-new-email').value.trim(), display_name: name.value.trim(), handle: handle.value.trim().toLowerCase(), account_type: $('acc-new-type').value };
-    if(!fields.email || !fields.display_name || !fields.handle){ msg.textContent = 'Fill in the email, name and address.'; return; }
+    if(!fields.display_name || !fields.handle){ msg.textContent = 'Fill in the name and address.'; return; }
     if(!handleFormatOk(fields.handle)){ msg.textContent = 'Use 3 to 32 letters, numbers, dashes or underscores for the address.'; return; }
+    if(!fields.email){
+      go.disabled = true; msg.textContent = 'Making the page...';
+      const pg = await adminCreatePage(fields.display_name, fields.handle);
+      go.disabled = false;
+      if(pg.error){ msg.textContent = pg.error; return; }
+      await loadAccounts();
+      openAccount('page:' + pg.slug);
+      return;
+    }
     go.disabled = true; msg.textContent = 'Sending...';
     const out = await adminCreateAccount(fields);
     go.disabled = false;
@@ -1191,7 +1207,7 @@ function openAddAccount(){
     await loadAccounts();
     openAccount(out.user_id);
   });
-  $('acc-new-email').focus();
+  name.focus();
 }
 function wireAccounts(){
   if(ACC.wired) return;
@@ -1279,7 +1295,7 @@ async function accDo(act, a, btn){
     const live = ACC.kws.filter(k => k.status === 'Approved').length;
     if(act === 'add-kw' && live + kws.length > KW_FREE
       && !await askConfirm(name + ' has ' + live + ' live keywords. Adding ' + kws.length + ' more goes past the ' + KW_FREE + ' free ones. Add them anyway?', { danger: false })) return;
-    const r = await adminAddKeywords(a.user_id, kws);
+    const r = await adminAddKeywords(a.user_id, kws, a.page ? a.company_slug : null);
     if(r.error){ tell('Could not add: ' + r.error); return; }
     const added = r.added || [], skipped = r.skipped || [];
     accToast(added.length ? 'Live now: ' + added.join(', ') + '. ' + name + ' has been told.' : 'Nothing new to add.');
@@ -1294,7 +1310,7 @@ async function accDo(act, a, btn){
     const live = ACC.parts.filter(k => k.status === 'Approved').length;
     if(act === 'add-part' && live + parts.length > PART_FREE
       && !await askConfirm(name + ' has ' + live + ' live part numbers. Adding ' + parts.length + ' more goes past the ' + PART_FREE + ' free ones. Add them anyway?', { danger: false })) return;
-    const r = await adminAddParts(a.user_id, parts);
+    const r = await adminAddParts(a.user_id, parts, a.page ? a.company_slug : null);
     if(r.error){ tell('Could not add: ' + r.error); return; }
     const added = r.added || [], skipped = r.skipped || [];
     accToast(added.length ? 'Live now: ' + added.join(', ') + '. ' + name + ' has been told.' : 'Nothing new to add.');
