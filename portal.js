@@ -791,15 +791,6 @@ function renderReviewStatus(){
     note.style.display = '';
     note.innerHTML = '<b>Still under review:</b> ' + kws.join(', ')
       + '. Your live listing' + (live.length > 1 ? 's are' : ' is') + ' unaffected.';
-  } else if(!live.length && PT.slug && !(PT.co && PT.co.kind === 'club') && progressDismissed()){
-    /* shown on its own only while the profile card is hidden; otherwise the
-       card carries it (2026-12-01: one box, not two) */
-    /* no keywords at all (Jacob, 2026-10-30): most accounts stopped here.
-       Say what is missing and put the way in at the top of every tab. */
-    note.className = 'pt-kw-nudge';
-    note.style.display = '';
-    note.innerHTML = '<div><b>Buyers can\'t find you yet.</b> Pick up to 10 free Directory keywords and your page shows up when people search them.</div>'
-      + '<a class="btn btn-primary" href="/join">Choose Your Free Directory Keywords</a>';
   } else {
     note.style.display = 'none';
   }
@@ -1523,9 +1514,6 @@ function progressItems(){
     { label: 'Get listed under a keyword', done: live, href: '/join' }   // the keyword picker (Jacob, 2026-11-21)
   ];
 }
-function progressDismissed(){
-  try{ return (+localStorage.getItem(PROGRESS_KEY) || 0) > Date.now(); }catch(e){ return false; }
-}
 function renderProgress(){
   const box = el('pt-progress'); if(!box) return;
   if(!PT.slug){ box.hidden = true; return; }
@@ -1554,7 +1542,6 @@ function renderProgress(){
   el('pg-dismiss').onclick = () => {
     try{ localStorage.setItem(PROGRESS_KEY, String(Date.now() + PROGRESS_HIDE_MS)); }catch(e){}
     box.hidden = true;
-    renderReviewStatus();   // the keyword box stands alone while the card is hidden
   };
   box.querySelectorAll('[data-pg]').forEach(b => b.addEventListener('click', () => {
     const t = todo[+b.dataset.pg]; if(!t) return;

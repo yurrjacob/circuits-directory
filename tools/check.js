@@ -320,7 +320,7 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   {
     const wc = fs.readFileSync(path.join(ROOT, 'welcome.html'), 'utf8'), pj = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8'), rg = fs.readFileSync(path.join(ROOT, 'register.html'), 'utf8');
     assert.ok(/<a class="wc-card wc-card-main" href="\/join" id="wc-kw-card">/.test(wc) && wc.indexOf('wc-card-main') < wc.indexOf('id="wc-parts-card"'), 'the welcome page no longer leads with Choose Your Free Directory Keywords');
-    assert.ok(/note\.className = 'pt-kw-nudge';/.test(pj) && /if\(none && !PT\.tabFromHash && !\(PT\.co && PT\.co\.kind === 'club'\)\) activateTab\('listings'\);/.test(pj), 'an account with no keywords is no longer sent to Your Listings with the nudge');
+    assert.ok(/if\(none && !PT\.tabFromHash && !\(PT\.co && PT\.co\.kind === 'club'\)\) activateTab\('listings'\);/.test(pj), 'an account with no keywords is no longer sent to Your Listings');
     assert.ok(/<li>Register Your Account\.<\/li>/.test(rg) && /<li>Your Keywords, Parts &amp; Projects Go Live in the Directory Once Approved\.<\/li>/.test(rg), 'the register steps lost the Dec 18 wording');
   }
   /* Stats (Jacob, 2026-10-30): a third side beside Directory Admin and Club Admin */
