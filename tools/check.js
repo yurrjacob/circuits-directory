@@ -358,7 +358,8 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   /* Manage Accounts (Jacob, 2026-10-30) and suspended accounts below All Profiles */
   {
     const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8'), aj = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8'), st = fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8');
-    assert.ok(ph.indexOf('id="companies-susp-body"') > ph.indexOf('id="companies-body"') && /const live = allProfiles\.filter\(r => !r\.suspended_at\), off = allProfiles\.filter\(r => r\.suspended_at\);/.test(aj), 'suspended accounts are not in their own list below All Profiles');
+    /* All Profiles left on 2026-12-21: Manage Accounts lists pages with no account, a Suspended filter and Delete */
+    assert.ok(!ph.includes('<h2>All Profiles</h2>') && /\['pages', 'No account', a => !!a\.page\]/.test(aj) && /\['suspended', 'Suspended'/.test(aj) && /data-acc="delete"/.test(aj) && /if\(act === 'delete'\)\{\s*await deleteCompanyUI\(a\.company_slug\);/.test(aj), 'Manage Accounts lost pages with no account, the Suspended filter or Delete');
     assert.ok(['acc-q', 'acc-filters', 'acc-resend-all', 'acc-list', 'acc-editor'].every(id => ph.includes(`id="${id}"`)), 'the Manage Accounts panel lost its search, filters, resend-all, list or editor');
     for(const [k, label] of [['unconfirmed', 'Unconfirmed'], ['nokw', 'No keywords'], ['under10', 'Under 10 keywords'], ['suspended', 'Suspended']])
       assert.ok(aj.includes(`['${k}', '${label}',`), 'Manage Accounts lost its ' + label + ' filter');
@@ -371,7 +372,7 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
         'Manage Accounts lost its Parts box, or it no longer adds part numbers live through admin_add_parts'); }
     /* the general sanctions check on the review lists (2026-12-14) */
     { const adm = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
-      assert.ok(/<tr class="\$\{conflict\?'row-warn':''\}">\s*\$\{sancCell\(p\)\}/.test(adm) && /<tr class="row-waiting">\$\{sancCell\(p\)\}/.test(adm)
+      assert.ok(/\$\{sanctionHit\(p\) \? `<span class="sanc-flag"/.test(adm) && /<tr class="row-waiting">\$\{sancCell\(p\)\}/.test(adm)
         && ['Cuba', 'Iran', 'North Korea', 'Syria', 'Crimea', 'Donetsk', 'Luhansk'].every(c => adm.includes(`['${c}', `)) && /await loadSanctionInfo\(\); renderAll\(\);/.test(adm)
         && /select\('slug, address, phone, website, email'\)/.test(st),
         'Website or Parts Applications lost the Check sanctions tag, or it no longer covers every Terms 7a country');
@@ -544,7 +545,7 @@ assert.ok(!fs.readFileSync(path.join(ROOT, 'tools/build-profiles.js'), 'utf8').i
        functions existed for a while with no way to call them. */
 const adminSrc = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8')
   + fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
-for (const need of ['companies-body', 'audit-body', 'function setSuspended', 'function reloadAudit']) {
+for (const need of ['acc-list', 'audit-body', 'function setSuspended', 'function reloadAudit']) {
   assert.ok(adminSrc.includes(need), `the admin console is missing ${need}`);
 }
 assert.ok(/reloadCompanies\(\);\s*reloadAudit\(\)/.test(adminSrc),
@@ -2233,18 +2234,18 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
 {
   const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
   const tabs = [...ph.matchAll(/class="adm-tab[^"]*" data-adm="([a-z]+)" data-group="[a-z]+">(?:<svg[\s\S]*?<\/svg>)?([^<]+)</g)].map(m => m[1] + ':' + m[2]);
-  assert.deepStrictEqual(tabs, ['stats:Stats', 'companies:Directory', 'listings:Listings', 'jail:Jail', 'applications:New listings',
-    'upgrades:Upgrades', 'parts:Parts', 'employment:Job posts', 'clubs:Projects', 'clubapps:Projects', 'activity:Activity'],
+  assert.deepStrictEqual(tabs, ['map:Map', 'stats:Stats', 'companies:Accounts', 'listings:Listings', 'applications:New listings',
+    'upgrades:Upgrades', 'parts:Parts', 'employment:Job posts', 'clubs:Projects', 'clubapps:Projects', 'jail:Jail', 'searches:Searches', 'activity:Log'],
     'the admin sub-tabs are out of order or renamed: ' + tabs.join(', '));
   /* Profiles Admin / Club Admin (Jacob, 2026-10-19): a switch, and the five
      club sub-tabs marked adm-club so they show only under Club Admin */
   /* four groups since 2026-12-01: each sub-tab names its group */
   { const g = Object.fromEntries([...ph.matchAll(/data-adm="([a-z]+)" data-group="([a-z]+)"/g)].map(m => [m[1], m[2]]));
-    assert.deepStrictEqual(g, { stats: 'activity', companies: 'profiles', listings: 'profiles', jail: 'review', applications: 'review', upgrades: 'review', parts: 'review', employment: 'review',
+    assert.deepStrictEqual(g, { map: 'activity', stats: 'activity', searches: 'activity', companies: 'profiles', listings: 'profiles', jail: 'review', applications: 'review', upgrades: 'review', parts: 'review', employment: 'review',
       clubs: 'profiles', clubapps: 'review', activity: 'activity' }, 'an admin sub-tab sits in the wrong group'); }
   assert.deepStrictEqual([...ph.matchAll(/class="adm-tab adm-club" data-adm="([a-z]+)"/g)].map(m => m[1]), ['clubs', 'clubapps'], 'the project sub-tabs are not Projects (Directory) and Projects (To Review)');
   /* 3-tab layout (2026-12-21): the panels of the old sub-tabs sit in the tab that replaced them */
-  for(const [panel, tab] of [['Manage Accounts', 'companies'], ['Project Keywords', 'clubapps'], ['Team Members', 'clubs'], ['Showcase', 'clubs'], ['Badges &amp; Upgrades', 'clubs'], ['Send a Notification', 'activity']]){
+  for(const [panel, tab] of [['Manage Accounts', 'companies'], ['Project Keywords', 'clubapps'], ['Team Members', 'clubs'], ['Showcase', 'clubs'], ['Badges &amp; Upgrades', 'clubs'], ['Send a Notification', 'messages'], ['Where Accounts Are', 'map'], ['What People Search For', 'searches']]){
     const at = ph.indexOf('<h2>' + panel + '</h2>', ph.indexOf('class="adm-tabs"')), open = ph.lastIndexOf(' data-adm="', at);
     assert.ok(at > 0 && ph.startsWith(' data-adm="' + tab + '"', open), panel + ' is not inside the ' + tab + ' tab');
   }
@@ -2253,16 +2254,15 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
     assert.ok(/lb\.innerHTML = live\.map\(extrasRow\)\.join\(''\);/.test(aj) && /const extrasRow = l => [\s\S]*?\$\{actionsCell\(l\)\}/.test(aj), 'Club Keywords lost the Edit, Badge, Lock, Pause and Remove actions');
     assert.ok(/await reloadClubs\(\);\s*\/\/ the club set first/.test(aj), 'Directory Admin can render before the club set is known');
     /* All Profiles lists every profile URL with its created date (Jacob, 2026-10-28) */
-    assert.ok(/\[profiles, accounts\] = await Promise\.all\(\[fetchAdminProfiles\(\), fetchAdminAccounts\(\)\]\);\s*allProfiles = profiles;/.test(aj) && /\$\('newprof-body'\)\.innerHTML = /.test(aj), 'All Profiles or New Profiles no longer lists every profile URL');
+    assert.ok(/\[profiles, accounts\] = await Promise\.all\(\[fetchAdminProfiles\(\), fetchAdminAccounts\(\)\]\);\s*allProfiles = profiles;/.test(aj), 'the admin no longer loads every profile URL');
     /* with each profile's picture beside its name (Jacob, 2026-10-30) */
     /* the same picture beside every profile, club and person in the console,
        Club Admin included (Jacob, 2026-10-30) */
     assert.ok(/const coCell = \(name, handle\) =>\s*whoCell\(/.test(aj) && /function paintPics\(\)/.test(aj), 'the shared profile picture cell is gone');
-    for(const [where, re] of [['All Profiles', /whoCell\(r\.display_name \|\| r\.company_name \|\| r\.handle,/], ['New Profiles', /whoCell\(r\.display_name \|\| r\.handle,/],
-        ['Club Pages and Club Applications', /whoCell\(c\.name,[\s\S]*?whoCell\(c\.name,/], ['Members & Officers', /whoCell\(p\.name \|\| p\.handle,/], ['Projects', /whoCell\(p\.title,/],
+    for(const [where, re] of [['Club Pages and Club Applications', /whoCell\(c\.name,[\s\S]*?whoCell\(c\.name,/], ['Members & Officers', /whoCell\(p\.name \|\| p\.handle,/], ['Projects', /whoCell\(p\.title,/],
         ['Recruiting', /whoCell\(r\.display_name \|\| r\.handle,[^\n]*r\.photo_url\)/], ['Jobs', /whoCell\(j\.company_name,/]])
       assert.ok(re.test(aj), where + ' lost the profile pictures'); }
-  assert.ok(/<th>Profile<\/th><th>Email<\/th><th>Created<\/th><th>Email Confirmed<\/th>/.test(ph) && /<h2>New Profiles<\/h2>/.test(ph), 'All Profiles lost its Created column, or New Profiles is gone from Website Applications');
+  assert.ok(/data-adm="applications"[\s\S]{0,600}id="rq-list"/.test(ph) && !/<h2>New Profiles<\/h2>/.test(ph), 'New listings is not one grouped queue, or New Profiles is back in it');
   assert.ok(/#tab-admin\[data-adm-mode="review"\] \.adm-tab:not\(\[data-group="review"\]\)/.test(fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')), 'the admin groups no longer hide the other groups\' sub-tabs');
   for (const h of ['Keywords With Banners', 'Keywords With Badges']) {
     const i = ph.indexOf('<!-- ' + h + ' -->');
@@ -2615,3 +2615,12 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
 }
 
 console.log('checks passed');
+
+/* search word boundaries (Jacob, 2026-12-21): "pcba" must not find "pcb autorouter" */
+{
+  const src = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+  const prefixMatch = new Function(src.match(/function prefixMatch[\s\S]*?\n}\n/)[0] + 'return prefixMatch;')();
+  assert.ok(!prefixMatch(['pcb', 'autorouter'], 'pcba'), 'pcba finds pcb autorouter again');
+  assert.ok(prefixMatch(['pcb', 'assembly'], 'pcbassem') && prefixMatch(['pcb', 'assembly'], 'pcbassembly') && prefixMatch(['pcb', 'autorouter'], 'auto'), 'glued or prefix searches stopped matching');
+  assert.ok(/kw_prefix_match/.test(fs.readFileSync(path.join(ROOT, 'tools', 'search-boundary.sql'), 'utf8')), 'tools/search-boundary.sql is missing');
+}
