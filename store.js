@@ -1110,6 +1110,13 @@ async function setTalentStatus(userId, status){
 /* staff: the Jail tab (tools/bot-jail.sql). Every account with a bot or
    sanctions flag; jail, release and delete are checked against the staff
    table in the database. */
+/* staff: each account's location clues for the Activity map (tools/account-map.sql) */
+async function fetchAccountMap(){
+  if(!sb) return [];
+  const { data, error } = await sb.rpc('admin_account_map');
+  if(error){ console.error('fetchAccountMap', error); return []; }
+  return data || [];
+}
 async function fetchFlaggedAccounts(){
   if(!sb) return [];
   const { data, error } = await sb.rpc('admin_flagged_accounts');

@@ -1599,6 +1599,94 @@ async function reloadAudit(){
   $('audit-empty').style.display = rows.length ? 'none' : 'block';
 }
 
+/* ---- where accounts are (Jacob, 2026-12-21) ----
+   A world map shaded by how many accounts each country holds. Accounts have
+   no country column, so each is placed from its clues, best first: the place
+   it typed, the country of the IP it signs in from, its phone's country code,
+   a country web or email domain. The map file (assets/world-map.json, from
+   tools/build-world-map.js) loads only when the panel scrolls into view.
+   ponytail: word and prefix tests; add a country column if staff start
+   correcting them by hand. */
+const MAP = { data: null, rows: [], jailed: false, pick: null };
+const US_STATES = 'alabama alaska arizona arkansas california colorado connecticut delaware florida georgia hawaii idaho illinois indiana iowa kansas kentucky louisiana maine maryland massachusetts michigan minnesota mississippi missouri montana nebraska nevada ohio oklahoma oregon pennsylvania tennessee texas utah vermont virginia washington wisconsin wyoming'.split(' ');
+const US_CODES = 'AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC'.split(' ');
+const PLACE_ALIASES = [['united states', 'US'], ['usa', 'US'], ['u.s.a', 'US'], ['america', 'US'], ['new york', 'US'], ['united kingdom', 'GB'], ['uk', 'GB'], ['england', 'GB'], ['scotland', 'GB'], ['wales', 'GB'],
+  ['south korea', 'KR'], ['korea', 'KR'], ['viet nam', 'VN'], ['vietnam', 'VN'], ['turkiye', 'TR'], ['türkiye', 'TR'], ['turkey', 'TR'], ['russia', 'RU'], ['uae', 'AE'], ['dubai', 'AE'], ['taiwan', 'TW'], ['hong kong', 'HK'], ['macau', 'MO']];
+const GENERIC_TLD = new Set(['io', 'co', 'ai', 'me', 'tv', 'cc', 'to', 'fm', 'gg', 'ly', 'sh', 'ws', 'la', 'so', 'is', 'it', 'am', 'im', 'xyz']);
+
+function placeAccount(r, d){
+  const t = ' ' + (r.place || '').toLowerCase().replace(/[^a-z\u00c0-\u024f.]+/g, ' ') + ' ';
+  if(t.trim()){
+    // longest names first, so "Hong Kong" wins over "China" and "Niger" never matches "Nigeria"
+    const names = (d.byName = d.byName || PLACE_ALIASES.concat(Object.entries(d.names).map(([c, n]) => [n.toLowerCase(), c])).sort((a, b) => b[0].length - a[0].length));
+    for(const [n, c] of names) if(t.includes(' ' + n + ' ')) return [c, 'address'];
+    if(US_STATES.some(s => t.includes(' ' + s + ' '))) return ['US', 'address'];
+    const m = (r.place || '').match(/,\s*([A-Z]{2})\b/);
+    if(m && US_CODES.includes(m[1])) return ['US', 'address'];
+  }
+  if(r.ip_country && d.names[r.ip_country]) return [r.ip_country, 'IP'];
+  const ph = (r.phone || '').trim();
+  if(/^(\+|00)/.test(ph)){
+    const digits = ph.replace(/^00/, '').replace(/\D/g, '');
+    for(let k = 4; k >= 1; k--) if(d.dial[digits.slice(0, k)]) return [d.dial[digits.slice(0, k)], 'phone'];
+  }
+  for(const host of [r.web_host, r.email_domain]){
+    const tld = (host || '').split('.').pop();
+    if(tld && tld.length === 2 && !GENERIC_TLD.has(tld)){ const c = tld === 'uk' ? 'GB' : tld.toUpperCase(); if(d.names[c]) return [c, 'domain']; }
+  }
+  return [null, null];
+}
+
+async function reloadAccountMap(){
+  const box = $('acct-map'); if(!box) return;
+  try {
+    if(!MAP.data){ const res = await fetch('/assets/world-map.json'); MAP.data = await res.json(); }
+  } catch(e){ box.innerHTML = '<div class="empty-line">The map could not load.</div>'; return; }
+  MAP.rows = (await fetchAccountMap()).map(r => { const [code, how] = placeAccount(r, MAP.data); return { ...r, code, how }; });
+  drawAccountMap();
+}
+
+function drawAccountMap(){
+  const d = MAP.data, box = $('acct-map'), list = $('acct-map-list'), note = $('acct-map-note');
+  const rows = MAP.rows.filter(r => MAP.jailed || r.status !== 'jailed');
+  const count = {}, how = {};
+  for(const r of rows){ if(r.code) count[r.code] = (count[r.code] || 0) + 1; how[r.how || 'unknown'] = (how[r.how || 'unknown'] || 0) + 1; }
+  const max = Math.max(1, ...Object.values(count));
+  // one hue, light to dark; log so one big country does not wash out the rest
+  const RAMP = ['#e4efcf', '#c5dd9b', '#9cc35e', '#6f9d2c', '#4a7410', '#2f4a00'];
+  const fill = n => !n ? '#eceff2' : max === 1 ? RAMP[RAMP.length - 1] : RAMP[Math.round(Math.log(n) / Math.log(max) * (RAMP.length - 1))];
+  const label = c => `${esc(d.names[c] || c)}: ${count[c] || 0} account${count[c] === 1 ? '' : 's'}`;
+  box.innerHTML = `<svg viewBox="0 0 ${d.w} ${d.h}" role="img" aria-label="World map of accounts by country">
+    ${Object.entries(d.paths).map(([c, p]) => `<path d="${p}" fill="${fill(count[c])}" data-cc="${c}" class="${MAP.pick === c ? 'on' : ''}"><title>${label(c)}</title></path>`).join('')}
+    ${Object.entries(d.dots).filter(([c]) => count[c]).map(([c, [x, y]]) => `<circle cx="${x}" cy="${y}" r="5" fill="${fill(count[c])}" data-cc="${c}" class="${MAP.pick === c ? 'on' : ''}"><title>${label(c)}</title></circle>`).join('')}
+  </svg>
+  <div class="amap-legend"><span>1</span><i style="background:linear-gradient(90deg,${RAMP.join(',')})"></i><span>${max}</span><span class="cell-muted">accounts</span></div>`;
+  const ranked = Object.entries(count).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  list.innerHTML = ranked.map(([c, n]) => `<button type="button" class="amap-row${MAP.pick === c ? ' on' : ''}" data-cc="${c}">
+      <span class="amap-name">${esc(d.names[c] || c)}</span><span class="amap-bar"><i style="width:${Math.max(4, n / max * 100)}%"></i></span><b>${n}</b></button>`).join('')
+    + (how.unknown ? `<div class="amap-row amap-unknown"><span class="amap-name">Unknown</span><span class="amap-bar"></span><b>${how.unknown}</b></div>` : '');
+  const who = MAP.pick ? rows.filter(r => r.code === MAP.pick) : [];
+  note.innerHTML = `${rows.length} accounts${MAP.jailed ? '' : ' (jailed left out)'}. Placed by address ${how.address || 0}, sign-in IP ${how.IP || 0}, phone ${how.phone || 0}, web domain ${how.domain || 0}; unknown ${how.unknown || 0}.`
+    + (MAP.pick ? `<div class="amap-who"><b>${esc(d.names[MAP.pick] || MAP.pick)}:</b> ${who.map(r => r.handle ? `<a href="/${encodeURIComponent(r.handle)}" target="_blank" rel="noopener">${esc(r.handle)}</a> <span class="cell-muted">(${esc(r.how)})</span>` : '').filter(Boolean).join(', ')}</div>` : '');
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('#acct-map [data-cc], #acct-map-list [data-cc]');
+  if(!t) return;
+  MAP.pick = MAP.pick === t.dataset.cc ? null : t.dataset.cc;
+  drawAccountMap();
+});
+document.addEventListener('change', e => {
+  if(e.target.id !== 'acct-map-jailed') return;
+  MAP.jailed = e.target.checked; drawAccountMap();
+});
+function watchAccountMap(){
+  const panel = $('acct-map'); if(!panel) return;
+  if(!('IntersectionObserver' in window)){ reloadAccountMap(); return; }
+  const io = new IntersectionObserver(es => { if(es.some(x => x.isIntersecting)){ io.disconnect(); reloadAccountMap(); } });
+  io.observe(panel);
+}
+
 /* ---- demand: what people looked for ----
    The whole reason for logging searches. A list of terms nobody could be sold
    is the sales list. (The "buyers waiting" list went with the capture form,
@@ -1792,7 +1880,7 @@ window.initAdmin = async function(){
   if(!(await checkStaff())) return;        // belt and braces; the database is the real gate
   started = true;
   await reloadClubs();   // the club set first, so Directory Admin never shows a club row
-  reloadCompanies(); reloadAudit(); reloadSearches(); reloadRecruits(); reloadJobs(); reloadUpgrades(); reloadJail();
+  reloadCompanies(); reloadAudit(); reloadSearches(); reloadRecruits(); reloadJobs(); reloadUpgrades(); reloadJail(); watchAccountMap();
   const saved = await loadPrefs('admin');
   if(saved) for(const k in panels){
     if(saved[k] && saved[k].sort) panels[k].sort = saved[k].sort;
