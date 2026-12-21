@@ -3387,3 +3387,8 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 /* Admin head matches the dashboard's: eyebrow, avatar, name, address (2026-12-21) */
 .admin-head .adm-title{font-size:1.45rem;line-height:1.2;margin:0;overflow-wrap:anywhere}
 .adm-head-sub{margin:2px 0 0}
+/* /suppliers, every company A to Z (2026-12-21) */
+.sup-list{list-style:none;padding:0;margin:18px 0;columns:2 320px;column-gap:32px}
+.sup-list li{break-inside:avoid;padding:6px 0;border-bottom:1px solid var(--line)}
+.sup-list a{font-weight:700}
+.sup-list span{display:block;color:var(--muted);font-size:.88rem}

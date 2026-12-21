@@ -120,3 +120,7 @@ begin
 end $function$;
 revoke execute on function public.admin_create_page(text, text) from public, anon;
 grant execute on function public.admin_create_page(text, text) to authenticated;
+
+-- /suppliers (2026-12-21): the A to Z list of every company is a root page,
+-- so no company may take the address.
+insert into public.reserved_handles (name) values ('suppliers') on conflict do nothing;
