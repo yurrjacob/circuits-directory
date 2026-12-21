@@ -1,4 +1,4 @@
--- Bot score and jail (Jacob, 2026-12-21). Applied to circuits-com as bot_jail.
+-- Bot score and jail (Jacob, 2026-12-21). Applied to circuits-com as bot_jail, jail_suspension_bridge and bot_jail_go_live.
 --
 -- Every account gets a bot score 0..100 with its reasons. 70 or more puts it
 -- in jail: the profile and every company it owns are suspended (hidden from
@@ -288,25 +288,131 @@ begin
 end $$;
 revoke execute on function public.bot_signals(uuid) from public, anon, authenticated;
 
--- jail / release, the suspension the site already enforces (rls-check.sql)
+-- ---- jail and the existing suspension machinery (2026-12-21) ----------------
+-- Jail is a suspension, so it passes through guard_suspension() and the two
+-- suspension notices. While jail_account() or a release runs, it sets
+-- circuits.jail for its own transaction: the guard lets the change through
+-- (jailing can be set off by the owner's own save) and the generic
+-- "suspended" notices step aside for the "under review" ones below. Nothing
+-- a browser can call sets that setting.
+create or replace function public.guard_suspension() returns trigger
+language plpgsql security definer set search_path to 'public' as $function$
+begin
+  if new.suspended_at is distinct from old.suspended_at
+     and auth.uid() is not null and not is_staff()
+     and coalesce(current_setting('circuits.jail', true), '') <> 'on' then
+    raise exception 'Only Circuits.com staff can suspend or reinstate'
+      using errcode = 'insufficient_privilege';
+  end if;
+  return new;
+end $function$;
+
+create or replace function public.notify_companies() returns trigger
+language plpgsql security definer set search_path to 'public' as $function$
+begin
+  if new.talent_access_until is distinct from old.talent_access_until then
+    if new.talent_access_until is not null and (old.talent_access_until is null or new.talent_access_until > old.talent_access_until) then
+      perform notify_company(new.slug, 'Talent Access is on until ' || to_char(new.talent_access_until, 'FMMonth DD, YYYY'),
+        'Search Recruits now shows full names, contact details and resumes for ' || new.name || ' until ' || to_char(new.talent_access_until, 'FMMonth DD, YYYY') || '.');
+    elsif new.talent_access_until is null then
+      perform notify_company(new.slug, 'Talent Access ended', 'Recruit details are blurred again for ' || new.name || '. Reply through the Contact page to renew.');
+    end if;
+  end if;
+  if (new.suspended_at is null) <> (old.suspended_at is null) and coalesce(current_setting('circuits.jail', true), '') <> 'on' then
+    perform notify_company(new.slug,
+      case when new.suspended_at is not null then 'Your company page is suspended' else 'Your company page is back' end,
+      case when new.suspended_at is not null then 'Circuits.com suspended ' || new.name || '. Your page and listings are hidden until the suspension is lifted. Reply through the Contact page.'
+           else new.name || ' is visible again, and so are its listings.' end, '/contact');
+  end if;
+  return new;
+end $function$;
+
+create or replace function public.notify_profiles() returns trigger
+language plpgsql security definer set search_path to 'public' as $function$
+begin
+  if (new.suspended_at is null) <> (old.suspended_at is null) and coalesce(current_setting('circuits.jail', true), '') <> 'on' then
+    perform notify_user(new.user_id,
+      case when new.suspended_at is not null then 'Your account is suspended' else 'Your account is back' end,
+      case when new.suspended_at is not null then 'Circuits.com suspended your account. Your page is hidden until the suspension is lifted. Reply through the Contact page.'
+           else 'Your account is active again and your page is visible.' end, '/contact');
+  end if;
+  if new.talent_listed and not old.talent_listed and new.talent_status = 'Pending' then
+    perform notify_user(new.user_id, 'Your Seeking Employment listing is waiting for approval',
+      'Thanks for listing yourself. A person at Circuits.com checks every listing, and you get a message here the moment it is approved.', '/portal#seeking');
+    perform notify_staff('Recruit waiting for approval: ' || coalesce(nullif(new.display_name, ''), new.handle),
+      coalesce(nullif(new.display_name, ''), new.handle) || coalesce(' (' || nullif(new.title, '') || ')', '') || ' asked to be listed under Seeking Employment. Approve or deny it under Admin, Recruiting Applications.');
+  end if;
+  if new.talent_status is distinct from old.talent_status and is_staff() then
+    perform notify_user(new.user_id,
+      case new.talent_status when 'Approved' then 'You are listed under Seeking Employment' when 'Denied' then 'Your Seeking Employment listing was not approved' else 'Your Seeking Employment listing is under review again' end,
+      case new.talent_status when 'Approved' then 'Companies searching your keywords can now find you. Keep your experience and keywords up to date from the Seeking Employment tab.'
+           when 'Denied' then 'Circuits.com did not approve your listing. Reply through the Contact page if you think this is a mistake or want to know why.'
+           else 'Circuits.com is looking at your listing again. You get a message here when that is done.' end, '/portal#seeking');
+  elsif new.talent_hidden is distinct from old.talent_hidden and is_staff() then
+    perform notify_user(new.user_id,
+      case when new.talent_hidden then 'Your profile was hidden from Seeking Employment' else 'Your profile is back under Seeking Employment' end,
+      case when new.talent_hidden then 'Circuits.com hid your profile from Seeking Employment listings. Your account is otherwise unchanged. Reply through the Contact page if you think this is a mistake.'
+           else 'Companies searching Seeking Employment can find you again.' end, '/portal#seeking');
+  end if;
+  return new;
+end $function$;
+
+-- circuits.jail_quiet = 'on' skips both notices (the first pass over every
+-- existing account sends staff one summary instead of 34 alerts)
 create or replace function public.jail_account(p_user uuid, p_reason text, p_actor text) returns void
 language plpgsql security definer set search_path = public as $$
-declare slugs text[]; pj boolean; h text;
+declare slugs text[]; pj boolean; h text; quiet boolean := coalesce(current_setting('circuits.jail_quiet', true), '') = 'on';
 begin
+  perform set_config('circuits.jail', 'on', true);
   select coalesce(array_agg(co.slug), '{}') into slugs from company_users cu join companies co on co.slug = cu.company_slug
    where cu.user_id = p_user and co.suspended_at is null;
   update companies set suspended_at = now() where slug = any(slugs);
-  update profiles set suspended_at = now() where user_id = p_user and suspended_at is null returning true, handle into pj, h;
+  update profiles set suspended_at = now() where user_id = p_user and suspended_at is null returning true into pj;
+  perform set_config('circuits.jail', '', true);
   update account_flags set status = 'jailed', jailed_at = now(), jailed_slugs = slugs, profile_jailed = coalesce(pj, false)
    where user_id = p_user;
   select handle into h from profiles where user_id = p_user;
   insert into security_log (actor, action, target, detail)
   values (p_actor, 'jail_account', coalesce(h, p_user::text), jsonb_build_object('reason', p_reason, 'companies', slugs));
-  perform notify_staff('Account in jail: ' || coalesce('circuits.com/' || h, p_user::text),
-    coalesce(h, 'An account') || ' was put in jail and is hidden until staff look at it.' || E'\n\n' || p_reason,
-    '/portal#admin');
+  if not quiet then
+    perform notify_user(p_user, 'Your account is under review',
+      'We check new accounts to keep spam off Circuits.com, and yours was held for a quick look by our team. '
+      || 'While it is under review your page is hidden. Nothing has been deleted. Most reviews finish within one business day; '
+      || 'reply through the Contact page if you have a question.', '/contact');
+    perform notify_staff('Account in jail: ' || coalesce('circuits.com/' || h, p_user::text),
+      coalesce(h, 'An account') || ' was put in jail and is hidden until staff look at it.' || E'\n\n' || p_reason,
+      '/portal#admin');
+  end if;
 end $$;
 revoke execute on function public.jail_account(uuid, text, text) from public, anon, authenticated;
+
+create or replace function public.admin_set_jailed(p_user uuid, p_jail boolean, p_reason text default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare f account_flags%rowtype; h text;
+begin
+  if not is_staff() then raise exception 'staff only' using errcode = 'insufficient_privilege'; end if;
+  perform rescore_account(p_user);
+  select * into f from account_flags where user_id = p_user;
+  if not found then return; end if;
+  if p_jail then
+    if f.status <> 'jailed' then perform jail_account(p_user, coalesce(p_reason, 'Jailed by staff'), auth_email()); end if;
+    return;
+  end if;
+  if f.status <> 'jailed' then return; end if;
+  perform set_config('circuits.jail', 'on', true);
+  update companies set suspended_at = null where slug = any(f.jailed_slugs);
+  if f.profile_jailed then update profiles set suspended_at = null where user_id = p_user; end if;
+  perform set_config('circuits.jail', '', true);
+  update account_flags set status = 'released', released_score = greatest(score, coalesce(released_score, 0)),
+         jailed_at = null, jailed_slugs = '{}', profile_jailed = false where user_id = p_user;
+  select handle into h from profiles where user_id = p_user;
+  insert into security_log (actor, action, target, detail)
+  values (auth_email(), 'release_account', coalesce(h, p_user::text), jsonb_build_object('reason', p_reason, 'companies', f.jailed_slugs));
+  perform notify_user(p_user, 'Your account is approved',
+    'Thanks for waiting. Your account passed review and your page is live on Circuits.com again.', coalesce('/' || h, '/portal'));
+end $$;
+revoke execute on function public.admin_set_jailed(uuid, boolean, text) from public, anon;
+grant execute on function public.admin_set_jailed(uuid, boolean, text) to authenticated;
 
 -- recompute one account; jails it when it crosses the line
 create or replace function public.rescore_account(p_user uuid) returns text
@@ -365,31 +471,6 @@ begin
 end $$;
 revoke execute on function public.admin_flagged_accounts() from public, anon;
 grant execute on function public.admin_flagged_accounts() to authenticated;
-
--- Release restores exactly what jail hid; Jail is the manual version.
-create or replace function public.admin_set_jailed(p_user uuid, p_jail boolean, p_reason text default null) returns void
-language plpgsql security definer set search_path = public as $$
-declare f account_flags%rowtype; h text;
-begin
-  if not is_staff() then raise exception 'staff only' using errcode = 'insufficient_privilege'; end if;
-  perform rescore_account(p_user);
-  select * into f from account_flags where user_id = p_user;
-  if not found then return; end if;
-  if p_jail then
-    if f.status <> 'jailed' then perform jail_account(p_user, coalesce(p_reason, 'Jailed by staff'), auth_email()); end if;
-    return;
-  end if;
-  if f.status <> 'jailed' then return; end if;
-  update companies set suspended_at = null where slug = any(f.jailed_slugs);
-  if f.profile_jailed then update profiles set suspended_at = null where user_id = p_user; end if;
-  update account_flags set status = 'released', released_score = greatest(score, coalesce(released_score, 0)),
-         jailed_at = null, jailed_slugs = '{}', profile_jailed = false where user_id = p_user;
-  select handle into h from profiles where user_id = p_user;
-  insert into security_log (actor, action, target, detail)
-  values (auth_email(), 'release_account', coalesce(h, p_user::text), jsonb_build_object('reason', p_reason, 'companies', f.jailed_slugs));
-end $$;
-revoke execute on function public.admin_set_jailed(uuid, boolean, text) from public, anon;
-grant execute on function public.admin_set_jailed(uuid, boolean, text) to authenticated;
 
 -- Delete from the Jail tab: only an account that is in jail, so a real one
 -- cannot go by a slip. Its own company pages go through delete_company();
@@ -486,8 +567,14 @@ select cron.schedule('screening-sync', '41 5 * * *',
     body := '{}'::jsonb, headers := '{"Content-Type": "application/json"}'::jsonb, timeout_milliseconds := 300000)$c$);
 select cron.schedule('rescore-accounts', '13 6 * * *', 'select public.rescore_all()');
 
--- and the first pass over every existing account
-select public.rescore_all();
+-- and the first pass over every existing account, quietly: staff got one
+-- summary in place of 34 alerts, and no owner was emailed (Jacob approved
+-- jailing all 34, 2026-12-21)
+select set_config('circuits.jail_quiet', 'on', true), public.rescore_all();
+select public.notify_staff('34 accounts put in jail',
+  'The first bot scan put 34 accounts in jail (throwaway emails, the thereisnomoat.fyi batch and test accounts). '
+  || 'They are hidden until staff release or delete them. 6 more are on the watch list and 18 have low flags. Review them in the Jail tab.',
+  '/portal#admin');
 
 -- tools/build-profiles.js refuses to drop a profile URL from the sitemap
 -- without --force. A suspended or jailed page leaving is deliberate, so the
