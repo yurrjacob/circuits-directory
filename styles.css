@@ -2801,8 +2801,10 @@ body.wc-invite .wc-lede,body.wc-invite .wc-wrap-cards{display:none}
 .acc-chip.on{background:#0f0f0f;border-color:#0f0f0f;color:#fff}
 .acc-chip.on b{color:var(--green)}
 .acc-resend-all{margin-left:auto;padding:8px 14px}
+.acc-add{padding:8px 14px}
+.acc-resend-all[hidden]+.acc-add{margin-left:auto}
 .acc-wrap{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
-.acc-list{display:flex;flex-direction:column;gap:6px;max-height:78vh;overflow-y:auto;padding-right:4px}
+.acc-list{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 90px);overflow-y:auto;padding-right:4px}
 .acc-item{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font:inherit;color:var(--ink)}
 .acc-item:hover{border-color:var(--green)}
 .acc-item.on{border-color:var(--green);box-shadow:0 0 0 2px rgba(118,192,0,.35);background:#f7fcec}
@@ -2865,7 +2867,7 @@ body.wc-invite .wc-lede,body.wc-invite .wc-wrap-cards{display:none}
 .acc-media-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 @media(max-width:900px){
   .acc-wrap{grid-template-columns:1fr}
-  .acc-list{max-height:42vh}
+  .acc-list{max-height:70vh}
   .acc-head-acts{align-items:flex-start;flex-direction:row;flex-wrap:wrap}
   .acc-resend-all{margin-left:0}
 }
@@ -3293,7 +3295,7 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 }
 
 /* Admin Activity: accounts world map */
-.amap{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:18px;align-items:start}
+.amap{display:grid;grid-template-columns:minmax(0,760px) minmax(220px,300px);justify-content:space-between;gap:24px;align-items:start}
 .amap-map svg{width:100%;height:auto;display:block}
 .amap-map path,.amap-map circle{stroke:#fff;stroke-width:.6;cursor:pointer}
 .amap-map path:hover,.amap-map circle:hover,.amap-map .on{stroke:var(--ink);stroke-width:1.2}
@@ -3349,3 +3351,25 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
   .rq-acts{grid-column:1 / -1;flex-direction:row}
   .rq-acts .mini-btn{flex:1}
 }
+/* denser account list, about twice as many rows on screen (2026-12-21) */
+.acc-list{gap:3px}
+.acc-item{padding:6px 10px;gap:8px;border-radius:10px;align-items:center}
+.acc-item .acc-av{width:30px;height:30px;border-radius:8px;font-size:.85rem}
+.acc-item .acc-who b{font-size:.9rem}
+.acc-item .acc-who>span:not(.acc-tags){font-size:.76rem}
+.acc-item .acc-tags{margin-top:1px}
+.acc-item .acc-tag{padding:1px 6px;font-size:.64rem}
+/* Manage Accounts, Login (2026-12-21) */
+.acc-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 16px;margin:0 0 12px}
+.acc-facts div{min-width:0}
+.acc-facts dt{font-size:.74rem;color:var(--muted);font-weight:700}
+.acc-facts dd{margin:2px 0 0;font-size:.9rem}
+.acc-bad{color:#b3261e}
+.acc-login .acc-save{display:flex;flex-wrap:wrap;gap:8px}
+#tab-admin .panel.adm-idle{display:none!important}
+/* the pick-lists stay in view while the right side scrolls (2026-12-21) */
+.acc-list{position:sticky;top:12px}
+.acc-editor td.row-actions{white-space:normal;min-width:150px}
+.acc-editor td.row-actions .mini-btn{margin:2px}
+#tab-admin .acc-editor .dash-table{min-width:0;width:100%}
+#tab-admin .acc-editor td.row-actions{white-space:normal}

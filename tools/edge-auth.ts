@@ -154,5 +154,73 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, email: next, confirmed });
   }
 
+  /* ---------- staff: add an account (v5, 2026-12-21) ----------
+     Staff only. Supabase sends the person an invite; they set their own
+     password from it, so no password passes through staff. profile_on_signup
+     makes the profile from the handle; the account is marked "made by staff"
+     in record_origin. */
+  if (action === "admin_create_account") {
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const { data: who } = await db.auth.getUser(token);
+    const caller = String(who?.user?.email ?? "").toLowerCase();
+    if (!caller) return json({ error: "Sign in first." }, 401);
+    const { data: st } = await db.from("staff").select("email").ilike("email", caller).maybeSingle();
+    if (!st) return json({ error: "Staff only." }, 403);
+    const mail = String(payload.email ?? "").trim().toLowerCase();
+    const handle = String(payload.handle ?? "").trim().toLowerCase();
+    const name = String(payload.display_name ?? "").trim().slice(0, 80);
+    const type = payload.account_type === "company" ? "company" : "individual";
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(mail)) return json({ error: "That is not an email address." }, 400);
+    if (!/^[a-z0-9]([a-z0-9_-]*[a-z0-9])?$/.test(handle) || handle.length < 3 || handle.length > 32 || /--|__|_-|-_/.test(handle))
+      return json({ error: "Use 3 to 32 letters, numbers, dashes or underscores for the address." }, 400);
+    const [{ data: p1 }, { data: c1 }] = await Promise.all([
+      db.from("profiles").select("user_id").ilike("handle", handle).maybeSingle(),
+      db.from("companies").select("slug").ilike("handle", handle).maybeSingle()
+    ]);
+    if (p1 || c1) return json({ error: "circuits.com/" + handle + " is taken." }, 400);
+    const { data, error } = await db.auth.admin.inviteUserByEmail(mail, {
+      redirectTo: SITE + "/portal",
+      data: { handle, display_name: name, account_type: type }
+    });
+    if (error || !data?.user) {
+      const m = String(error?.message ?? "");
+      return json({ error: /already|exists|registered/i.test(m) ? "An account already signs in with that email." : /reserved/i.test(m) ? "That address is reserved for a page of the site." : m || "The account was not made." }, 400);
+    }
+    await db.from("record_origin").upsert({ kind: "account", ref: data.user.id, origin: "manual", note: "Added in Admin", set_by: caller });
+    /* scored again now it is marked staff-made, so "skipped the form" does not count */
+    await db.rpc("rescore_account", { p_user: data.user.id });
+    await db.from("security_log").insert({ actor: caller, action: "admin_create_account", target: data.user.id, detail: { email: mail, handle } });
+    return json({ ok: true, user_id: data.user.id, handle });
+  }
+
+  /* ---------- staff: send an account its password-reset email (2026-12-21) ----------
+     Manage Accounts, Login. Staff name the account by id; the address comes
+     from Auth, never from the request. The service role sends it, so a
+     CAPTCHA on the public form does not stop it. */
+  if (action === "admin_send_reset") {
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const { data: who } = await db.auth.getUser(token);
+    const caller = String(who?.user?.email ?? "").toLowerCase();
+    if (!caller) return json({ error: "Sign in first." }, 401);
+    const { data: st } = await db.from("staff").select("email").ilike("email", caller).maybeSingle();
+    if (!st) return json({ error: "Staff only." }, 403);
+    const uid = String(payload.user_id ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(uid)) return json({ error: "No such account." }, 400);
+    const { data: u } = await db.auth.admin.getUserById(uid);
+    const to = String(u?.user?.email ?? "").toLowerCase();
+    if (!to) return json({ error: "No such account." }, 404);
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(SITE + "/reset")}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY },
+      body: JSON.stringify({ email: to })
+    });
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      return json({ error: String(d?.msg ?? d?.error_description ?? "The email did not go out. Try again in a minute.") }, 400);
+    }
+    await db.from("security_log").insert({ actor: caller, action: "admin_send_reset", target: uid, detail: { email: to } });
+    return json({ ok: true, email: to });
+  }
+
   return json({ error: "unknown action" }, 400);
 });
