@@ -213,11 +213,13 @@ function revolveRows(tbody, opts){
       rows.forEach(r => tbody.appendChild(r));
     }
     renumber();
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     rows.forEach(r => {
       const b = before.get(r), n = at(r);
       if(!b || !n) return;
       const dx = b.left - n.left, dy = b.top - n.top;
       if(!dx && !dy) return;
+      if(calm){ r.classList.remove('rv-new'); r.getBoundingClientRect(); r.classList.add('rv-new'); return; }
       r.classList.remove('rv-move');
       r.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
     });
@@ -229,6 +231,7 @@ function revolveRows(tbody, opts){
   tbody.addEventListener('focusin', () => { hover = true; });
   tbody.addEventListener('focusout', () => { hover = false; });
   tbody.addEventListener('transitionend', e => { if(e.target.classList) e.target.classList.remove('rv-move'); });
+  tbody.addEventListener('animationend', e => { if(e.target.classList) e.target.classList.remove('rv-new'); });
   if(btn){ btn.hidden = false; btn.addEventListener('click', () => { paused = !paused; sync(); }); }
   sync();
   clearInterval(tbody.__rv); timer = setInterval(step, every); tbody.__rv = timer;
