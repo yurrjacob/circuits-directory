@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Search the circuits and electronics industry: suppliers, distributors, design engineers, semiconductors, PCB assembly and test. Claim your Circuits-Keyword™.">
 <meta name="twitter:image" content="https://circuits.com/assets/og-card.png">
 <link rel="icon" href="assets/favicon.png">
-<link rel="stylesheet" href="styles.css?v=ce9aae29ab">
+<link rel="stylesheet" href="styles.css?v=17c40452cb">
 <script src="/nav.js?v=7fde409f33"></script>
 <script type="application/ld+json">
 {
@@ -203,7 +203,7 @@
 </div>
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
 <script src="store.js?v=644be121f2"></script>
-<script src="app.js?v=7b45ba7528"></script>
+<script src="app.js?v=786bcf70cf"></script>
 <script>
 initHome();
 /* The box under the search follows its tab (2026-12-13): Parts shows ten
@@ -309,10 +309,17 @@ fetchGlobalDirectory().then(list => {
   const body = document.getElementById('home-dir-rows');
   body.innerHTML = list.slice(0, 10).map(dirRowHtml).join('');
   HOME_DIR.directory = body.innerHTML;
+  /* new companies come in: the next one from the whole directory joins at
+     the top every few seconds, wrapping round (2026-12-21) */
+  let nextAt = 10;
   const sec = document.getElementById('home-dir');
   sec.removeAttribute('aria-busy');
   if(!list.length){ sec.hidden = true; popReady(); return; }
-  revolveRows(body);
+  revolveRows(body, { every: 3500, more: () => {
+    if(HOME_DIR.showing !== 'directory' || list.length <= 10) return '';
+    const row = dirRowHtml(list[nextAt % list.length], 0); nextAt++;
+    return row;
+  } });
   wireHomeDirSwitch();
   loadHomeParts();
   loadHomeClubs();
