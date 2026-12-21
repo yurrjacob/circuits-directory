@@ -78,7 +78,7 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
 <button type="button" class="mini-btn" id="kw-check">Check</button>
 <button type="button" class="mini-btn green" id="kw-add">Add</button>
 </div>
-<p class="field-hint">Want to see what your listing will look like? <b>Check</b> to preview your live listing.</p>
+<p class="field-hint">Want to see what your listing will look like? <b>Check</b> previews the keyword in the box, or the last one you added. Tap any added keyword to preview it too.</p>
 <div class="kw-tags" id="kw-tags"></div>
 <div id="kw-err" class="err-msg" style="display:none"></div>
 </div>
@@ -440,7 +440,13 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
   el('kw-add').addEventListener('click', add);
   if(!KW_ROOM && !PARTS) capMsg(err, 'keywords');
   input.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); add(); } });
-  el('kw-check').addEventListener('click', () => { const k = cleanKw(input.value); if(!k){ input.focus(); return; } window.open((club ? '/clubs' : '/results') + '?q=' + encodeURIComponent(k), '_blank', 'noopener'); });
+  /* Check previews what is typed, or else the keyword added last: Add empties
+     the box, so Check after Add used to do nothing at all (Jacob, 2026-12-21) */
+  el('kw-check').addEventListener('click', () => {
+    const k = cleanKw(input.value) || kws[kws.length - 1];
+    if(!k){ say('Type a keyword, then Check to see its live listing page.'); input.focus(); return; }
+    say(''); window.open((club ? '/clubs' : '/results') + '?q=' + encodeURIComponent(k), '_blank', 'noopener');
+  });
   tags.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
     const gone = kws.splice(+b.dataset.i, 1)[0]; Object.values(picks).forEach(set => set.delete(gone)); draw(); });
   /* part numbers (step 02): several at once, separated by commas, kept in
@@ -468,7 +474,11 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
   if(!PART_ROOM && !club) capMsg(pErr, 'part numbers');
   pDraw(); draw();
   pInput.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); pAdd(); } });
-  el('part-check').addEventListener('click', () => { const k = cleanPart(pInput.value.split(/[,;\n]+/)[0]); if(!k){ pInput.focus(); return; } window.open('/parts?q=' + encodeURIComponent(k), '_blank', 'noopener'); });
+  el('part-check').addEventListener('click', () => {
+    const k = cleanPart(pInput.value.split(/[,;\n]+/)[0]) || parts[parts.length - 1];
+    if(!k){ pSay('Type a part number, then Check to see its page in the Parts Directory.'); pInput.focus(); return; }
+    pSay(''); window.open('/parts?q=' + encodeURIComponent(k), '_blank', 'noopener');
+  });
   pTags.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; parts.splice(+b.dataset.i, 1); pDraw(); });
 
   /* a tick opens the picker with every keyword on; a keyword chip toggles */
