@@ -18,7 +18,7 @@
   <url><loc>https://circuits.com/pcprocess</loc><lastmod>2026-11-23</lastmod></url>
   <url><loc>https://circuits.com/ritoks</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/davernon</loc><lastmod>2026-12-15</lastmod></url>
-  <url><loc>https://circuits.com/geehy</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://circuits.com/jacob</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/circuit-design</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/gighz</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/rjs-electronics</loc><lastmod>2026-12-15</lastmod></url>
@@ -49,6 +49,7 @@
   <url><loc>https://circuits.com/galaxtecc</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/lovechip</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/a2zelectronics</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://circuits.com/cydpow</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/jbro</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/gpesimsukian</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/results?q=12v%20power%20supply</loc><lastmod>2026-11-27</lastmod></url>
@@ -113,6 +114,7 @@
   <url><loc>https://circuits.com/results?q=data%20center%20power%20supply</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=data%20storage</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=dc%20circuit%20breaker</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://circuits.com/results?q=dc%20disconnect%20switch</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=ddr4</loc><lastmod>2026-12-12</lastmod></url>
   <url><loc>https://circuits.com/results?q=ddr4%20ddr5%20memory</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://circuits.com/results?q=ddr5</loc><lastmod>2026-12-12</lastmod></url>
@@ -150,6 +152,7 @@
   <url><loc>https://circuits.com/results?q=embedded%20linux</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=embedded%20secure%20element%20ese</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://circuits.com/results?q=embedded%20system</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://circuits.com/results?q=emergency%20stop%20button</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=enterprise%20%26%20campus%20networking</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=enterprise%20ssds%20storage</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://circuits.com/results?q=excess%20inventory</loc><lastmod>2026-11-27</lastmod></url>
@@ -182,16 +185,20 @@
   <url><loc>https://circuits.com/results?q=hong%20kong</loc><lastmod>2026-12-03</lastmod></url>
   <url><loc>https://circuits.com/results?q=ics</loc><lastmod>2026-12-04</lastmod></url>
   <url><loc>https://circuits.com/results?q=independent%20distributor</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://circuits.com/results?q=indicator%20light</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=industrial</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=industrial%20automation</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=industrial%20electronic</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=industrial%20electronic%20component</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://circuits.com/results?q=industrial%20power%20supply</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://circuits.com/results?q=industrial%20relay</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=integrated%20circuit</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=integrated%20circuit%20design</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=interconnect</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://circuits.com/results?q=interface%20relay</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=iot</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://circuits.com/results?q=iot%20%26%20embedded%20product%20development</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://circuits.com/results?q=isolator%20switch</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=isp%20%26%205g%20telecom</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=lightning%20arrester</loc><lastmod>2026-12-17</lastmod></url>
   <url><loc>https://circuits.com/results?q=long%20flex%20pcb</loc><lastmod>2026-12-01</lastmod></url>
@@ -267,6 +274,8 @@
   <url><loc>https://circuits.com/results?q=production%20test</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=prototype</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=prototype%20pcb</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://circuits.com/results?q=push%20button%20enclosure</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://circuits.com/results?q=push%20button%20switch</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=pv%20dc%20isolator</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=pv%20grid%20connection%20cabinet</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=rack%20pdus</loc><lastmod>2026-12-01</lastmod></url>
@@ -275,6 +284,7 @@
   <url><loc>https://circuits.com/results?q=real-time%20mcu</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://circuits.com/results?q=redundant%20power%20supply</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=relay</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://circuits.com/results?q=relay%20socket</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=resistor</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=rf%20coaxial%20cable%20assembly</loc><lastmod>2026-12-17</lastmod></url>
   <url><loc>https://circuits.com/results?q=rf%20component</loc><lastmod>2026-12-11</lastmod></url>
@@ -288,6 +298,7 @@
   <url><loc>https://circuits.com/results?q=safety%20switch</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=schematic%20capture%20software</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://circuits.com/results?q=schematic%20design</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://circuits.com/results?q=selector%20switch</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=semiconductor</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=semiconductor%20component</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=semiconductor%20consulting</loc><lastmod>2026-11-27</lastmod></url>
