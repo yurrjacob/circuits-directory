@@ -688,13 +688,30 @@ async function initInbox(){
   const kindOf = n => {
     const s = (n.subject + ' ' + (n.body || '').slice(0, 120)).toLowerCase();
     if(/welcome/.test(s)) return 'hello';
-    if(/not approved|denied|removed|ended|suspended|is off|paused|refused|expired/.test(s)) return 'bad';
+    if(/not approved|denied|removed|ended|suspended|jail|is off|paused|refused|expired/.test(s)) return 'bad';
     if(/approved|is live|is on |is back|added|you are listed|active again|can now find you/.test(s)) return 'good';
     if(/received|waiting|under review|requested|sent:|posted:/.test(s)) return 'wait';
     if(/applicant|applied|review of|message from|replied|reply/.test(s)) return 'people';
     return 'note';
   };
-  const avatar = n => { const k = KINDS[kindOf(n)]; return `<span class="inbox-avatar k-${kindOf(n)}" title="${k.label}">${k.emoji ? `<span class="inbox-emoji" aria-hidden="true">${k.emoji}</span>` : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${k.path}</svg>`}</span>`; };
+  /* More symbols (Jacob, 2026-12-21): the colour still says how it went (the
+     kinds above), the symbol now says what it is about. First match wins;
+     nothing matched keeps the kind's own symbol. Word tests on the subjects
+     the database writes, same ponytail as kindOf. */
+  const TOPICS = [
+    [/jail|sanction|suspended|banned|under review/,              '<path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9.5a2 2 0 0 1 4 0V11"/>'],
+    [/removed|deleted/,                             '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v6M14 10v6"/>'],
+    [/\bjob|recruit|employment|applicant|applied|application/, '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M3 13h18"/>'],
+    [/club|project|team member/,                    '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M15 20a5 5 0 0 1 6-4.8"/>'],
+    [/upgrade|badge/,                               '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'],
+    [/\bparts?\b/,                                 '<rect x="7" y="7" width="10" height="10" rx="1"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>'],
+    [/keyword/,                                     '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.5"/>'],
+    [/message from|replied|reply/,                  '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'],
+    [/new profile|profile confirmed|account/,       '<circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0"/><path d="M19 8v6M16 11h6"/>'],
+    [/listing/,                                     '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>']
+  ];
+  const topicPath = n => { const s = (n.subject || '').toLowerCase(); const t = TOPICS.find(([re]) => re.test(s)); return t && t[1]; };
+  const avatar = n => { const kind = kindOf(n), k = KINDS[kind]; return `<span class="inbox-avatar k-${kind}" title="${k.label}">${k.emoji ? `<span class="inbox-emoji" aria-hidden="true">${k.emoji}</span>` : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${topicPath(n) || k.path}</svg>`}</span>`; };
 
   /* The staff queue (Jacob, 2026-09-03): notices raised by the database about
      somebody else's account, which only Circuits.com staff are sent. They are
