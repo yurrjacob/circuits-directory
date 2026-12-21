@@ -3295,13 +3295,13 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 }
 
 /* Admin Activity: accounts world map */
-.amap{display:grid;grid-template-columns:minmax(0,880px) minmax(220px,300px);justify-content:space-between;gap:24px;align-items:start}
+.amap{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,280px);gap:24px;align-items:start}
 .amap-map svg{width:100%;height:auto;display:block}
 .amap-map path,.amap-map circle{stroke:#fff;stroke-width:.6;cursor:pointer}
 .amap-map path:hover,.amap-map circle:hover,.amap-map .on{stroke:var(--ink);stroke-width:1.2}
 .amap-legend{display:flex;align-items:center;gap:8px;font-size:.8rem;margin-top:8px}
 .amap-legend i{display:block;width:140px;height:8px;border-radius:4px}
-.amap-list{display:flex;flex-direction:column;gap:2px;max-height:420px;overflow:auto}
+.amap-list{display:flex;flex-direction:column;gap:2px;max-height:560px;overflow:auto}
 .amap-row{display:grid;grid-template-columns:minmax(0,1fr) 70px 28px;gap:8px;align-items:center;padding:6px 8px;border:0;border-radius:6px;background:transparent;font:inherit;font-size:.88rem;color:var(--ink);text-align:left;cursor:pointer;min-height:36px}
 .amap-row:hover,.amap-row.on{background:var(--bg-soft)}
 .amap-row b{text-align:right}
