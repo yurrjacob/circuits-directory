@@ -196,9 +196,9 @@ async function editBadge(id){
 }
 
 /* the four numbers follow the side the switch is on (2026-10-19) */
-let adminMode = 'profiles';
+let adminMode = 'profiles', adminClub = false;
 function renderStats(){
-  const club = adminMode === 'projects';
+  const club = adminClub;
   const ap = club ? clubApproved() : approved();
   $('s-listings').textContent  = ap.length;
   $('s-companies').textContent = club ? allClubs.length : new Set(ap.map(a=>a.company)).size;
@@ -1760,11 +1760,11 @@ function syncControls(){ document.querySelectorAll('.list-controls').forEach(bar
    Messages / Activity). Data still loads for every panel; only what is on screen changes. */
 /* Profiles Admin / Club Admin (2026-10-19): a sub-tab belongs to one side,
    marked adm-club for the club side. Showing a sub-tab shows its side too. */
-/* four groups since 2026-12-01: To Review, Profiles, Projects, Activity, named by each sub-tab's data-group */
+/* three groups since 2026-12-21: To Review, Directory (data-group profiles), Insights (activity) */
 const sideOf = g => { const b = document.querySelector(`.adm-tab[data-adm="${g}"]`); return (b && b.dataset.group) || 'profiles'; };
 function showAdminMode(mode){
   document.querySelectorAll('.adm-mode-btn').forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
-  const tab = document.getElementById('tab-admin'); if(tab){ tab.dataset.admMode = mode; tab.classList.toggle('adm-clubs', mode === 'projects'); }
+  const tab = document.getElementById('tab-admin'); if(tab){ tab.dataset.admMode = mode; tab.classList.toggle('adm-clubs', adminClub); }
   if(adminMode !== mode){ adminMode = mode; renderStats(); }
 }
 document.querySelectorAll('.adm-mode-btn').forEach(b => b.addEventListener('click', () => {
@@ -1773,7 +1773,13 @@ document.querySelectorAll('.adm-mode-btn').forEach(b => b.addEventListener('clic
   const first = document.querySelector(`.adm-tab[data-group="${mode}"]`);
   showAdminGroup(last && sideOf(last) === mode && document.querySelector(`.adm-tab[data-adm="${last}"]`) ? last : first.dataset.adm, true);
 }));
+/* old sub-tab names still open the tab that holds them now (links in
+   notifications and bookmarks), since the 3-tab layout (Jacob, 2026-12-21) */
+const ADM_MOVED = { accounts: 'companies', clubkw: 'clubapps', clubppl: 'clubs', clubproj: 'clubs', clubup: 'clubs', messages: 'activity' };
 function showAdminGroup(g, fromClick){
+  g = ADM_MOVED[g] || g;
+  const club = g === 'clubs' || g === 'clubapps';
+  if(club !== adminClub){ adminClub = club; renderStats(); }
   showAdminMode(sideOf(g));
   try{ localStorage.setItem('cx_admin_group_' + sideOf(g), g); }catch(e){}
   document.querySelectorAll('.adm-tab').forEach(b => b.classList.toggle('active', b.dataset.adm === g));
@@ -1781,7 +1787,7 @@ function showAdminGroup(g, fromClick){
   /* the Website Applications sheet is its own page, framed in; it loads on first open */
   const fr = $('apps-frame');
   if(g === 'applications' && fr && !fr.src) fr.src = '/applications?embed=1';
-  if(g === 'accounts') loadAccounts(true);
+  if(g === 'companies') loadAccounts(true);
   if(g === 'stats') loadStats();
   try{ localStorage.setItem('cx_admin_group', g); }catch(e){}
   /* a reload stays on this sub-tab (Jacob, 2026-09-15): it rides in the
@@ -1789,6 +1795,7 @@ function showAdminGroup(g, fromClick){
   if(fromClick){ try{ history.replaceState(null, '', '#admin:' + g); }catch(e){} }
 }
 window.showAdminGroup = showAdminGroup;
+window.ADM_MOVED = ADM_MOVED;
 document.querySelectorAll('.adm-tab').forEach(b => b.addEventListener('click', () => showAdminGroup(b.dataset.adm, true)));
 let remembered = 'companies';
 try{ remembered = localStorage.getItem('cx_admin_group') || remembered; }catch(e){}

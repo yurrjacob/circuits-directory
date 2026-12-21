@@ -362,3 +362,8 @@ insert into public.applications (company,contact,email,phone,website,logo,keywor
 insert into public.record_origin (kind,ref,origin,note,set_by) values ('company','i3-technology-group','scraped','NY PCB Assembly V6, NY-030','import');
 update public.applications set status='Approved' where company_slug in ('aa-technology','elmgrove-technologies','surmotech','sopark','precision-assembly-technologies','three-arrows','sparcz-engineering','rce-manufacturing','emcom','z-axis','pace-electronics','via-technology','i3-technology-group') and status='Pending';
 alter table public.applications enable trigger rl_applications;
+-- The approve step above was a no-op: applications_lock_billing keeps status for non-staff sessions.
+-- On Jacob's ask (2026-12-21) every listing of the 30 imported companies was approved as staff instead:
+--   update applications set status = 'Approved' where status = 'Pending' and company_slug in
+--     (select ref from record_origin where kind = 'company' and origin = 'scraped' and note like 'NY PCB Assembly V6%');
+-- run with circuits.admin_kw on, so no notices went out.

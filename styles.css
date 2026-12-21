@@ -3016,7 +3016,6 @@ body.club-mode:not(.admin-view) #tab-members{padding-top:26px}
 /* Admin: one group's sub-tabs at a time (2026-12-01) */
 #tab-admin[data-adm-mode="review"] .adm-tab:not([data-group="review"]),
 #tab-admin[data-adm-mode="profiles"] .adm-tab:not([data-group="profiles"]),
-#tab-admin[data-adm-mode="projects"] .adm-tab:not([data-group="projects"]),
 #tab-admin[data-adm-mode="activity"] .adm-tab:not([data-group="activity"]),
 #tab-admin:not([data-adm-mode]) .adm-tab:not([data-group="profiles"]){display:none}
 
