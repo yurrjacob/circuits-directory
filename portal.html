@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="/styles.css?v=7abaa03df2">
+<link rel="stylesheet" href="/styles.css?v=3bd301f493">
 <!-- A confirmation link is meant for /welcome, the on-boarding page. If the
      project's redirect allow list sends it here instead, forward it before
      supabase-js reads the tokens out of the address bar, hash and all, so the
@@ -848,6 +848,7 @@
       <div class="acc-bar">
         <div class="acc-search"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input id="acc-q" type="search" placeholder="Search name, address or email" aria-label="Search accounts" autocomplete="off"></div>
+        <div class="acc-picks" id="acc-picks"></div>
         <div class="acc-filters" id="acc-filters" role="group" aria-label="Filter accounts"></div>
         <button type="button" class="btn btn-outline acc-resend-all" id="acc-resend-all" hidden>Resend to all unconfirmed</button>
         <button type="button" class="btn btn-primary acc-add" id="acc-add">+ Add account</button>
@@ -934,7 +935,7 @@
 <script src="/store.js?v=6c63f9f03c"></script>
 <script src="/app.js?v=3eede14e46"></script>
 <script src="/portal.js?v=d0cda34ca2"></script>
-<script src="/admin.js?v=8e240a68f9"></script>
+<script src="/admin.js?v=2071053a6a"></script>
 <script>
 /* Save profile, Save club and Save members all run the one save. Save club
    was never wired, so pressing it did nothing (Jacob, 2026-10-12: "Save

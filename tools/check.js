@@ -2636,3 +2636,14 @@ for (const f of ['profile.js', 'app.js', 'admin.js', 'portal.js']) {
   assert.ok(/id="acc-add"/.test(ph) && /\$\('acc-add'\)\.addEventListener\('click', openAddAccount\)/.test(aj) && /action: 'admin_create_account'/.test(st)
     && /action === "admin_create_account"/.test(ea) && /inviteUserByEmail/.test(ea) && /if \(!st\) return json\(\{ error: "Staff only\." \}, 403\);[\s\S]*?inviteUserByEmail/.test(ea.slice(ea.indexOf('admin_create_account'))),
     'Add account is gone from Manage Accounts, or the auth function no longer checks staff before inviting'); }
+
+/* every Directory list sorts and filters by who added it (2026-12-21) */
+{
+  const aj = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
+  const sortItems = new Function(aj.match(/function sortItems[\s\S]*?\n}\n/)[0] + 'return sortItems;')();
+  const rows = () => [{ n: 'b', at: '2026-01-02' }, { n: 'a', at: '2026-01-03' }, { n: 'c', at: '2026-01-01' }];
+  const order = s => sortItems(rows(), s, r => r.n, r => r.at).map(r => r.n).join('');
+  assert.deepStrictEqual(['new', 'old', 'az', 'za'].map(order), ['abc', 'cba', 'abc', 'cba'], 'sortItems orders wrongly');
+  assert.ok(/pickersHtml\('', st\.sort, cfg\.sorts\)/.test(aj) && /i => !st\.origin \|\| i\.origin === st\.origin/.test(aj) && (aj.match(/origin: origin(Of|ForSlug)\(/g) || []).length >= 6
+    && fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8').includes('id="acc-picks"'), 'a Directory list lost its Added by or Sort dropdown');
+}

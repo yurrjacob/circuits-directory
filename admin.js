@@ -808,6 +808,24 @@ function originIcon(k, note){
   const t = label + (note ? ': ' + note : '');
   return `<span class="origin o-${k}" title="${esc(t)}" aria-label="${esc(t)}"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg></span>`;
 }
+/* every Directory list has the same two dropdowns (2026-12-21): who added
+   it, and the order */
+const SORTS = [['new', 'Newest first'], ['old', 'Oldest first'], ['az', 'A to Z'], ['za', 'Z to A']];
+const pickersHtml = (origin, sort, extra) => `<label class="acc-pick">Added by <select data-pick="origin" aria-label="Added by">
+    <option value="">Anyone</option>${Object.entries(ORIGIN_KIND).map(([k, [l]]) => `<option value="${k}"${origin === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+  <label class="acc-pick">Sort <select data-pick="sort" aria-label="Sort">${(extra || []).concat(SORTS).map(([k, l]) => `<option value="${k}"${sort === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
+function sortItems(list, sort, nameOf, atOf, extra){
+  const x = (extra || []).find(e => e[0] === sort);
+  if(x) return list.sort(x[2]);
+  const t = v => new Date(v || 0).getTime();
+  return list.sort(sort === 'old' ? (a, b) => t(atOf(a)) - t(atOf(b)) : sort === 'az' ? (a, b) => String(nameOf(a)).localeCompare(String(nameOf(b)))
+    : sort === 'za' ? (a, b) => String(nameOf(b)).localeCompare(String(nameOf(a))) : (a, b) => t(atOf(b)) - t(atOf(a)));
+}
+/* who added a company page: its owner's account, else the page itself */
+function originForSlug(slug){
+  const a = ACC.list.find(x => x.company_slug === slug);
+  return originOf(a && !a.page ? a.user_id : null, slug, !!(a && a.page));
+}
 const NEW_DAYS = 7;
 const isNew = d => d && (Date.now() - new Date(d).getTime()) < NEW_DAYS * 864e5;
 async function reloadCompanies(){
@@ -959,18 +977,19 @@ if(typeof document !== 'undefined' && document.addEventListener) document.addEve
    the site and by email), then profile details, logo and banner, and the
    account itself (address, sign-in email). The buttons work through data-acc
    attributes and one listener each, so none of them needs a window export. */
-const ACC = { list: [], filter: 'all', q: '', sel: null, co: null, kws: [], parts: [], wired: false, busy: false };
+const ACC = { list: [], filter: 'all', q: '', origin: '', sort: 'new', sel: null, co: null, kws: [], parts: [], wired: false, busy: false };
 const KW_FREE = 10;
 const PART_FREE = 10;   // free part numbers per account, as on the parts form
+/* suspended and jailed accounts are listed in Jail, not here (2026-12-21) */
 const ACC_FILTERS = [
   ['all', 'All', () => true],
   ['unconfirmed', 'Unconfirmed', a => a.confirmed === false],
   ['nokw', 'No keywords', a => !a.kw_live],
   ['under10', 'Under 10 keywords', a => (a.kw_live || 0) < KW_FREE],
   ['new', 'New this week', a => isNew(a.created_at)],
-  ['pages', 'No account', a => !!a.page],
-  ['suspended', 'Suspended', a => !!a.suspended_at],
-  ['flagged', 'Flagged', a => !!jailFlag(a.user_id)]];
+  ['pages', 'No account', a => !!a.page]];
+/* "Added by": signed up, scraped or made by staff, as a dropdown beside the filters */
+const accLive = () => ACC.list.filter(a => !a.suspended_at && (!ACC.origin || originOf(a.user_id, a.company_slug, a.page) === ACC.origin));
 const accName = a => a.company_name || a.display_name || a.handle || 'No name';
 const accAvatar = a => isLogoUrl(a.logo) ? `<img src="${esc(a.logo)}" alt="">` : esc(accName(a).trim().slice(0, 1).toUpperCase() || '?');
 const accCur = () => ACC.list.find(x => x.user_id === ACC.sel);
@@ -979,7 +998,6 @@ function accTags(a){
   return [a.suspended_at ? '<span class="acc-tag bad">Suspended</span>' : '',
     a.page ? '<span class="acc-tag">No account</span>' : a.confirmed === false ? '<span class="acc-tag warn">Unconfirmed</span>' : '',
     isNew(a.created_at) ? '<span class="acc-tag new">New</span>' : '',
-    jailFlag(a.user_id) ? `<span class="acc-tag warn" title="${esc((jailFlag(a.user_id).reasons || []).join('; '))}">Bot score ${jailFlag(a.user_id).score}</span>` : '',
     `<span class="acc-tag${a.kw_live ? ' ok' : ''}">${a.kw_live || 0} of ${KW_FREE} keywords</span>`].join('');
 }
 async function loadAccounts(keepSel){
@@ -1003,14 +1021,13 @@ async function loadAccounts(keepSel){
 function accShown(){
   const f = (ACC_FILTERS.find(x => x[0] === ACC.filter) || ACC_FILTERS[0])[2];
   const q = ACC.q.trim().toLowerCase();
-  return ACC.list.filter(a => f(a) && (!q || [a.display_name, a.company_name, a.handle, a.signin_email]
-      .some(v => String(v || '').toLowerCase().includes(q))))
-    .sort((a, b) => (a.suspended_at ? 1 : 0) - (b.suspended_at ? 1 : 0));
+  return sortItems(accLive().filter(a => f(a) && (!q || [a.display_name, a.company_name, a.handle, a.signin_email]
+      .some(v => String(v || '').toLowerCase().includes(q)))), ACC.sort, accName, a => a.created_at);
 }
 function renderAccountList(){
-  const unconf = ACC.list.filter(a => a.confirmed === false && !a.suspended_at && a.signin_email);
+  const live = accLive(), unconf = live.filter(a => a.confirmed === false && a.signin_email);
   $('acc-filters').innerHTML = ACC_FILTERS.map(([k, label, f]) =>
-    `<button type="button" class="acc-chip${ACC.filter === k ? ' on' : ''}" data-acc-filter="${k}" aria-pressed="${ACC.filter === k}">${label} <b>${ACC.list.filter(f).length}</b></button>`).join('');
+    `<button type="button" class="acc-chip${ACC.filter === k ? ' on' : ''}" data-acc-filter="${k}" aria-pressed="${ACC.filter === k}">${label} <b>${live.filter(f).length}</b></button>`).join('');
   const all = $('acc-resend-all');
   all.hidden = !unconf.length;
   all.textContent = 'Resend to all unconfirmed (' + unconf.length + ')';
@@ -1019,8 +1036,9 @@ function renderAccountList(){
       <span class="acc-av">${accAvatar(a)}</span>
       <span class="acc-who"><b>${originIcon(originOf(a.user_id, a.company_slug, a.page))}${esc(accName(a))}</b><span>circuits.com/${esc(a.handle || '')}</span><span class="acc-tags">${accTags(a)}</span></span></button>`).join('')
     : '<div class="acc-empty">No account matches.</div>';
-  $('acc-hint').textContent = ACC.list.length + ' accounts, ' + unconf.length + ' unconfirmed, '
-    + ACC.list.filter(a => !a.kw_live).length + ' with no keywords';
+  $('acc-hint').textContent = live.length + ' accounts, ' + unconf.length + ' unconfirmed, '
+    + live.filter(a => !a.kw_live).length + ' with no keywords. Suspended ones are in Jail';
+  Object.keys(MD).forEach(mdRender);   // origins are known now
 }
 async function openAccount(uid){
   const a = ACC.list.find(x => x.user_id === uid); if(!a) return;
@@ -1182,6 +1200,9 @@ function wireAccounts(){
   if(q) q.addEventListener('input', () => { ACC.q = q.value; renderAccountList(); });
   $('acc-filters').addEventListener('click', e => { const b = e.target.closest('[data-acc-filter]'); if(!b) return; ACC.filter = b.dataset.accFilter; renderAccountList(); });
   $('acc-list').addEventListener('click', e => { const b = e.target.closest('[data-acc-open]'); if(b) openAccount(b.dataset.accOpen); });
+  const pk = $('acc-picks');
+  if(pk){ pk.innerHTML = pickersHtml(ACC.origin, ACC.sort);
+    pk.addEventListener('change', e => { const k = e.target.dataset.pick; if(k){ ACC[k] = e.target.value; renderAccountList(); } }); }
   $('acc-resend-all').addEventListener('click', resendAllUnconfirmed);
   $('acc-add').addEventListener('click', openAddAccount);
   const ed = $('acc-editor');
@@ -1884,11 +1905,13 @@ function mdSetup(id, cfg){
   const host = $(id); if(!host) return;
   let st = MD[id];
   if(!st){
-    st = MD[id] = { q: '', filter: cfg.start || 'all', sel: null };
+    st = MD[id] = { q: '', filter: cfg.start || 'all', sel: null, origin: '', sort: (cfg.sorts && cfg.sorts[0][0]) || 'new' };
     host.innerHTML = `<div class="acc-bar"><div class="acc-search">${MD_SEARCH}<input type="search" placeholder="${esc(cfg.placeholder)}" aria-label="${esc(cfg.placeholder)}" autocomplete="off" data-md-q></div>
+      <div class="acc-picks">${pickersHtml('', st.sort, cfg.sorts)}</div>
       <div class="acc-filters" role="group" aria-label="Filter" data-md-filters></div></div>
       <div class="acc-wrap"><div class="acc-list" role="listbox" aria-label="${esc(cfg.placeholder)}" data-md-list></div><div class="acc-editor" data-md-ed></div></div>`;
     host.querySelector('[data-md-q]').addEventListener('input', e => { st.q = e.target.value; mdRender(id); });
+    host.querySelector('.acc-picks').addEventListener('change', e => { const k = e.target.dataset.pick; if(k){ st[k] = e.target.value; mdRender(id); } });
     host.querySelector('[data-md-filters]').addEventListener('click', e => { const b = e.target.closest('[data-md-f]'); if(b){ st.filter = b.dataset.mdF; mdRender(id); } });
     host.querySelector('[data-md-list]').addEventListener('click', e => { const b = e.target.closest('[data-md-open]'); if(b){ st.sel = b.dataset.mdOpen; mdRender(id); } });
   }
@@ -1897,9 +1920,9 @@ function mdSetup(id, cfg){
 }
 function mdRender(id){
   const st = MD[id], host = $(id); if(!st || !host) return;
-  const items = st.items(), q = st.q.trim().toLowerCase();
+  const items = st.items().filter(i => !st.origin || i.origin === st.origin), q = st.q.trim().toLowerCase();
   const f = st.filters.find(x => x[0] === st.filter) || st.filters[0];
-  const shown = items.filter(f[2]).filter(i => !q || i.text.toLowerCase().includes(q));
+  const shown = sortItems(items.filter(f[2]).filter(i => !q || i.text.toLowerCase().includes(q)), st.sort, i => i.name, i => i.at, st.sorts);
   host.querySelector('[data-md-filters]').innerHTML = st.filters.map(([k, label, fn]) =>
     `<button type="button" class="acc-chip${f[0] === k ? ' on' : ''}" data-md-f="${k}" aria-pressed="${f[0] === k}">${label} <b>${items.filter(fn).length}</b></button>`).join('');
   host.querySelector('[data-md-list]').innerHTML = shown.length ? shown.map(i => `<button type="button" class="acc-item${i.key === st.sel ? ' on' : ''}${i.off ? ' off' : ''}" data-md-open="${esc(i.key)}" role="option" aria-selected="${i.key === st.sel}">
@@ -1929,12 +1952,12 @@ const listingRow = l => `<tr class="${l.paused ? 'row-paused' : ''}"><td class="
 function companyItems(rows, what){
   return [...groupBy(rows, r => r.company_slug || r.company).entries()].map(([key, list]) => {
     const l = list[0], n = list.length;
-    return { key, rows: list, name: l.company || key, sub: l.company_handle ? 'circuits.com/' + l.company_handle : 'no username yet', handle: l.company_handle,
+    return { key, rows: list, origin: originForSlug(l.company_slug), at: list.map(x => x.created_at).sort()[0], name: l.company || key, sub: l.company_handle ? 'circuits.com/' + l.company_handle : 'no username yet', handle: l.company_handle,
       picKeys: [l.company_handle, l.company_slug], pic: l.logo,
       tags: tag(n + ' ' + what + (n === 1 ? '' : 's'), 'ok') + (list.some(x => x.banner) ? tag('Banner', 'new') : '') + (list.some(x => x.badge) ? tag('Badge', 'new') : '')
         + (list.some(x => x.locked_position) ? tag('Locked', 'warn') : '') + (list.some(x => x.paused) ? tag('Paused', 'bad') : ''),
       text: [l.company, l.company_handle, l.email, ...list.map(x => x.keyword)].join(' ') };
-  }).sort((a, b) => a.name.localeCompare(b.name));
+  });
 }
 function renderDirListings(){
   mdSetup('md-listings', {
@@ -1997,7 +2020,7 @@ function renderDirProjects(){
     placeholder: 'Search project, organization or email', pick: 'Pick a project on the left to manage it.',
     items: () => allClubs.map(c => {
       const b = (c.club_badge || {}).text;
-      return { key: c.slug, c, name: c.name || c.slug, sub: c.college_name || 'circuits.com/' + (c.handle || c.slug), picKeys: [c.handle, c.slug], pic: c.logo, off: !!c.suspended_at,
+      return { key: c.slug, c, origin: originForSlug(c.slug), at: c.created_at, name: c.name || c.slug, sub: c.college_name || 'circuits.com/' + (c.handle || c.slug), picKeys: [c.handle, c.slug], pic: c.logo, off: !!c.suspended_at,
         tags: (c.suspended_at ? tag('Suspended', 'bad') : c.club_status === 'Approved' ? tag('Live', 'ok') : c.club_status === 'Denied' ? tag('Denied', 'bad') : tag('Pending', 'warn')) + (b ? tag(esc(b), 'new') : ''),
         text: [c.name, c.handle, c.college_name, c.contact, c.email].join(' ') };
     }),
@@ -2015,11 +2038,11 @@ function renderDirHiring(){
     placeholder: 'Search person, company, job or keyword', pick: 'Pick a person or a job on the left.',
     items: () => allRecruits.map(r => {
       const [st, cls] = r.talent_listed ? (TALENT_STATE[r.talent_status] || [r.talent_status, '']) : ['Not switched on', ''];
-      return { key: 'p:' + r.user_id, r, name: r.display_name || r.handle, sub: r.title || 'circuits.com/' + r.handle, picKeys: [r.handle], pic: r.photo_url,
+      return { key: 'p:' + r.user_id, r, origin: originOf(r.user_id), at: r.updated_at, name: r.display_name || r.handle, sub: r.title || 'circuits.com/' + r.handle, picKeys: [r.handle], pic: r.photo_url,
         off: !r.talent_listed, tags: tag('Talent Board') + tag(st, cls), text: [r.display_name, r.handle, r.title, ...(r.keywords || []).map(k => k.keyword)].join(' ') };
     }).concat(allJobs.map(j => {
       const st = jobState(j);
-      return { key: 'j:' + j.id, j, name: j.title, sub: j.company_name, picKeys: [j.company_handle, j.company_slug], pic: j.company_logo, off: !!j.closed_at,
+      return { key: 'j:' + j.id, j, origin: originForSlug(j.company_slug), at: j.created_at, name: j.title, sub: j.company_name, picKeys: [j.company_handle, j.company_slug], pic: j.company_logo, off: !!j.closed_at,
         tags: tag('Job') + tag(st.replace(/ until .*/, ''), st.startsWith('Live') ? 'ok' : st === 'Awaiting approval' ? 'warn' : 'bad'), text: [j.title, j.company_name, j.location, ...(j.keywords || [])].join(' ') };
     })),
     filters: [['all', 'All', () => true], ['talent', 'Talent Board', i => !!i.r], ['jobs', 'Jobs', i => !!i.j],
@@ -2041,12 +2064,22 @@ function renderDirHiring(){
    in Directory like Accounts. Jailed means suspended and hidden until staff
    release it. Buttons use data-jail so nothing here needs a window export. */
 const JAIL = { list: [], wired: false };
-const jailFlag = uid => JAIL.list.find(r => r.user_id === uid && r.status !== 'jailed' && r.status !== 'clear');
 const JAIL_STATUS = { jailed: ['Jailed', 'bad'], watch: ['Watch', 'warn'], flagged: ['Low flags', ''], released: ['Released', 'ok'] };
+/* accounts staff suspended by hand (not jailed by the bot score) */
+function suspendedItems(){
+  const jailed = new Set(JAIL.list.filter(r => r.status === 'jailed').map(r => r.user_id));
+  return ACC.list.filter(a => a.suspended_at && !jailed.has(a.user_id)).map(a => ({ key: 'sus:' + a.user_id, a, origin: originOf(a.user_id, a.company_slug, a.page), at: a.created_at, name: accName(a),
+    sub: a.signin_email || 'circuits.com/' + (a.handle || ''), picKeys: [a.handle, a.company_slug], pic: a.logo,
+    tags: tag('Suspended', 'bad') + (a.page ? tag('No account') : ''), text: [accName(a), a.handle, a.signin_email].join(' ') }));
+}
+const suspendedDetail = i => mdHead(i, i.a.handle ? '/' + i.a.handle : '', `<button type="button" class="mini-btn green" data-jail="reinstate" data-user="${esc(i.a.user_id)}">Reinstate</button>`)
+  + `<section class="acc-card"><h4>Suspended by staff</h4><dl class="acc-facts">
+      <div><dt>Since</dt><dd>${new Date(i.a.suspended_at).toLocaleDateString()}</dd></div><div><dt>Email</dt><dd>${esc(i.a.signin_email || 'none')}</dd></div>
+      <div><dt>Joined</dt><dd>${new Date(i.a.created_at).toLocaleDateString()}</dd></div></dl>
+      <p class="cell-muted">Hidden from the site. The reason is in the Log.</p></section>`;
 async function reloadJail(){
   const host = $('md-jail'); if(!host) return;
   JAIL.list = await fetchFlaggedAccounts();
-  if(ACC.list.length && $('acc-list')) renderAccountList();   // the Flagged filter
   if(!JAIL.wired){
     JAIL.wired = true;
     host.addEventListener('click', e => { const b = e.target.closest('[data-jail]'); if(b) jailAction(b.dataset.jail, b.dataset.user); });
@@ -2058,13 +2091,15 @@ async function reloadJail(){
     start: 'jailed', placeholder: 'Search name, email or reason', pick: 'Pick an account on the left to see why it was flagged.',
     items: () => JAIL.list.filter(r => r.status !== 'clear').map(r => {
       const [label, cls] = JAIL_STATUS[r.status] || [r.status, ''];
-      return { key: r.user_id, r, name: r.company_name || r.display_name || r.handle || 'No name', sub: r.email || '', picKeys: [r.handle],
+      return { key: r.user_id, r, origin: originOf(r.user_id), at: r.created_at, name: r.company_name || r.display_name || r.handle || 'No name', sub: r.email || '', picKeys: [r.handle],
         tags: tag('Score ' + r.score, r.score >= 70 ? 'bad' : r.score >= 40 ? 'warn' : '') + tag(label, cls) + (r.sanctions ? tag('Sanctions', 'bad') : ''),
         text: [r.company_name, r.display_name, r.handle, r.email, ...(r.reasons || []), r.sanctions].join(' ') };
-    }).sort((a, b) => b.r.score - a.r.score),
-    filters: [['jailed', 'Jailed', i => i.r.status === 'jailed'], ['sanctions', 'Sanctions', i => !!i.r.sanctions],
-      ['watch', 'Watch', i => i.r.status === 'watch'], ['low', 'Low flags', i => i.r.status === 'flagged'], ['all', 'All flagged', () => true]],
+    }).concat(suspendedItems()),
+    sorts: [['score', 'Highest score first', (a, b) => (b.r ? b.r.score : -1) - (a.r ? a.r.score : -1)]],
+    filters: [['jailed', 'Jailed', i => i.r && i.r.status === 'jailed'], ['suspended', 'Suspended', i => !!i.a], ['sanctions', 'Sanctions', i => i.r && !!i.r.sanctions],
+      ['watch', 'Watch', i => i.r && i.r.status === 'watch'], ['low', 'Low flags', i => i.r && i.r.status === 'flagged'], ['all', 'All', () => true]],
     detail: i => {
+      if(i.a) return suspendedDetail(i);
       const r = i.r, hold = /^hold:/.test(r.sanctions || ''), u = esc(r.user_id);
       const acts = r.status === 'jailed'
         ? `<button type="button" class="mini-btn green" data-jail="release" data-user="${u}">Release</button><button type="button" class="mini-btn danger" data-jail="delete" data-user="${u}">Delete</button>`
@@ -2080,6 +2115,17 @@ async function reloadJail(){
   });
 }
 async function jailAction(kind, userId){
+  if(kind === 'reinstate'){
+    const a = ACC.list.find(x => x.user_id === userId); if(!a) return;
+    const reason = await askText('Reinstate ' + accName(a) + '.\n\nWhy? (goes in the permanent audit log)');
+    if(reason === null) return;
+    if(!reason.trim()){ tell('Please give a reason. It goes in the permanent audit log.'); return; }
+    const err = a.company_slug ? await suspendCompany(a.company_slug, false, reason.trim()) : await suspendProfile(a.handle, false, reason.trim());
+    if(err){ tell('Could not do that: ' + err); return; }
+    if(typeof toast === 'function') toast(accName(a) + ' is reinstated.', true);
+    await reloadCompanies(); await loadAccounts();
+    return;
+  }
   const r = JAIL.list.find(x => x.user_id === userId); if(!r) return;
   const name = r.company_name || r.display_name || r.handle || r.email;
   if(kind === 'delete'){
