@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="/styles.css?v=e9f37e12d9">
+<link rel="stylesheet" href="/styles.css?v=13e77642e5">
 <!-- A confirmation link is meant for /welcome, the on-boarding page. If the
      project's redirect allow list sends it here instead, forward it before
      supabase-js reads the tokens out of the address bar, hash and all, so the
@@ -539,9 +539,14 @@
   <!-- the Admin Dashboard is its own view now, opened from the Admin button in
        the top bar (Jacob, 2026-10-30); the dashboard's header and tabs step
        aside while it is open -->
-  <div class="console-head admin-head">
-    <div>
-      <h1 class="adm-title">Admin</h1>
+  <div class="console-head admin-head dash-head">
+    <div class="dash-id">
+      <div class="dash-avatar" id="adm-head-logo" aria-hidden="true"></div>
+      <div class="dash-text">
+        <p class="dash-eyebrow">Admin</p>
+        <h1 class="adm-title" id="adm-head-name">Admin</h1>
+        <p class="adm-head-sub"><a class="dash-addr" id="adm-head-addr" href="#" target="_blank" rel="noopener" hidden></a></p>
+      </div>
     </div>
     <div class="console-acts"><button type="button" class="btn btn-outline" id="adm-notify">Send a notification</button><button type="button" class="btn btn-outline adm-back" id="adm-back">&larr; Back to Dashboard</button></div>
   </div>
@@ -933,7 +938,7 @@
 <script src="/vendor/qrcode-generator-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
 <script src="/store.js?v=644be121f2"></script>
 <script src="/app.js?v=7726cf4773"></script>
-<script src="/portal.js?v=d0cda34ca2"></script>
+<script src="/portal.js?v=ce2e285852"></script>
 <script src="/admin.js?v=8f11bef0fa"></script>
 <script>
 /* Save profile, Save club and Save members all run the one save. Save club

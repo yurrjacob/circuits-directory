@@ -1541,7 +1541,7 @@ function renderProgress(){
   box.innerHTML = `<div class="pg">
       <div class="pg-head">
         <div class="pg-text"><b>Your profile is ${pct}% complete</b>
-          <span>${todo.length} thing${todo.length === 1 ? '' : 's'} left. Complete profiles get found more and trusted faster.</span></div>
+          <span>${items.length - done} thing${items.length - done === 1 ? '' : 's'} left. Complete profiles get found more and trusted faster.</span></div>
         <button type="button" class="pg-x" id="pg-dismiss">Hide</button>
       </div>
       <div class="pg-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Profile ${pct}% complete">
@@ -2333,6 +2333,10 @@ function renderHead(){
   if(view){ const t = [...view.childNodes].reverse().find(n => n.nodeType === 3 && n.textContent.trim()); if(t) t.textContent = club ? 'View project page' : 'View public profile'; }
   const addr = el('pt-head-addr');
   if(addr){ addr.hidden = !co.handle; if(co.handle){ addr.href = profileUrl(co.handle) || '#'; addr.textContent = 'circuits.com/' + co.handle; } }
+  /* the Admin head shows who is signed in, like the dashboard's (2026-12-21) */
+  const al = el('adm-head-logo'); if(al && logo) al.innerHTML = logo.innerHTML;
+  const an = el('adm-head-name'); if(an && co.name) an.textContent = co.name;
+  const aa = el('adm-head-addr'); if(aa && addr){ aa.hidden = addr.hidden; aa.href = addr.href; aa.textContent = addr.textContent; }
   const stats = el('pt-head-stats'); if(!stats) return;
   const ls = PT.listings || [];
   const live = ls.filter(l => l.status === 'Approved' && !l.paused).length, wait = ls.filter(l => l.status === 'Pending').length;
