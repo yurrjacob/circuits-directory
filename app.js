@@ -182,8 +182,10 @@ function revolveRows(tbody, opts){
   if(!tbody) return;
   const every = o.every || 5000;   // each order sits for five seconds (Jacob, 2026-10-30: was 2.6)
   const btn = o.button || null;
-  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let paused = still, hover = false, moved = 0, timer = null;
+  /* Reduce Motion still rotates: the rows change in place without sliding
+     (the CSS drops the transition), and the Pause button is always there
+     (2026-12-21: with it on, nothing ever moved) */
+  let paused = false, hover = false, moved = 0, timer = null;
   const renumber = () => [...tbody.children].forEach((tr, i) => { const c = tr.querySelector('td.rank'); if(c) c.textContent = i + 1; });
   const step = () => {
     /* pause while the pointer is moving over the rows (someone is about to
@@ -197,8 +199,19 @@ function revolveRows(tbody, opts){
        (zero size) just appears in place. */
     const at = r => { const b = r.getBoundingClientRect(); return b.width ? b : null; };
     const before = new Map(rows.map(r => [r, at(r)]));
-    for(let i = rows.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [rows[i], rows[j]] = [rows[j], rows[i]]; }
-    rows.forEach(r => tbody.appendChild(r));
+    /* o.more() gives the next row from the whole list: it comes in at the
+       top and the bottom row leaves, so the box walks the directory (the
+       homepage, 2026-12-21). Without it, the rows on screen reshuffle. */
+    const html = o.more ? o.more() : '';
+    if(html){
+      const t = document.createElement('tbody'); t.innerHTML = html;
+      const nr = t.firstElementChild;
+      if(nr){ nr.classList.add('rv-new'); tbody.insertBefore(nr, tbody.firstChild); tbody.lastElementChild.remove(); }
+      rows.length = 0; rows.push(...tbody.children);
+    } else {
+      for(let i = rows.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [rows[i], rows[j]] = [rows[j], rows[i]]; }
+      rows.forEach(r => tbody.appendChild(r));
+    }
     renumber();
     rows.forEach(r => {
       const b = before.get(r), n = at(r);
@@ -216,7 +229,7 @@ function revolveRows(tbody, opts){
   tbody.addEventListener('focusin', () => { hover = true; });
   tbody.addEventListener('focusout', () => { hover = false; });
   tbody.addEventListener('transitionend', e => { if(e.target.classList) e.target.classList.remove('rv-move'); });
-  if(btn){ btn.hidden = still; btn.addEventListener('click', () => { paused = !paused; sync(); }); }
+  if(btn){ btn.hidden = false; btn.addEventListener('click', () => { paused = !paused; sync(); }); }
   sync();
   clearInterval(tbody.__rv); timer = setInterval(step, every); tbody.__rv = timer;
 }
