@@ -267,7 +267,18 @@ async function initPortal(){
      database just refuses every edit. Without a notice the portal would look
      broken rather than suspended, so say so plainly and once, at the top. */
   const suspended = cos.filter(c => c.suspended_at);
-  if(suspended.length){
+  /* jailed by the bot score (tools/bot-jail.sql): a real company can land
+     there by mistake, so it reads as a review, not a punishment (2026-12-21) */
+  const inReview = suspended.length && (await fetchMyReviewStatus()) === 'jailed';
+  if(inReview){
+    const note = document.createElement('div');
+    note.className = 'pt-suspended';
+    note.innerHTML = '<b>Your account is under review.</b> We check new accounts to keep spam off Circuits.com, '
+      + 'and yours was held for a quick look by our team. While it is under review your page is hidden and cannot be edited. '
+      + 'Nothing has been deleted. Most reviews finish within one business day; '
+      + '<a href="/contact">contact us</a> if you have a question.';
+    el('pt-app').insertBefore(note, el('pt-app').firstChild);
+  } else if(suspended.length){
     const host = el('pt-app');
     const note = document.createElement('div');
     note.className = 'pt-suspended';
@@ -346,7 +357,7 @@ function pjDraw(){
   if(media) media.innerHTML = [
     ...PJ.pics.map((p, i) => `<span class="pj-tile"><img src="${escapeHtml(p.url)}" alt="${escapeHtml(p.caption || 'Picture')}">${i === 0 ? '<i>Cover</i>' : ''}<button type="button" data-rmpjpic="${i}" aria-label="Remove this picture">&times;</button></span>`),
     ...PJ.vids.map((u, i) => `<span class="pj-tile pj-tile-v"><span>Video ${i + 1}</span><button type="button" data-rmpjvid="${i}" aria-label="Remove this video">&times;</button></span>`),
-    ...PJ.links.map((u, i) => `<span class="pj-tile pj-tile-v"><a href="${escapeHtml(u)}" target="_blank" rel="noopener">${PJ_YT_RE.test(u) ? 'YouTube' : /vimeo\.com/i.test(u) ? 'Vimeo' : 'Video link'}</a><button type="button" data-rmpjlink="${i}" aria-label="Remove this link">&times;</button></span>`)
+    ...PJ.links.map((u, i) => `<span class="pj-tile pj-tile-v"><a href="${escapeHtml(u)}" target="_blank" rel="noopener nofollow ugc">${PJ_YT_RE.test(u) ? 'YouTube' : /vimeo\.com/i.test(u) ? 'Vimeo' : 'Video link'}</a><button type="button" data-rmpjlink="${i}" aria-label="Remove this link">&times;</button></span>`)
   ].join('') || '<p class="pf-note" style="margin:0">No pictures or videos yet.</p>';
   const docs = el('pj-docs-list');
   if(docs) docs.innerHTML = PJ.docs.map((d, i) => `<span class="kw-tag">${escapeHtml(d.name || 'Document')}<button type="button" data-rmpjdoc="${i}" aria-label="Remove">&times;</button></span>`).join('');
@@ -359,7 +370,7 @@ function pjPartLinks(p, i){
   const name = (p.name || '').trim();
   const dir = name ? `<a class="web-link" href="/results?q=${encodeURIComponent(name)}" target="_blank" rel="noopener">Directory</a>` : '<span class="cell-muted">Directory</span>';
   const ds = p.datasheet && p.datasheet.url
-    ? `<a class="web-link" href="${escapeHtml(p.datasheet.url)}" target="_blank" rel="noopener">Datasheet</a> <button type="button" class="pj-part-x" data-rmds="${i}" aria-label="Remove the datasheet">&times;</button>`
+    ? `<a class="web-link" href="${escapeHtml(p.datasheet.url)}" target="_blank" rel="noopener nofollow ugc">Datasheet</a> <button type="button" class="pj-part-x" data-rmds="${i}" aria-label="Remove the datasheet">&times;</button>`
     : `<label class="pj-ds-up">Upload Datasheet<input type="file" data-ds="${i}" accept="application/pdf,image/png,image/jpeg,image/webp"></label>`;
   return `<span class="pj-links">${dir}<span>${ds}</span></span>`;
 }
@@ -2745,7 +2756,7 @@ function listingEditor(l){
         <label class="pt-lbl" for="ed-file-${l.id}">Documents</label>
         <div class="pt-docs" id="ed-docs-${l.id}">
           ${docs.map((d, i) => `<span class="pt-doc">
-            <a href="${escapeHtml(safeUrl(d.url))}" target="_blank" rel="noopener nofollow">${escapeHtml(d.name || 'Document')}</a>
+            <a href="${escapeHtml(safeUrl(d.url))}" target="_blank" rel="noopener nofollow ugc">${escapeHtml(d.name || 'Document')}</a>
             <button type="button" class="pt-doc-x" data-rmdoc="${l.id}" data-i="${i}" aria-label="Remove ${escapeHtml(d.name || 'document')}">×</button>
           </span>`).join('')}
         </div>
@@ -3049,7 +3060,7 @@ async function renderJobs(){
       <div class="pt-job-head">
         <div><b>${escapeHtml(j.title)}</b>${j.location ? ' <span class="cell-muted">' + escapeHtml(j.location) + '</span>' : ''}${j.years_experience != null ? ' <span class="cell-muted">· ' + escapeHtml(String(j.years_experience)) + ' yrs</span>' : ''}
           <div class="pf-note" style="margin:4px 0 0">${escapeHtml((j.keywords || []).join(', ') || 'No keywords yet')}</div>
-          ${docs.length ? `<div class="pf-note" style="margin:4px 0 0">${docs.map(d => `<a class="doc-link" href="${escapeHtml(safeUrl(d.url))}" target="_blank" rel="noopener">${escapeHtml(d.name || 'Document')}</a>`).join(' ')}</div>` : ''}</div>
+          ${docs.length ? `<div class="pf-note" style="margin:4px 0 0">${docs.map(d => `<a class="doc-link" href="${escapeHtml(safeUrl(d.url))}" target="_blank" rel="noopener nofollow ugc">${escapeHtml(d.name || 'Document')}</a>`).join(' ')}</div>` : ''}</div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${st ? `<span class="badge ${st.cls}">${escapeHtml(st.text)}</span>` : ''}
           <button type="button" class="mini-btn" data-edit-job="${escapeHtml(j.id)}">Edit</button>
           <button type="button" class="mini-btn" data-applicants="${escapeHtml(j.id)}">New Applicants</button>

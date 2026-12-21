@@ -17,8 +17,10 @@ security decides everything. There is no build step.
 - Database changes: apply to the project, then record the SQL under tools/
   (audit-hardening.sql, recruiting-free.sql, bot-signup-guard.sql,
   grouped-listing-notifications.sql, profile-sync.sql, clubs.sql,
-  staff-alerts.sql, search-plurals.sql, parts.sql). Edge functions live at
-  tools/edge-auth.ts and tools/edge-notify.ts; deploy after editing.
+  staff-alerts.sql, search-plurals.sql, parts.sql, bot-jail.sql). Edge functions
+  live at tools/edge-auth.ts, tools/edge-notify.ts and tools/edge-screening.ts;
+  deploy after editing.
 - The Ideas panel, notifications and every email derive their recipient from
   a database row, never from the request.
+- Every outbound link built from what a user typed carries rel="nofollow ugc".
 - backups/ is frozen history; do not edit or delete it without asking.

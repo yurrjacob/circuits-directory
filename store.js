@@ -1107,6 +1107,36 @@ async function setTalentStatus(userId, status){
   if(!data || !data.length) return 'That change was refused.';
   return '';
 }
+/* staff: the Jail tab (tools/bot-jail.sql). Every account with a bot or
+   sanctions flag; jail, release and delete are checked against the staff
+   table in the database. */
+async function fetchFlaggedAccounts(){
+  if(!sb) return [];
+  const { data, error } = await sb.rpc('admin_flagged_accounts');
+  if(error){ console.error('fetchFlaggedAccounts', error); return []; }
+  return data || [];
+}
+async function setJailed(userId, jail, reason){
+  if(!sb) return 'No connection';
+  const { error } = await sb.rpc('admin_set_jailed', { p_user: userId, p_jail: !!jail, p_reason: reason || null });
+  return error ? error.message : '';
+}
+async function deleteJailedAccount(userId, reason){
+  if(!sb) return 'No connection';
+  const { error } = await sb.rpc('admin_delete_account', { p_user: userId, p_reason: reason || null });
+  return error ? error.message : '';
+}
+async function rescanAccounts(){
+  if(!sb) return 'No connection';
+  const { error } = await sb.rpc('admin_rescan_accounts');
+  return error ? error.message : '';
+}
+/* the owner's own jail status: the portal says "under review" (2026-12-21) */
+async function fetchMyReviewStatus(){
+  if(!sb) return null;
+  const { data } = await sb.rpc('my_review_status');
+  return data || null;
+}
 /* Staff only. Removes the company and everything hanging off it (listings,
    jobs, reviews, requests); the owner's sign-in and personal profile stay. */
 async function deleteCompany(slug, reason){
@@ -1140,7 +1170,7 @@ async function hasTalentAccess(){
    The handle rides along as signup metadata because email confirmation means
    there is no session yet, a trigger turns it into the profile row, so the
    address is held from the moment the account exists. */
-async function registerProfile(email, password, handle, displayName, captchaToken, inviteToken, keywords){
+async function registerProfile(email, password, handle, displayName, captchaToken, inviteToken, keywords, formMs){
   if(!sb) return 'No connection';
   /* a club invite rides along to the welcome page, which enrols the new
      account once the email is confirmed (Jacob, 2026-10-05) */
@@ -1150,7 +1180,10 @@ async function registerProfile(email, password, handle, displayName, captchaToke
     options: {
       /* keywords at sign-up (2026-10-30): filed as requests on confirmation */
       data: { handle: (handle||'').toLowerCase().trim(), display_name: displayName || '',
-              keywords: (keywords || []).map(cleanKw).filter(k => k && k.length >= 2).slice(0, 10) },
+              keywords: (keywords || []).map(cleanKw).filter(k => k && k.length >= 2).slice(0, 10),
+              /* how long the form was open; the bot score reads it, and its
+                 absence marks a sign-up that skipped the form (bot-jail.sql) */
+              form_ms: Math.max(0, Math.round(formMs || 0)) },
       emailRedirectTo: back,   // confirming lands on the on-boarding page (Jacob, 2026-09-20; was Get Listed from 2026-09-03)
       captchaToken: captchaToken || undefined
     }

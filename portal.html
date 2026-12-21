@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="/styles.css?v=b7aa30863e">
+<link rel="stylesheet" href="/styles.css?v=2e1bd994e4">
 <!-- A confirmation link is meant for /welcome, the on-boarding page. If the
      project's redirect allow list sends it here instead, forward it before
      supabase-js reads the tokens out of the address bar, hash and all, so the
@@ -19,7 +19,7 @@
 
 <header class="topbar">
   <div class="inner">
-    <div class="brand"><a href="/"><img class="logo-nav" src="/assets/logo-bar.png" alt="Circuits.com"></a><span class="brand-slogan">Free Circuits Directory Marketplace</span></div>
+    <div class="brand"><a href="/"><img class="logo-nav" src="/assets/logo-bar.png" alt="Circuits.com"></a></div>
     <!-- The dashboard carries the same header as the rest of the site (Jacob,
          2026-09-03): the same links in the same order, Get Listed still top
          right, so nothing moves when you arrive here from another page. Sign
@@ -574,6 +574,7 @@
     <button type="button" class="adm-tab active" data-adm="companies" data-group="profiles"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2.2"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0M14 9h4M14 13h4"/></svg>All Profiles</button>
     <button type="button" class="adm-tab" data-adm="accounts" data-group="profiles"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17.5 8.5v6M14.5 11.5h6"/></svg>Manage Accounts</button>
     <button type="button" class="adm-tab" data-adm="listings" data-group="profiles"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>Listings</button>
+    <button type="button" class="adm-tab" data-adm="jail" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M9 3.5v17M15 3.5v17"/></svg>Jail</button>
     <button type="button" class="adm-tab" data-adm="applications" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M8.5 13h7M8.5 16.5h5"/></svg>Website Applications</button>
     <button type="button" class="adm-tab" data-adm="upgrades" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Upgrade Applications</button>
     <button type="button" class="adm-tab" data-adm="parts" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Parts Applications</button>
@@ -586,6 +587,17 @@
     <button type="button" class="adm-tab adm-club" data-adm="clubup" data-group="projects"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 15 8.5 22 9.3 16.8 14 18.2 21 12 17.6 5.8 21 7.2 14 2 9.3 9 8.5z"/></svg>Badges &amp; Upgrades</button>
     <button type="button" class="adm-tab" data-adm="messages" data-group="activity"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Notifications</button>
     <button type="button" class="adm-tab" data-adm="activity" data-group="activity"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Activity</button>
+  </div>
+
+  <!-- Jail (Jacob, 2026-12-21): every account the bot score or the sanctions
+       check flagged, jailed ones first. Jailed = suspended and hidden until
+       staff release it; tools/bot-jail.sql holds the rules. -->
+  <div class="panel" data-adm="jail">
+    <div class="panel-head"><h2>Jail</h2><span class="hint" id="jail-hint">Accounts with any bot or sanctions flag</span></div>
+    <div class="panel-body">
+      <div class="jail-filters" id="jail-filters" role="group" aria-label="Show"></div>
+      <div id="jail-list" class="jail-list"><div class="empty-line">Loading…</div></div>
+    </div>
   </div>
 
   <!-- Keyword Listings -->
@@ -1098,10 +1110,10 @@
 
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
 <script src="/vendor/qrcode-generator-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
-<script src="/store.js?v=0fc35e8e92"></script>
-<script src="/app.js?v=6a8efea1ba"></script>
-<script src="/portal.js?v=b66fcb1a36"></script>
-<script src="/admin.js?v=acf091070e"></script>
+<script src="/store.js?v=d83a9d9cd1"></script>
+<script src="/app.js?v=0d797ffefb"></script>
+<script src="/portal.js?v=693ad5aa7c"></script>
+<script src="/admin.js?v=1a482bddaa"></script>
 <script>
 /* Save profile, Save club and Save members all run the one save. Save club
    was never wired, so pressing it did nothing (Jacob, 2026-10-12: "Save

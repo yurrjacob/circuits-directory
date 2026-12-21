@@ -1582,7 +1582,7 @@ for (const f of ['index.html', 'join.html']) {
     assert.ok(new RegExp(`^  ${k}:\\s+'<`, 'm').test(pf), `the contact card lost its ${k} icon`);
   }
   assert.ok(/<span class="pf-row-l">\$\{iconHtml\(label\)\}\$\{escapeHtml\(label\)\}<\/span>/.test(pf), 'row() no longer draws an icon before the label');
-  assert.ok(/rel="noopener nofollow">\$\{iconHtml\(k\)\}\$\{label\}<\/a>/.test(pf), 'the social links lost their icons');
+  assert.ok(/rel="noopener nofollow ugc">\$\{iconHtml\(k\)\}\$\{label\}<\/a>/.test(pf), 'the social links lost their icons');
 }
 
 /* --- no profile says "Unclaimed" (Jacob, 2026-09-03) ---
@@ -1702,7 +1702,7 @@ assert.ok(storeReg.includes('handle_taken'),
   const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'), storeSrc = fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8'), portalSrc = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
   const reg = appSrc.slice(appSrc.indexOf('function initRegister'), appSrc.indexOf('async function initBrowse'));
   assert.ok(/armSpamTrap\(form\);\s*mountTurnstile\(form\);/.test(reg) && /if\(looksLikeSpam\(form\)\)\{ showCreated\(\); return; \}/.test(reg), 'the register form lost its honeypot and timing trap');
-  assert.ok(/registerProfile\(email, passEl\.value, handle, v\('r-name'\), turnstileToken\(form\), REG_INVITE, \[\]\)/.test(reg), 'the register form does not send the CAPTCHA token');
+  assert.ok(/registerProfile\(email, passEl\.value, handle, v\('r-name'\), turnstileToken\(form\), REG_INVITE, \[\], Date\.now\(\) - /.test(reg), 'the register form does not send the CAPTCHA token or its fill time');
   /* no keyword box at sign-up (Jacob, 2026-12-18); the sign-up metadata still carries keywords for older links */
   assert.ok(!/id="r-kw"/.test(fs.readFileSync(path.join(ROOT, 'register.html'), 'utf8')) && /keywords: \(keywords \|\| \[\]\)\.map\(cleanKw\)[^\n]*\.slice\(0, 10\)/.test(storeSrc), 'the register form asks for keywords again, or registerProfile lost its keyword cap');
   assert.ok(/^const TURNSTILE_SITE_KEY = '[^']*';$/m.test(storeSrc), 'store.js lost TURNSTILE_SITE_KEY');
@@ -2233,7 +2233,7 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
 {
   const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
   const tabs = [...ph.matchAll(/class="adm-tab[^"]*" data-adm="([a-z]+)" data-group="[a-z]+">(?:<svg[\s\S]*?<\/svg>)?([^<]+)</g)].map(m => m[1] + ':' + m[2]);
-  assert.deepStrictEqual(tabs, ['stats:Stats', 'companies:All Profiles', 'accounts:Manage Accounts', 'listings:Listings', 'applications:Website Applications',
+  assert.deepStrictEqual(tabs, ['stats:Stats', 'companies:All Profiles', 'accounts:Manage Accounts', 'listings:Listings', 'jail:Jail', 'applications:Website Applications',
     'upgrades:Upgrade Applications', 'parts:Parts Applications', 'employment:Recruiting Applications', 'clubs:Projects', 'clubkw:Project Keywords', 'clubapps:Project Applications',
     'clubppl:Team Members', 'clubproj:Showcase', 'clubup:Badges &amp; Upgrades', 'messages:Notifications', 'activity:Activity'],
     'the admin sub-tabs are out of order or renamed: ' + tabs.join(', '));
@@ -2241,7 +2241,7 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
      club sub-tabs marked adm-club so they show only under Club Admin */
   /* four groups since 2026-12-01: each sub-tab names its group */
   { const g = Object.fromEntries([...ph.matchAll(/data-adm="([a-z]+)" data-group="([a-z]+)"/g)].map(m => [m[1], m[2]]));
-    assert.deepStrictEqual(g, { stats: 'activity', companies: 'profiles', accounts: 'profiles', listings: 'profiles', applications: 'review', upgrades: 'review', parts: 'review', employment: 'review',
+    assert.deepStrictEqual(g, { stats: 'activity', companies: 'profiles', accounts: 'profiles', listings: 'profiles', jail: 'review', applications: 'review', upgrades: 'review', parts: 'review', employment: 'review',
       clubs: 'projects', clubkw: 'projects', clubapps: 'review', clubppl: 'projects', clubproj: 'projects', clubup: 'projects', messages: 'activity', activity: 'activity' }, 'an admin sub-tab sits in the wrong group'); }
   assert.deepStrictEqual([...ph.matchAll(/class="adm-tab adm-club" data-adm="([a-z]+)"/g)].map(m => m[1]), ['clubs', 'clubkw', 'clubapps', 'clubppl', 'clubproj', 'clubup'], 'Project Admin is not Projects, Project Keywords, Project Applications, Team Members, Showcase (then Badges & Upgrades)');
   { const aj = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
@@ -2585,6 +2585,29 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
      not by FormSubmit */
   assert.ok(/notifyListingRequest\(base\.email, base\.company\)/.test(fs.readFileSync(path.join(ROOT, 'join.html'), 'utf8')), 'Get Listed does not email a copy');
   assert.ok(/kind: 'listing-request'/.test(st), 'store.js lost notifyListingRequest');
+}
+
+/* outbound links built from what a user typed carry nofollow ugc, so a page on
+   circuits.com passes no search credit to them; backlink bots sign up for that
+   credit (Jacob, 2026-12-21) */
+{
+  for (const f of ['app.js', 'profile.js', 'jobs.html', 'portal.js']) {
+    fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').forEach((line, i) => {
+      for (const a of line.match(/<a [^>]*href="\$\{[^}]*safeUrl\([^>]*>/g) || []) {
+        assert.ok(/rel="[^"]*nofollow ugc/.test(a), f + ':' + (i + 1) + ' links out to a user-supplied address without rel="nofollow ugc"');
+      }
+    });
+  }
+}
+
+/* profile search snippets: never longer than Google shows, never a bare
+   20-character tagline (SEO audit, 2026-12-21) */
+{
+  const { metaDescription } = require('./build-profiles.js');
+  const a = metaDescription({ tagline: 'PCB design', name: 'X' }, ['pcb layout', 'rf design']);
+  assert.ok(a.length >= 60 && a.length <= 155 && /pcb layout/.test(a), 'a short tagline no longer grows into a full profile description: ' + a);
+  const b = metaDescription({ tagline: 'Short', description: 'word '.repeat(80) }, []);
+  assert.ok(b.length <= 155 && /\.\.\.$/.test(b), 'a long profile description is no longer cut to 155 at a word: ' + b.length);
 }
 
 console.log('checks passed');

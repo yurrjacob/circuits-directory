@@ -7,8 +7,15 @@
 <meta name="description" content="Open roles in the circuits industry, posted by companies on Circuits.com and searchable by Circuits-Keyword™.">
 <link rel="icon" href="assets/favicon.png">
 <link rel="canonical" href="https://circuits.com/jobs">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Circuits.com">
+<meta property="og:title" content="Job Board | Circuits.com">
+<meta property="og:description" content="Open roles in the circuits industry, posted by companies on Circuits.com and searchable by Circuits-Keyword™.">
+<meta property="og:url" content="https://circuits.com/jobs">
+<meta property="og:image" content="https://circuits.com/assets/og-card.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="styles.css?v=b7aa30863e">
+<link rel="stylesheet" href="styles.css?v=2e1bd994e4">
 <script src="/nav.js?v=7fde409f33"></script>
 <script async src="/analytics.js?v=70049a2947"></script>
 </head>
@@ -16,7 +23,7 @@
 
 <header class="topbar">
   <div class="inner">
-    <div class="brand"><a href="/"><img class="logo-nav" src="assets/logo-bar.png" alt="Circuits.com" width="389" height="64"></a><span class="brand-slogan">Free Circuits Directory Marketplace</span></div>
+    <div class="brand"><a href="/"><img class="logo-nav" src="assets/logo-bar.png" alt="Circuits.com" width="389" height="64"></a></div>
     <nav class="nav">
       <a href="/">Home</a>
       <a href="/about">About</a>
@@ -77,8 +84,8 @@
 </footer>
 
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
-<script src="store.js?v=0fc35e8e92"></script>
-<script src="app.js?v=6a8efea1ba"></script>
+<script src="store.js?v=d83a9d9cd1"></script>
+<script src="app.js?v=0d797ffefb"></script>
 <script>
 /* The Job Board, a table (Jacob, 2026-09-13): Job Title, Location, Company,
    Years Experience, Circuits-Keywords. Pick a row, then View Job Details &
@@ -176,7 +183,7 @@
         </dl>
         ${j.description ? `<div class="jd-sec"><h4>About the role</h4><p class="jd-desc">${escapeHtml(j.description)}</p></div>` : ''}
         ${pics.length ? `<div class="jd-sec"><h4>Pictures</h4>${galleryHtml(pics, j.company_name)}</div>` : ''}
-        ${files.length ? `<div class="jd-sec"><h4>Documents</h4><p class="jd-docs">${files.map(d => `<a class="doc-link" href="${escapeHtml(safeUrl(d.url))}" target="_blank" rel="noopener">${escapeHtml(d.name || 'Document')}</a>`).join('')}</p></div>` : ''}
+        ${files.length ? `<div class="jd-sec"><h4>Documents</h4><p class="jd-docs">${files.map(d => `<a class="doc-link" href="${escapeHtml(safeUrl(d.url))}" target="_blank" rel="noopener nofollow ugc">${escapeHtml(d.name || 'Document')}</a>`).join('')}</p></div>` : ''}
         ${(j.keywords || []).length ? `<div class="jd-sec"><h4>Circuits-Keywords&trade;</h4>
           <div class="kw-tags">${(j.keywords || []).map(k => `<a class="kw-tag" href="/jobs?q=${encodeURIComponent(k)}">${escapeHtml(k)}</a>`).join('')}</div></div>` : ''}
       </div>
