@@ -329,7 +329,7 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     /* Admin in three groups since 2026-12-21 (To Review, Directory, Insights); Stats sits under Insights */
     assert.deepStrictEqual([...ph.matchAll(/class="adm-mode-btn[^"]*" data-mode="([a-z]+)"[^>]*>([^<]+)<\/button>/g)].map(m => m[1] + ':' + m[2]), ['review:To Review', 'profiles:Directory', 'activity:Insights'], 'Admin is not grouped into To Review, Directory and Insightsivity');
     assert.ok(/data-adm="stats" data-group="activity"/.test(ph) && /<div class="panel stats-panel" data-adm="stats">/.test(ph), 'Stats is not under Activity');
-    for(const step of ['Signed up', 'Confirmed their email', 'Have a page', 'Asked for any keyword', 'Have a live keyword'])
+    for(const step of ['Signed up', 'Confirmed email', 'Made a page', 'Asked for a keyword', 'Have a live keyword'])
       assert.ok(aj.includes(`['${step}', f.`), 'the Stats funnel lost the step ' + step);
     /* review counts on To Review and its sub-tabs (Jacob, 2026-12-13) */
     assert.ok(/function updateReviewBadges\(\)/.test(aj) && ['applications', 'upgrades', 'parts', 'employment', 'clubapps'].every(g => new RegExp(`\\b${g}: `).test(aj.slice(aj.indexOf('function reviewCounts()'), aj.indexOf('function setCountBadge'))))
@@ -2235,7 +2235,7 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
 {
   const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
   const tabs = [...ph.matchAll(/class="adm-tab[^"]*" data-adm="([a-z]+)" data-group="[a-z]+">(?:<svg[\s\S]*?<\/svg>)?([^<]+)</g)].map(m => m[1] + ':' + m[2]);
-  assert.deepStrictEqual(tabs, ['map:Map', 'stats:Stats', 'companies:Accounts', 'listings:Listings', 'dparts:Parts', 'applications:New listings',
+  assert.deepStrictEqual(tabs, ['stats:Stats', 'map:Map', 'companies:Accounts', 'listings:Listings', 'dparts:Parts', 'applications:New listings',
     'upgrades:Upgrades', 'parts:Parts', 'employment:Hiring', 'clubs:Projects', 'djobs:Hiring', 'jail:Jail', 'clubapps:Projects', 'searches:Searches', 'activity:Log'],
     'the admin sub-tabs are out of order or renamed: ' + tabs.join(', '));
   /* Profiles Admin / Club Admin (Jacob, 2026-10-19): a switch, and the five

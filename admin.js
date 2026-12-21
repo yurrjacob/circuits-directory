@@ -868,7 +868,7 @@ function stColumns(points, unit){
 function stBars(rows, unit){
   const peak = Math.max(1, ...rows.map(r => r.v || 0));
   return `<div class="st-bars">${rows.map(r => `<div class="st-brow" tabindex="0" data-tip="${esc(r.label + ': ' + fmtN(r.v) + ' ' + unit)}">
-      <span class="st-blab">${esc(r.label)}</span><span class="st-btrack"><span class="st-bfill" style="width:${Math.max(r.v ? 2 : 0, 100 * (r.v || 0) / peak)}%"></span></span><b class="st-bnum">${fmtN(r.v)}</b></div>`).join('')}</div>`;
+      <span class="st-blab">${esc(r.label)}</span><span class="st-btrack"><span class="st-bfill" style="width:${Math.max(r.v ? 2 : 0, 100 * (r.v || 0) / peak)}%"></span></span><b class="st-bnum">${fmtN(r.v)}${r.pct ? ' <span class="cell-muted">' + r.pct + '</span>' : ''}</b></div>`).join('')}</div>`;
 }
 async function loadStats(){
   const body = $('st-body'); if(!body) return;
@@ -892,62 +892,31 @@ async function loadStats(){
   if(!d){ body.innerHTML = '<div class="acc-empty">The stats could not be loaded. Reload to try again.</div>'; return; }
   const t = d.totals || {}, f = d.funnel || {};
   const span = ST.days ? 'last ' + ST.days + ' days' : 'all time';
-  const steps = [['Signed up', f.signed_up], ['Confirmed their email', f.confirmed], ['Have a page', f.has_page], ['Asked for any keyword', f.asked], ['Have a live keyword', f.live]];
+  const steps = [['Signed up', f.signed_up], ['Confirmed email', f.confirmed], ['Made a page', f.has_page], ['Asked for a keyword', f.asked], ['Have a live keyword', f.live]];
   const weekly = Array.isArray(d.weekly) ? d.weekly : [];
-  const backlog = Array.isArray(d.backlog) ? d.backlog : [];
   const kws = Array.isArray(d.top_keywords) ? d.top_keywords : [];
-  const srch = Array.isArray(d.top_searches) ? d.top_searches : [];
-  const waiting = (t.pending_keywords || 0) + (t.clubs_pending || 0) + (t.club_people_pending || 0);
+  /* Stats, decluttered (2026-12-21): four numbers, how sign-ups get to a live
+     keyword, the trend, and clicks. Waiting work lives in To Review and the
+     search list in Searches, so neither repeats here. */
   body.innerHTML = `
   <div class="st-tiles">
     ${statTile('Accounts', fmtN(t.accounts), `+${fmtN(t.new_in_range)} in the ${esc(span)}`)}
-    ${statTile('Confirmed their email', pctOf(t.confirmed, t.accounts), `${fmtN(t.confirmed)} of ${fmtN(t.accounts)} accounts`)}
-    ${statTile('Accounts with a live keyword', pctOf(t.accounts_live, t.accounts), `${fmtN(t.accounts_live)} of ${fmtN(t.accounts)} accounts`)}
-    ${statTile('Live Directory keywords', fmtN(t.live_keywords), `across ${fmtN(t.listed_companies)} companies`)}
-    ${statTile('Waiting for review', fmtN(waiting), t.pending_keywords ? `${fmtN(t.pending_keywords)} keyword${t.pending_keywords === 1 ? '' : 's'}, oldest ${t.oldest_pending_days ? fmtN(t.oldest_pending_days) + ' day' + (t.oldest_pending_days === 1 ? '' : 's') : 'today'}` : 'no keywords waiting')}
-    ${statTile('Searches', fmtN(t.searches), `${pctOf(t.searches_missed, t.searches)} found nothing, ${esc(span)}`)}
+    ${statTile('With a live keyword', pctOf(t.accounts_live, t.accounts), `${fmtN(t.accounts_live)} of ${fmtN(t.accounts)} accounts`)}
+    ${statTile('Live keywords', fmtN(t.live_keywords), `across ${fmtN(t.listed_companies)} companies`)}
+    ${statTile('Searches', fmtN(t.searches), `${pctOf(t.searches_missed, t.searches)} found nothing`)}
   </div>
-  <div class="st-tiles st-tiles-sm">
-    ${statTile('Clubs', fmtN(t.clubs_approved), `${fmtN(t.clubs_pending)} waiting for approval`)}
-    ${statTile('Club people waiting', fmtN(t.club_people_pending), 'project team members')}
-    ${statTile('Jobs live', fmtN(t.jobs_live), `${fmtN(t.jobs_waiting)} waiting for approval`)}
-    ${statTile('On the Talent Board', fmtN(t.talent_listed), 'people open to work')}
-    ${statTile('Reminder emails sent', fmtN(t.nudges_sent), 'confirm and keyword reminders')}
+  <div class="st-grid2">
+    <section class="st-card"><h3>Sign-up to live keyword <span class="cell-muted">accounts made in the ${esc(span)}</span></h3>
+      ${stBars(steps.map(([label, n], i) => ({ label, v: n || 0, pct: i ? pctOf(n, f.signed_up) : '' })), 'accounts')}</section>
+    <section class="st-card"><h3>Most-listed keywords <span class="cell-muted">companies under each</span></h3>
+      ${kws.length ? stBars(kws.map(k => ({ label: k.keyword, v: k.companies })), 'companies') : '<p class="cell-muted">No live keywords yet.</p>'}</section>
   </div>
-
-  <section class="st-card">
-    <h3>Sign-up to keywords <span class="cell-muted">accounts made in the ${esc(span)}</span></h3>
-    <table class="dash-table st-funnel"><thead><tr><th>Step</th><th>Accounts</th><th>Of sign-ups</th><th>Lost at this step</th><th class="st-fbar-h"><span class="sr-only">Bar</span></th></tr></thead><tbody>
-    ${steps.map(([label, n], i) => `<tr tabindex="0" data-tip="${esc(label + ': ' + fmtN(n) + ' (' + pctOf(n, f.signed_up) + ' of sign-ups)')}"><td><b>${esc(label)}</b></td><td>${fmtN(n)}</td><td>${pctOf(n, f.signed_up)}</td>
-      <td class="cell-muted">${i ? fmtN(Math.max(0, (steps[i - 1][1] || 0) - (n || 0))) : ''}</td>
-      <td class="st-fbar"><span class="st-btrack"><span class="st-bfill" style="width:${f.signed_up ? 100 * (n || 0) / f.signed_up : 0}%"></span></span></td></tr>`).join('')}
-    </tbody></table>
-    <p class="acc-note">Staff and suspended accounts are left out. "Have a page" counts accounts whose own page exists; "asked" counts any Directory keyword request, live or not.</p>
-  </section>
-
   <div class="st-grid2">
     <section class="st-card"><h3>Sign-ups per week <span class="cell-muted">last 12 weeks</span></h3>
       ${stColumns(weekly.map(w => ({ x: weekLabel(w.week), v: w.signups, tip: 'Week of ' + weekLabel(w.week) + ': ' + fmtN(w.signups) + ' sign-ups' })), 'sign-ups')}</section>
     <section class="st-card"><h3>Keyword requests per week <span class="cell-muted">last 12 weeks</span></h3>
       ${stColumns(weekly.map(w => ({ x: weekLabel(w.week), v: w.kw_requests, tip: 'Week of ' + weekLabel(w.week) + ': ' + fmtN(w.kw_requests) + ' keyword requests' })), 'keyword requests')}</section>
   </div>
-
-  <div class="st-grid2">
-    <section class="st-card"><h3>Most-listed keywords <span class="cell-muted">companies live under each</span></h3>
-      ${kws.length ? stBars(kws.map(k => ({ label: k.keyword, v: k.companies })), 'companies') : '<p class="cell-muted">No live keywords yet.</p>'}</section>
-    <section class="st-card"><h3>Review backlog <span class="cell-muted">keyword requests waiting, by age</span></h3>
-      ${stBars(backlog.map(b => ({ label: b.bucket, v: b.n })), 'waiting')}
-      <p class="acc-note">${t.pending_keywords ? 'Approve them under Directory Admin, Listings, or Club Admin, Club Keywords.' : 'Nothing is waiting. Every keyword request has been answered.'}</p></section>
-  </div>
-
-  <section class="st-card"><h3>What buyers search <span class="cell-muted">${esc(span)}</span></h3>
-    ${srch.length ? `<table class="dash-table"><thead><tr><th>Search</th><th>Times</th><th>Found nothing</th><th class="st-fbar-h"><span class="sr-only">Bar</span></th></tr></thead><tbody>
-      ${(() => { const peak = Math.max(1, ...srch.map(r => r.searches || 0)); return srch.map(r => `<tr tabindex="0" data-tip="${esc(r.term + ': searched ' + fmtN(r.searches) + ' times, ' + fmtN(r.misses) + ' with no results')}"><td><b>${esc(r.term)}</b></td><td>${fmtN(r.searches)}</td>
-        <td>${r.misses ? fmtN(r.misses) + ' <span class="cell-muted">(' + pctOf(r.misses, r.searches) + ')</span>' : '<span class="cell-muted">0</span>'}</td>
-        <td class="st-fbar"><span class="st-btrack"><span class="st-bfill" style="width:${100 * (r.searches || 0) / peak}%"></span></span></td></tr>`).join(''); })()}
-    </tbody></table>
-    <p class="acc-note">Searches that found nothing are keywords nobody is listed under yet: the place to invite companies.</p>` : '<p class="cell-muted">No searches in this range.</p>'}
-  </section>
   ${clicksCard(clicks, span)}`;
 }
 
@@ -967,16 +936,11 @@ function clicksCard(rows, span){
   if(rows === null) return '<section class="st-card"><h3>Clicks per company</h3><p class="cell-muted">The click counts could not be loaded. Reload to try again.</p></section>';
   CK.rows = rows || [];
   const sum = c => CK.rows.reduce((n, r) => n + (+r[c] || 0), 0);
-  return `<section class="st-card" id="st-clicks"><h3>Clicks per company <span class="cell-muted">${esc(span)}</span></h3>
-    ${CK.rows.length ? `<div class="st-tiles st-tiles-sm">
-      ${statTile('Page views', fmtN(sum('views')), 'visits to circuits.com pages')}
-      ${statTile('Website clicks', fmtN(sum('website')), 'to the company site')}
-      ${statTile('Phone clicks', fmtN(sum('phone')), 'tap to call')}
-      ${statTile('Email clicks', fmtN(sum('email')), 'opened an email')}
-    </div>
+  return `<section class="st-card" id="st-clicks"><h3>Clicks per company <span class="cell-muted">${esc(span)}, ${fmtN(sum('views'))} page views, ${fmtN(sum('website'))} website clicks</span></h3>
+    ${CK.rows.length ? `
     <div class="st-scroll"><table class="dash-table st-clicks"><thead><tr><th>Company</th>${CK_COLS.map(([c, l]) => `<th><button type="button" class="st-sort${CK.sort === c ? ' on' : ''}" data-ck="${c}">${esc(l)}${CK.sort === c ? ' &darr;' : ''}</button></th>`).join('')}</tr></thead>
       <tbody>${clicksRows()}</tbody></table></div>
-    <p class="acc-note">Page views count visits to a company's circuits.com page. Website, phone and email count clicks on its profile and in search results. Visits by staff are included.</p>`
+`
     : '<p class="cell-muted">No page views or clicks in this range.</p>'}
   </section>`;
 }
