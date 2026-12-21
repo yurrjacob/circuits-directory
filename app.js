@@ -183,10 +183,13 @@ function revolveRows(tbody, opts){
   const every = o.every || 5000;   // each order sits for five seconds (Jacob, 2026-10-30: was 2.6)
   const btn = o.button || null;
   const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let paused = still, hover = false, timer = null;
+  let paused = still, hover = false, moved = 0, timer = null;
   const renumber = () => [...tbody.children].forEach((tr, i) => { const c = tr.querySelector('td.rank'); if(c) c.textContent = i + 1; });
   const step = () => {
-    if(paused || hover || document.hidden || tbody.children.length < 2) return;
+    /* pause while the pointer is moving over the rows (someone is about to
+       click), not merely resting there: a long directory covers the whole
+       screen, so a resting mouse stopped it for good (2026-12-21) */
+    if(paused || hover || Date.now() - moved < 2500 || document.hidden || tbody.children.length < 2) return;
     const rows = [...tbody.children];
     /* FLIP: note where each row is, shuffle, then start each one from its old
        place and let it slide to the new one. Works for table rows and for the
@@ -209,8 +212,7 @@ function revolveRows(tbody, opts){
     rows.forEach(r => { if(r.style.transform){ r.classList.add('rv-move'); r.style.transform = ''; } });
   };
   const sync = () => { if(btn){ btn.textContent = paused ? 'Play' : 'Pause'; btn.setAttribute('aria-pressed', paused ? 'true' : 'false'); } };
-  tbody.addEventListener('mouseenter', () => { hover = true; });
-  tbody.addEventListener('mouseleave', () => { hover = false; });
+  tbody.addEventListener('mousemove', () => { moved = Date.now(); });
   tbody.addEventListener('focusin', () => { hover = true; });
   tbody.addEventListener('focusout', () => { hover = false; });
   tbody.addEventListener('transitionend', e => { if(e.target.classList) e.target.classList.remove('rv-move'); });
