@@ -329,7 +329,7 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     /* Admin in three groups since 2026-12-21 (To Review, Directory, Insights); Stats sits under Insights */
     assert.deepStrictEqual([...ph.matchAll(/class="adm-mode-btn[^"]*" data-mode="([a-z]+)"[^>]*>([^<]+)<\/button>/g)].map(m => m[1] + ':' + m[2]), ['review:To Review', 'profiles:Directory', 'activity:Insights'], 'Admin is not grouped into To Review, Directory and Insightsivity');
     assert.ok(/data-adm="stats" data-group="activity"/.test(ph) && /<div class="panel stats-panel" data-adm="stats">/.test(ph), 'Stats is not under Activity');
-    for(const step of ['Signed up', 'Confirmed their email', 'Have a page', 'Asked for any keyword', 'Have a live keyword'])
+    for(const step of ['Signed up', 'Confirmed email', 'Made a page', 'Asked for a keyword', 'Have a live keyword'])
       assert.ok(aj.includes(`['${step}', f.`), 'the Stats funnel lost the step ' + step);
     /* review counts on To Review and its sub-tabs (Jacob, 2026-12-13) */
     assert.ok(/function updateReviewBadges\(\)/.test(aj) && ['applications', 'upgrades', 'parts', 'employment', 'clubapps'].every(g => new RegExp(`\\b${g}: `).test(aj.slice(aj.indexOf('function reviewCounts()'), aj.indexOf('function setCountBadge'))))
@@ -367,8 +367,8 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
       assert.ok(aj.includes(`act === '${act}'`) && (aj.includes(`data-acc="${act}"`) || act === 'suspend'), 'the Manage Accounts ' + act + ' button is not wired');
     assert.ok(/sb\.rpc\('admin_add_keywords'/.test(st) && /action: 'admin_set_email'/.test(st) && /Authorization: 'Bearer ' \+ token/.test(st), 'Manage Accounts no longer adds keywords through the database or changes the sign-in email through the auth function');
     { const adm = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
-      assert.ok(/sb\.rpc\('admin_add_parts'/.test(st) && /data-acc="add-part"/.test(adm) && /act === 'add-part' \|\| act === 'approve-part'/.test(adm) && /adminAddParts\(a\.user_id, parts\)/.test(adm)
-        && /function public\.admin_add_parts\(p_user uuid, p_parts text\[\]\)/.test(fs.readFileSync(path.join(ROOT, 'tools/parts.sql'), 'utf8')),
+      assert.ok(/sb\.rpc\('admin_add_parts'/.test(st) && /data-acc="add-part"/.test(adm) && /act === 'add-part' \|\| act === 'approve-part'/.test(adm) && /adminAddParts\(a\.user_id, parts, a\.page \? a\.company_slug : null\)/.test(adm)
+        && /function public\.admin_add_parts\(p_user uuid, p_parts text\[\], p_slug text default null\)/.test(fs.readFileSync(path.join(ROOT, 'tools/page-listings.sql'), 'utf8')),
         'Manage Accounts lost its Parts box, or it no longer adds part numbers live through admin_add_parts'); }
     /* the general sanctions check on the review lists (2026-12-14) */
     { const adm = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
@@ -2235,7 +2235,7 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
 {
   const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
   const tabs = [...ph.matchAll(/class="adm-tab[^"]*" data-adm="([a-z]+)" data-group="[a-z]+">(?:<svg[\s\S]*?<\/svg>)?([^<]+)</g)].map(m => m[1] + ':' + m[2]);
-  assert.deepStrictEqual(tabs, ['map:Map', 'stats:Stats', 'companies:Accounts', 'listings:Listings', 'dparts:Parts', 'applications:New listings',
+  assert.deepStrictEqual(tabs, ['stats:Stats', 'map:Map', 'companies:Accounts', 'listings:Keywords', 'dparts:Parts', 'applications:New listings',
     'upgrades:Upgrades', 'parts:Parts', 'employment:Hiring', 'clubs:Projects', 'djobs:Hiring', 'jail:Jail', 'clubapps:Projects', 'searches:Searches', 'activity:Log'],
     'the admin sub-tabs are out of order or renamed: ' + tabs.join(', '));
   /* Profiles Admin / Club Admin (Jacob, 2026-10-19): a switch, and the five
@@ -2636,3 +2636,14 @@ for (const f of ['profile.js', 'app.js', 'admin.js', 'portal.js']) {
   assert.ok(/id="acc-add"/.test(ph) && /\$\('acc-add'\)\.addEventListener\('click', openAddAccount\)/.test(aj) && /action: 'admin_create_account'/.test(st)
     && /action === "admin_create_account"/.test(ea) && /inviteUserByEmail/.test(ea) && /if \(!st\) return json\(\{ error: "Staff only\." \}, 403\);[\s\S]*?inviteUserByEmail/.test(ea.slice(ea.indexOf('admin_create_account'))),
     'Add account is gone from Manage Accounts, or the auth function no longer checks staff before inviting'); }
+
+/* every Directory list sorts and filters by who added it (2026-12-21) */
+{
+  const aj = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
+  const sortItems = new Function(aj.match(/function sortItems[\s\S]*?\n}\n/)[0] + 'return sortItems;')();
+  const rows = () => [{ n: 'b', at: '2026-01-02' }, { n: 'a', at: '2026-01-03' }, { n: 'c', at: '2026-01-01' }];
+  const order = s => sortItems(rows(), s, r => r.n, r => r.at).map(r => r.n).join('');
+  assert.deepStrictEqual(['new', 'old', 'az', 'za'].map(order), ['abc', 'cba', 'abc', 'cba'], 'sortItems orders wrongly');
+  assert.ok(/pickersHtml\('', st\.sort, cfg\.sorts\)/.test(aj) && /i => !st\.origin \|\| i\.origin === st\.origin/.test(aj) && (aj.match(/origin: origin(Of|ForSlug)\(/g) || []).length >= 6
+    && fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8').includes('id="acc-picks"'), 'a Directory list lost its Added by or Sort dropdown');
+}

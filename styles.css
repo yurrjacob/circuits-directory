@@ -2935,7 +2935,7 @@ body.admin-view #pt-review-note,body.admin-view .pt-suspended,body.admin-view #p
 .st-range{display:inline-flex;align-items:center;gap:8px;font-size:.84rem;font-weight:700;color:var(--muted)}
 .st-range select{padding:7px 10px;border:1px solid var(--line);border-radius:9px;font:inherit;color:var(--ink);background:var(--card)}
 #st-body.st-loading{opacity:.55;transition:opacity .15s}
-.st-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:0 0 12px}
+.st-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:0 0 12px}
 .st-tile{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px 16px}
 .st-v{font-size:1.9rem;font-weight:800;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
 .st-l{margin-top:4px;font-size:.84rem;font-weight:700;color:var(--ink)}
@@ -2960,7 +2960,7 @@ body.admin-view #pt-review-note,body.admin-view .pt-suspended,body.admin-view #p
 .st-brow{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;align-items:center;gap:10px;font-size:.86rem;padding:2px 0}
 .st-brow:hover .st-bfill,.st-brow:focus .st-bfill{background:#1c5cab}
 .st-blab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st-bnum{font-variant-numeric:tabular-nums;min-width:2.5ch;text-align:right}
+.st-bnum{font-variant-numeric:tabular-nums;min-width:7ch;text-align:right}
 .st-btrack{display:block;height:10px;border-radius:999px;background:var(--st-track);overflow:hidden}
 .st-bfill{display:block;height:100%;border-radius:999px;background:var(--st-mark)}
 .st-funnel td,.st-funnel th{white-space:nowrap}
@@ -3295,7 +3295,7 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 }
 
 /* Admin Activity: accounts world map */
-.amap{display:grid;grid-template-columns:minmax(0,760px) minmax(220px,300px);justify-content:space-between;gap:24px;align-items:start}
+.amap{display:grid;grid-template-columns:minmax(0,880px) minmax(220px,300px);justify-content:space-between;gap:24px;align-items:start}
 .amap-map svg{width:100%;height:auto;display:block}
 .amap-map path,.amap-map circle{stroke:#fff;stroke-width:.6;cursor:pointer}
 .amap-map path:hover,.amap-map circle:hover,.amap-map .on{stroke:var(--ink);stroke-width:1.2}
@@ -3377,3 +3377,9 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 .rq-kw a.part-no{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}
 .acc-facts dd{overflow-wrap:anywhere}
 @media (max-width:640px){#tab-admin .panel[data-adm="jail"] .panel-head .hint{display:none}}
+/* Added by and Sort, on every Directory list (2026-12-21) */
+.acc-picks{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.acc-pick{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted);font-weight:600}
+.acc-pick select{font:inherit;font-weight:500;color:var(--ink);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--input-bg,#fff);min-height:38px}
+.acc-bar .acc-filters{flex-basis:100%}
+#tab-admin .panel[data-adm="companies"] .panel-head .hint{flex:1;text-align:right}

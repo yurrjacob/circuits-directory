@@ -1663,16 +1663,24 @@ async function adminEnsurePage(userId){
   return error ? { error: error.message } : { slug: data };
 }
 /* live at once; the owner gets one notice, on the site and by email */
-async function adminAddKeywords(userId, keywords){
+/* a page with no account passes its slug instead (tools/page-listings.sql) */
+/* Add account with no email: a page the company claims later */
+async function adminCreatePage(name, handle){
   if(!sb) return { error: 'No connection' };
-  const { data, error } = await sb.rpc('admin_add_keywords', { p_user: userId, p_keywords: keywords });
+  const { data, error } = await sb.rpc('admin_create_page', { p_name: name, p_handle: handle });
+  return error ? { error: error.message } : { slug: data };
+}
+async function adminAddKeywords(userId, keywords, slug){
+  if(!sb) return { error: 'No connection' };
+  const { data, error } = await sb.rpc('admin_add_keywords', slug ? { p_user: null, p_keywords: keywords, p_slug: slug } : { p_user: userId, p_keywords: keywords });
   return error ? { error: error.message } : (data || {});
 }
 /* Manage Accounts' Parts box (2026-12-14): part numbers go live at once,
    cleaned the same way the parts form cleans them (tools/parts.sql) */
-async function adminAddParts(userId, parts){
+async function adminAddParts(userId, parts, slug){
   if(!sb) return { error: 'No connection' };
-  const { data, error } = await sb.rpc('admin_add_parts', { p_user: userId, p_parts: parts.map(cleanPart).filter(Boolean) });
+  const clean = parts.map(cleanPart).filter(Boolean);
+  const { data, error } = await sb.rpc('admin_add_parts', slug ? { p_user: null, p_parts: clean, p_slug: slug } : { p_user: userId, p_parts: clean });
   return error ? { error: error.message } : (data || {});
 }
 async function adminSetHandle(userId, handle){
