@@ -3387,3 +3387,7 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 .acc-more summary{cursor:pointer;font-weight:700;font-size:.9rem;padding:12px 0;min-height:44px;display:flex;align-items:center;gap:8px}
 .acc-more[open]{padding-bottom:14px}
 .acc-more>.acc-f{margin-top:10px}
+
+/* Admin head matches the dashboard's: eyebrow, avatar, name, address (2026-12-21) */
+.admin-head .adm-title{font-size:1.45rem;line-height:1.2;margin:0;overflow-wrap:anywhere}
+.adm-head-sub{margin:2px 0 0}
