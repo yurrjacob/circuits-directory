@@ -196,9 +196,9 @@ async function editBadge(id){
 }
 
 /* the four numbers follow the side the switch is on (2026-10-19) */
-let adminMode = 'profiles';
+let adminMode = 'profiles', adminClub = false;
 function renderStats(){
-  const club = adminMode === 'projects';
+  const club = adminClub;
   const ap = club ? clubApproved() : approved();
   $('s-listings').textContent  = ap.length;
   $('s-companies').textContent = club ? allClubs.length : new Set(ap.map(a=>a.company)).size;
@@ -759,6 +759,28 @@ let allCompanies = [];
    list company pages only, so a person who made a profile and no page never
    showed up anywhere. Club pages live under Club Admin. */
 let allProfiles = [];
+/* How a row got here (Jacob, 2026-12-21): signed up on the site, scraped by
+   research and imported, or made by hand by staff. No row means signed up;
+   a company page with no account and no row was made by staff. */
+const ORIGIN = { account: {}, company: {} };
+const ORIGIN_KIND = {
+  natural: ['Signed up', '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/>'],
+  scraped: ['Scraped and imported', '<path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/>'],
+  manual: ['Made by staff', '<path d="m4 20 4-1 11-11-3-3L5 16l-1 4Zm10-13 3 3"/>']
+};
+async function loadOrigins(){
+  ORIGIN.account = {}; ORIGIN.company = {};
+  (await fetchOrigins()).forEach(o => { if(ORIGIN[o.kind]) ORIGIN[o.kind][o.ref] = o; });
+}
+function originOf(uid, slug, pageOnly){
+  const o = (uid && ORIGIN.account[uid]) || (slug && ORIGIN.company[slug]);
+  return o ? o.origin : pageOnly ? 'manual' : 'natural';
+}
+function originIcon(k, note){
+  const [label, path] = ORIGIN_KIND[k] || ORIGIN_KIND.natural;
+  const t = label + (note ? ': ' + note : '');
+  return `<span class="origin o-${k}" title="${esc(t)}" aria-label="${esc(t)}"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg></span>`;
+}
 const NEW_DAYS = 7;
 const isNew = d => d && (Date.now() - new Date(d).getTime()) < NEW_DAYS * 864e5;
 const dateCell = d => d ? new Date(d).toLocaleDateString() + (isNew(d) ? ' <span class="new-tag">New</span>' : '') : '';
@@ -766,8 +788,11 @@ const confirmedCell = r => r.source === 'page' ? '<span class="cell-muted">no si
 async function reloadCompanies(){
   /* each profile's picture (Jacob, 2026-10-30): the page's logo, else the
      person's own photo, the same picture their profile shows */
+  const origins = loadOrigins();
   const [profiles, accounts] = await Promise.all([fetchAdminProfiles(), fetchAdminAccounts()]);
   allProfiles = profiles;
+  await origins;
+  const uidOf = {}; accounts.forEach(x => { if(x.handle) uidOf[x.handle.toLowerCase()] = x.user_id; });
   const pic = {};
   accounts.forEach(a => { if(a.handle && a.logo) pic['h:' + a.handle.toLowerCase()] = a.logo; notePic(a.handle, a.logo); notePic(a.company_slug, a.logo); });
   const orphan = allProfiles.filter(r => r.source === 'page' && r.company_slug).map(r => r.company_slug);
@@ -787,7 +812,7 @@ async function reloadCompanies(){
       : (r.handle ? (r.suspended_at ? `<button class="mini-btn green" onclick="setProfileSuspendedUI('${esc(r.handle)}', false)">Reinstate</button>`
                                     : `<button class="mini-btn" onclick="setProfileSuspendedUI('${esc(r.handle)}', true)">Suspend</button>`) : '');
     return `<tr class="${r.suspended_at ? 'row-waiting' : ''}">
-      ${whoCell(r.display_name || r.company_name || r.handle, '<b>' + (esc(r.display_name || r.company_name || r.handle) || 'none') + '</b>', url, [r.handle, r.company_slug], r.pic)}
+      ${whoCell(r.display_name || r.company_name || r.handle, originIcon(originOf(uidOf[String(r.handle || '').toLowerCase()], r.company_slug, r.source === 'page'), (ORIGIN.company[r.company_slug] || {}).note) + '<b>' + (esc(r.display_name || r.company_name || r.handle) || 'none') + '</b>', url, [r.handle, r.company_slug], r.pic)}
       <td class="cell-muted">${esc(r.email || 'none')}</td>
       <td class="cell-muted nowrap">${dateCell(r.created_at)}</td>
       <td>${confirmedCell(r)}</td>
@@ -1008,7 +1033,7 @@ async function loadAccounts(keepSel){
   const list = $('acc-list'); if(!list) return;
   wireAccounts();
   if(!ACC.list.length) list.innerHTML = '<div class="acc-empty">Loading accounts…</div>';
-  ACC.list = await fetchAdminAccounts();
+  [ACC.list] = await Promise.all([fetchAdminAccounts(), loadOrigins()]);
   renderAccountList();
   if(keepSel && ACC.sel) await openAccount(ACC.sel);
 }
@@ -1030,7 +1055,7 @@ function renderAccountList(){
   const rows = accShown();
   $('acc-list').innerHTML = rows.length ? rows.map(a => `<button type="button" class="acc-item${a.user_id === ACC.sel ? ' on' : ''}${a.suspended_at ? ' off' : ''}" data-acc-open="${esc(a.user_id)}" role="option" aria-selected="${a.user_id === ACC.sel}">
       <span class="acc-av">${accAvatar(a)}</span>
-      <span class="acc-who"><b>${esc(accName(a))}</b><span>circuits.com/${esc(a.handle || '')}</span><span class="acc-tags">${accTags(a)}</span></span></button>`).join('')
+      <span class="acc-who"><b>${originIcon(originOf(a.user_id, a.company_slug))}${esc(accName(a))}</b><span>circuits.com/${esc(a.handle || '')}</span><span class="acc-tags">${accTags(a)}</span></span></button>`).join('')
     : '<div class="acc-empty">No account matches.</div>';
   $('acc-hint').textContent = ACC.list.length + ' accounts, ' + unconf.length + ' unconfirmed, '
     + ACC.list.filter(a => !a.kw_live).length + ' with no keywords';
@@ -1070,7 +1095,10 @@ function renderAccountEditor(a){
       <p><a class="web-link" href="/${esc(a.handle)}" target="_blank" rel="noopener">circuits.com/${esc(a.handle)} &#8599;</a></p>
       <p class="cell-muted">Signs in with ${esc(a.signin_email || 'no email')} &middot; joined ${new Date(a.created_at).toLocaleDateString()}
         &middot; ${a.last_sign_in ? 'last signed in ' + new Date(a.last_sign_in).toLocaleDateString() : 'never signed in'}</p>
-      <div class="acc-tags">${accTags(a)}</div></div>
+      <div class="acc-tags">${accTags(a)}</div>
+      <label class="acc-origin">${originIcon(originOf(a.user_id, a.company_slug))}<span>Added by</span>
+        <select data-acc-origin="${esc(a.user_id)}">${Object.entries(ORIGIN_KIND).map(([k, [l]]) =>
+          `<option value="${k}"${originOf(a.user_id, a.company_slug) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
     <div class="acc-head-acts">
       ${a.confirmed === false ? '<button type="button" class="btn btn-primary" data-acc="resend">Resend confirmation email</button>' : ''}
       ${a.suspended_at ? '<button type="button" class="mini-btn green" data-acc="reinstate">Reinstate</button>' : '<button type="button" class="mini-btn" data-acc="suspend">Suspend</button>'}
@@ -1147,6 +1175,13 @@ function wireAccounts(){
   const ed = $('acc-editor');
   ed.addEventListener('click', e => { const b = e.target.closest('[data-acc]'); if(b) accAction(b.dataset.acc, b); });
   ed.addEventListener('change', e => { const i = e.target.closest('[data-acc-file]'); if(i) accUpload(i.dataset.accFile, i); });
+  ed.addEventListener('change', async e => {
+    const s = e.target.closest('[data-acc-origin]'); if(!s) return;
+    const err = await setOrigin('account', s.dataset.accOrigin, s.value);
+    if(err){ tell('Could not save: ' + err); return; }
+    await loadOrigins(); renderAccountList();
+    const ic = s.parentElement.querySelector('.origin'); if(ic) ic.outerHTML = originIcon(s.value);
+  });
   ed.addEventListener('keydown', e => { if(e.key === 'Enter' && (e.target.id === 'acc-newkw' || e.target.id === 'acc-newpart')){ e.preventDefault(); accAction(e.target.id === 'acc-newpart' ? 'add-part' : 'add-kw', null); } });
 }
 /* a profile-only account gets its page the moment staff save something to it */
@@ -1599,6 +1634,94 @@ async function reloadAudit(){
   $('audit-empty').style.display = rows.length ? 'none' : 'block';
 }
 
+/* ---- where accounts are (Jacob, 2026-12-21) ----
+   A world map shaded by how many accounts each country holds. Accounts have
+   no country column, so each is placed from its clues, best first: the place
+   it typed, the country of the IP it signs in from, its phone's country code,
+   a country web or email domain. The map file (assets/world-map.json, from
+   tools/build-world-map.js) loads only when the panel scrolls into view.
+   ponytail: word and prefix tests; add a country column if staff start
+   correcting them by hand. */
+const MAP = { data: null, rows: [], jailed: false, pick: null };
+const US_STATES = 'alabama alaska arizona arkansas california colorado connecticut delaware florida georgia hawaii idaho illinois indiana iowa kansas kentucky louisiana maine maryland massachusetts michigan minnesota mississippi missouri montana nebraska nevada ohio oklahoma oregon pennsylvania tennessee texas utah vermont virginia washington wisconsin wyoming'.split(' ');
+const US_CODES = 'AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC'.split(' ');
+const PLACE_ALIASES = [['united states', 'US'], ['usa', 'US'], ['u.s.a', 'US'], ['america', 'US'], ['new york', 'US'], ['united kingdom', 'GB'], ['uk', 'GB'], ['england', 'GB'], ['scotland', 'GB'], ['wales', 'GB'],
+  ['south korea', 'KR'], ['korea', 'KR'], ['viet nam', 'VN'], ['vietnam', 'VN'], ['turkiye', 'TR'], ['türkiye', 'TR'], ['turkey', 'TR'], ['russia', 'RU'], ['uae', 'AE'], ['dubai', 'AE'], ['taiwan', 'TW'], ['hong kong', 'HK'], ['macau', 'MO']];
+const GENERIC_TLD = new Set(['io', 'co', 'ai', 'me', 'tv', 'cc', 'to', 'fm', 'gg', 'ly', 'sh', 'ws', 'la', 'so', 'is', 'it', 'am', 'im', 'xyz']);
+
+function placeAccount(r, d){
+  const t = ' ' + (r.place || '').toLowerCase().replace(/[^a-z\u00c0-\u024f.]+/g, ' ') + ' ';
+  if(t.trim()){
+    // longest names first, so "Hong Kong" wins over "China" and "Niger" never matches "Nigeria"
+    const names = (d.byName = d.byName || PLACE_ALIASES.concat(Object.entries(d.names).map(([c, n]) => [n.toLowerCase(), c])).sort((a, b) => b[0].length - a[0].length));
+    for(const [n, c] of names) if(t.includes(' ' + n + ' ')) return [c, 'address'];
+    if(US_STATES.some(s => t.includes(' ' + s + ' '))) return ['US', 'address'];
+    const m = (r.place || '').match(/,\s*([A-Z]{2})\b/);
+    if(m && US_CODES.includes(m[1])) return ['US', 'address'];
+  }
+  if(r.ip_country && d.names[r.ip_country]) return [r.ip_country, 'IP'];
+  const ph = (r.phone || '').trim();
+  if(/^(\+|00)/.test(ph)){
+    const digits = ph.replace(/^00/, '').replace(/\D/g, '');
+    for(let k = 4; k >= 1; k--) if(d.dial[digits.slice(0, k)]) return [d.dial[digits.slice(0, k)], 'phone'];
+  }
+  for(const host of [r.web_host, r.email_domain]){
+    const tld = (host || '').split('.').pop();
+    if(tld && tld.length === 2 && !GENERIC_TLD.has(tld)){ const c = tld === 'uk' ? 'GB' : tld.toUpperCase(); if(d.names[c]) return [c, 'domain']; }
+  }
+  return [null, null];
+}
+
+async function reloadAccountMap(){
+  const box = $('acct-map'); if(!box) return;
+  try {
+    if(!MAP.data){ const res = await fetch('/assets/world-map.json'); MAP.data = await res.json(); }
+  } catch(e){ box.innerHTML = '<div class="empty-line">The map could not load.</div>'; return; }
+  MAP.rows = (await fetchAccountMap()).map(r => { const [code, how] = placeAccount(r, MAP.data); return { ...r, code, how }; });
+  drawAccountMap();
+}
+
+function drawAccountMap(){
+  const d = MAP.data, box = $('acct-map'), list = $('acct-map-list'), note = $('acct-map-note');
+  const rows = MAP.rows.filter(r => MAP.jailed || r.status !== 'jailed');
+  const count = {}, how = {};
+  for(const r of rows){ if(r.code) count[r.code] = (count[r.code] || 0) + 1; how[r.how || 'unknown'] = (how[r.how || 'unknown'] || 0) + 1; }
+  const max = Math.max(1, ...Object.values(count));
+  // one hue, light to dark; log so one big country does not wash out the rest
+  const RAMP = ['#e4efcf', '#c5dd9b', '#9cc35e', '#6f9d2c', '#4a7410', '#2f4a00'];
+  const fill = n => !n ? '#eceff2' : max === 1 ? RAMP[RAMP.length - 1] : RAMP[Math.round(Math.log(n) / Math.log(max) * (RAMP.length - 1))];
+  const label = c => `${esc(d.names[c] || c)}: ${count[c] || 0} account${count[c] === 1 ? '' : 's'}`;
+  box.innerHTML = `<svg viewBox="0 0 ${d.w} ${d.h}" role="img" aria-label="World map of accounts by country">
+    ${Object.entries(d.paths).map(([c, p]) => `<path d="${p}" fill="${fill(count[c])}" data-cc="${c}" class="${MAP.pick === c ? 'on' : ''}"><title>${label(c)}</title></path>`).join('')}
+    ${Object.entries(d.dots).filter(([c]) => count[c]).map(([c, [x, y]]) => `<circle cx="${x}" cy="${y}" r="5" fill="${fill(count[c])}" data-cc="${c}" class="${MAP.pick === c ? 'on' : ''}"><title>${label(c)}</title></circle>`).join('')}
+  </svg>
+  <div class="amap-legend"><span>1</span><i style="background:linear-gradient(90deg,${RAMP.join(',')})"></i><span>${max}</span><span class="cell-muted">accounts</span></div>`;
+  const ranked = Object.entries(count).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  list.innerHTML = ranked.map(([c, n]) => `<button type="button" class="amap-row${MAP.pick === c ? ' on' : ''}" data-cc="${c}">
+      <span class="amap-name">${esc(d.names[c] || c)}</span><span class="amap-bar"><i style="width:${Math.max(4, n / max * 100)}%"></i></span><b>${n}</b></button>`).join('')
+    + (how.unknown ? `<div class="amap-row amap-unknown"><span class="amap-name">Unknown</span><span class="amap-bar"></span><b>${how.unknown}</b></div>` : '');
+  const who = MAP.pick ? rows.filter(r => r.code === MAP.pick) : [];
+  note.innerHTML = `${rows.length} accounts${MAP.jailed ? '' : ' (jailed left out)'}. Placed by address ${how.address || 0}, sign-in IP ${how.IP || 0}, phone ${how.phone || 0}, web domain ${how.domain || 0}; unknown ${how.unknown || 0}.`
+    + (MAP.pick ? `<div class="amap-who"><b>${esc(d.names[MAP.pick] || MAP.pick)}:</b> ${who.map(r => r.handle ? `<a href="/${encodeURIComponent(r.handle)}" target="_blank" rel="noopener">${esc(r.handle)}</a> <span class="cell-muted">(${esc(r.how)})</span>` : '').filter(Boolean).join(', ')}</div>` : '');
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('#acct-map [data-cc], #acct-map-list [data-cc]');
+  if(!t) return;
+  MAP.pick = MAP.pick === t.dataset.cc ? null : t.dataset.cc;
+  drawAccountMap();
+});
+document.addEventListener('change', e => {
+  if(e.target.id !== 'acct-map-jailed') return;
+  MAP.jailed = e.target.checked; drawAccountMap();
+});
+function watchAccountMap(){
+  const panel = $('acct-map'); if(!panel) return;
+  if(!('IntersectionObserver' in window)){ reloadAccountMap(); return; }
+  const io = new IntersectionObserver(es => { if(es.some(x => x.isIntersecting)){ io.disconnect(); reloadAccountMap(); } });
+  io.observe(panel);
+}
+
 /* ---- demand: what people looked for ----
    The whole reason for logging searches. A list of terms nobody could be sold
    is the sales list. (The "buyers waiting" list went with the capture form,
@@ -1637,11 +1760,11 @@ function syncControls(){ document.querySelectorAll('.list-controls').forEach(bar
    Messages / Activity). Data still loads for every panel; only what is on screen changes. */
 /* Profiles Admin / Club Admin (2026-10-19): a sub-tab belongs to one side,
    marked adm-club for the club side. Showing a sub-tab shows its side too. */
-/* four groups since 2026-12-01: To Review, Profiles, Projects, Activity, named by each sub-tab's data-group */
+/* three groups since 2026-12-21: To Review, Directory (data-group profiles), Insights (activity) */
 const sideOf = g => { const b = document.querySelector(`.adm-tab[data-adm="${g}"]`); return (b && b.dataset.group) || 'profiles'; };
 function showAdminMode(mode){
   document.querySelectorAll('.adm-mode-btn').forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
-  const tab = document.getElementById('tab-admin'); if(tab){ tab.dataset.admMode = mode; tab.classList.toggle('adm-clubs', mode === 'projects'); }
+  const tab = document.getElementById('tab-admin'); if(tab){ tab.dataset.admMode = mode; tab.classList.toggle('adm-clubs', adminClub); }
   if(adminMode !== mode){ adminMode = mode; renderStats(); }
 }
 document.querySelectorAll('.adm-mode-btn').forEach(b => b.addEventListener('click', () => {
@@ -1650,7 +1773,13 @@ document.querySelectorAll('.adm-mode-btn').forEach(b => b.addEventListener('clic
   const first = document.querySelector(`.adm-tab[data-group="${mode}"]`);
   showAdminGroup(last && sideOf(last) === mode && document.querySelector(`.adm-tab[data-adm="${last}"]`) ? last : first.dataset.adm, true);
 }));
+/* old sub-tab names still open the tab that holds them now (links in
+   notifications and bookmarks), since the 3-tab layout (Jacob, 2026-12-21) */
+const ADM_MOVED = { accounts: 'companies', clubkw: 'clubapps', clubppl: 'clubs', clubproj: 'clubs', clubup: 'clubs', messages: 'activity' };
 function showAdminGroup(g, fromClick){
+  g = ADM_MOVED[g] || g;
+  const club = g === 'clubs' || g === 'clubapps';
+  if(club !== adminClub){ adminClub = club; renderStats(); }
   showAdminMode(sideOf(g));
   try{ localStorage.setItem('cx_admin_group_' + sideOf(g), g); }catch(e){}
   document.querySelectorAll('.adm-tab').forEach(b => b.classList.toggle('active', b.dataset.adm === g));
@@ -1658,7 +1787,7 @@ function showAdminGroup(g, fromClick){
   /* the Website Applications sheet is its own page, framed in; it loads on first open */
   const fr = $('apps-frame');
   if(g === 'applications' && fr && !fr.src) fr.src = '/applications?embed=1';
-  if(g === 'accounts') loadAccounts(true);
+  if(g === 'companies') loadAccounts(true);
   if(g === 'stats') loadStats();
   try{ localStorage.setItem('cx_admin_group', g); }catch(e){}
   /* a reload stays on this sub-tab (Jacob, 2026-09-15): it rides in the
@@ -1666,6 +1795,7 @@ function showAdminGroup(g, fromClick){
   if(fromClick){ try{ history.replaceState(null, '', '#admin:' + g); }catch(e){} }
 }
 window.showAdminGroup = showAdminGroup;
+window.ADM_MOVED = ADM_MOVED;
 document.querySelectorAll('.adm-tab').forEach(b => b.addEventListener('click', () => showAdminGroup(b.dataset.adm, true)));
 let remembered = 'companies';
 try{ remembered = localStorage.getItem('cx_admin_group') || remembered; }catch(e){}
@@ -1792,7 +1922,7 @@ window.initAdmin = async function(){
   if(!(await checkStaff())) return;        // belt and braces; the database is the real gate
   started = true;
   await reloadClubs();   // the club set first, so Directory Admin never shows a club row
-  reloadCompanies(); reloadAudit(); reloadSearches(); reloadRecruits(); reloadJobs(); reloadUpgrades(); reloadJail();
+  reloadCompanies(); reloadAudit(); reloadSearches(); reloadRecruits(); reloadJobs(); reloadUpgrades(); reloadJail(); watchAccountMap();
   const saved = await loadPrefs('admin');
   if(saved) for(const k in panels){
     if(saved[k] && saved[k].sort) panels[k].sort = saved[k].sort;

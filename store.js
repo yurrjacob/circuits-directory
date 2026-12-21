@@ -1110,6 +1110,13 @@ async function setTalentStatus(userId, status){
 /* staff: the Jail tab (tools/bot-jail.sql). Every account with a bot or
    sanctions flag; jail, release and delete are checked against the staff
    table in the database. */
+/* staff: each account's location clues for the Activity map (tools/account-map.sql) */
+async function fetchAccountMap(){
+  if(!sb) return [];
+  const { data, error } = await sb.rpc('admin_account_map');
+  if(error){ console.error('fetchAccountMap', error); return []; }
+  return data || [];
+}
 async function fetchFlaggedAccounts(){
   if(!sb) return [];
   const { data, error } = await sb.rpc('admin_flagged_accounts');
@@ -1597,6 +1604,20 @@ async function fetchAdminProfiles(){
 /* ---- Manage Accounts (Jacob, 2026-10-30) ----
    Staff only: every function here is refused by the database (or by the
    auth edge function) for anyone who is not staff. */
+/* staff: where each account or company came from (tools/record-origin.sql) */
+async function fetchOrigins(){
+  if(!sb) return [];
+  const { data, error } = await sb.from('record_origin').select('kind,ref,origin,note');
+  if(error){ console.error('fetchOrigins', error); return []; }
+  return data || [];
+}
+async function setOrigin(kind, ref, origin){
+  if(!sb) return 'No connection';
+  const { error } = origin === 'natural'
+    ? await sb.from('record_origin').delete().match({ kind, ref })
+    : await sb.from('record_origin').upsert({ kind, ref, origin, set_by: 'admin', set_at: new Date().toISOString() });
+  return error ? error.message : '';
+}
 async function fetchAdminAccounts(){
   if(!sb) return [];
   const { data, error } = await sb.rpc('admin_accounts');

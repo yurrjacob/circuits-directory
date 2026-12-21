@@ -317,7 +317,8 @@ async function initPortal(){
   PT.tabFromHash = !!tab;   // an address that names a tab always wins
   if(!tab){ try{ tab = localStorage.getItem('cx_pt_tab') || ''; }catch(e){} if(tab === 'admin') tab = ''; }   // the tab you were on, when the address carries none
   /* #admin:<group> names an admin sub-tab as well (2026-09-15) */
-  const admGroup = tab.startsWith('admin:') ? tab.slice(6) : '';
+  let admGroup = tab.startsWith('admin:') ? tab.slice(6) : '';
+  admGroup = (window.ADM_MOVED || {})[admGroup] || admGroup;   // sub-tabs merged on 2026-12-21
   if(admGroup) tab = 'admin';
   if(tab && document.querySelector(`.pt-tab[data-tab="${CSS.escape(tab)}"]`)) activateTab(tab);
   if(admGroup && typeof window.showAdminGroup === 'function' && document.querySelector(`.adm-tab[data-adm="${CSS.escape(admGroup)}"]`)) window.showAdminGroup(admGroup, true);

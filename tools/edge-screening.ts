@@ -11,6 +11,11 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
        restricted_names in batches; finish_restricted_load() then swaps the
        new list in and keeps the old one if the new one looks truncated.
     2. The public disposable-email-domains blocklist, added to email_domains.
+    3. A country for each sign-in IP not yet placed, for the Admin account map
+       (tools/account-map.sql). Matched here against the public CC0
+       IP-to-country table, so no IP leaves for an outside lookup service.
+       Runs on every call, before the 6-hour guard; it is a no-op when every
+       IP already has a country.
 
     verify_jwt is off: it takes no input and only refreshes public lists, and
     it refuses to run again within 6 hours of the last load. */
@@ -18,6 +23,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const CSL_URL = "https://data.trade.gov/downloadable_consolidated_screening_list/v1/consolidated.csv";
+const IP_TABLE = (v: 4 | 6) => `https://cdn.jsdelivr.net/npm/@ip-location-db/geo-whois-asn-country/geo-whois-asn-country-ipv${v}-num.csv`;
 const DISPOSABLE_URL = "https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/main/disposable_email_blocklist.conf";
 
 /* RFC 4180, streamed: quoted fields may hold commas, quotes ("") and
@@ -44,13 +50,70 @@ async function* csvRows(body: ReadableStream<Uint8Array>): AsyncGenerator<string
   if (f || row.length) { row.push(f); yield row; }
 }
 
+/* An IP as a number: v4 fits a JS number, v6 needs BigInt. "::ffff:1.2.3.4"
+   is a v4 address. Returns null for anything else. */
+function ipNum(ip: string): { v: 4 | 6; n: bigint } | null {
+  const m4 = ip.match(/^(?:::ffff:)?(\d+)\.(\d+)\.(\d+)\.(\d+)$/i);
+  if (m4) return { v: 4, n: BigInt(m4.slice(1).reduce((a, x) => a * 256 + +x, 0)) };
+  if (!ip.includes(":")) return null;
+  const [h, t = ""] = ip.split("::");
+  const head = h ? h.split(":") : [], tail = t ? t.split(":") : [];
+  const parts = ip.includes("::") ? [...head, ...Array(8 - head.length - tail.length).fill("0"), ...tail] : head;
+  if (parts.length !== 8) return null;
+  return { v: 6, n: parts.reduce((a, x) => (a << 16n) + BigInt(parseInt(x || "0", 16)), 0n) };
+}
+
+/* The table is sorted by range start, and so are our IPs: one pass, each IP
+   placed when the range that holds it goes by. Stops reading once all are placed. */
+async function locate(v: 4 | 6, ips: { ip: string; n: bigint }[], found: Map<string, string>) {
+  if (!ips.length) return;
+  ips.sort((a, b) => (a.n < b.n ? -1 : a.n > b.n ? 1 : 0));
+  const res = await fetch(IP_TABLE(v));
+  if (!res.ok || !res.body) throw new Error("ip table v" + v + " " + res.status);
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = "", i = 0;
+  try {
+    while (i < ips.length) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      const lines = buf.split("\n"); buf = lines.pop()!;
+      for (const line of lines) {
+        const [a, b, cc] = line.split(",");
+        if (!cc) continue;
+        const lo = BigInt(a), hi = BigInt(b);
+        while (i < ips.length && ips[i].n < lo) i++;
+        while (i < ips.length && ips[i].n <= hi) found.set(ips[i++].ip, cc.trim());
+        if (i >= ips.length) break;
+      }
+    }
+  } finally { reader.cancel().catch(() => {}); }
+}
+
 Deno.serve(async () => {
   const db = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  const ipOut: Record<string, unknown> = {};
+  try {
+    const { data: pending, error } = await db.rpc("ips_to_locate");
+    if (error) throw error;
+    const list = ((pending as string[]) || []).map(ip => ({ ip, k: ipNum(ip) }));
+    const found = new Map<string, string>();
+    for (const v of [4, 6] as const) {
+      await locate(v, list.filter(x => x.k?.v === v).map(x => ({ ip: x.ip, n: x.k!.n })), found);
+    }
+    if (list.length) {
+      // an IP the table has no range for is saved without a country, so it is not looked up every night
+      const { data, error: e2 } = await db.rpc("save_ip_geo", { p_rows: list.map(x => ({ ip: x.ip, country: found.get(x.ip) || null })) });
+      if (e2) throw e2;
+      ipOut.ips_located = found.size; ipOut.ips_saved = data;
+    }
+  } catch (e) { ipOut.ip_error = String((e as Error).message || e); }
+
   const { data: last } = await db.from("restricted_names").select("loaded_at").order("loaded_at", { ascending: false }).limit(1).maybeSingle();
   if (last && Date.now() - new Date(last.loaded_at).getTime() < 6 * 3600e3) {
-    return Response.json({ skipped: "loaded within the last 6 hours" });
+    return Response.json({ ...ipOut, skipped: "lists loaded within the last 6 hours" });
   }
-  const out: Record<string, unknown> = {};
+  const out: Record<string, unknown> = { ...ipOut };
 
   try {
     const res = await fetch(CSL_URL);

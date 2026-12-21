@@ -639,7 +639,7 @@ async function initInbox(){
     if(!storedSession()) return;
     const add = (src, integrity) => new Promise((ok, no) => { const t = document.createElement('script'); t.src = src; if(integrity) t.integrity = integrity; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
     /* the same vendored file, and the same hash, every page carries (audit item 3, 2026-09-21) */
-    try{ await add('/vendor/supabase-js-2.116.0.js', 'sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP'); await add('/store.js?v=d83a9d9cd1'); }catch(e){ return; }
+    try{ await add('/vendor/supabase-js-2.116.0.js', 'sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP'); await add('/store.js?v=5baaa1b35a'); }catch(e){ return; }
   }
   if(typeof sb === 'undefined' || !sb || typeof currentUser !== 'function') return;
   let user = null;
@@ -764,17 +764,28 @@ async function initInbox(){
   };
   /* Both on first open, not on page load: is_staff() is one more round trip and
      the badge it decides is only ever visible inside the panel. */
+  /* Read again, not only at page load (Jacob, 2026-12-21: the Admin count
+     never moved while the page stayed open). Re-read on opening the bell, on
+     coming back to the tab, and every minute while the page is visible.
+     is_staff() is asked once; the first load alone picks the starting tab. */
+  let staffAsk = null, first = true, busy = false;
   const load = async () => {
-    const staffAsk = typeof checkStaff === 'function' ? checkStaff().catch(() => false) : Promise.resolve(false);
-    const loaded = await Promise.all([fetchNotifications(), staffAsk]);
-    items = loaded[0]; isStaff = !!loaded[1];
-    /* open on Admin when only the staff queue has something new */
-    if(isStaff && !unreadIn('profile') && unreadIn('admin')) tab = 'admin';
-    badge(); draw();
+    if(busy) return; busy = true;
+    try {
+      staffAsk = staffAsk || (typeof checkStaff === 'function' ? checkStaff().catch(() => false) : Promise.resolve(false));
+      const loaded = await Promise.all([fetchNotifications(), staffAsk]);
+      items = loaded[0]; isStaff = !!loaded[1];
+      if(open) open = items.find(x => x.id === open.id) || null;
+      /* open on Admin when only the staff queue has something new */
+      if(first && isStaff && !unreadIn('profile') && unreadIn('admin')) tab = 'admin';
+      first = false;
+      badge(); if(!panel.hidden) draw();
+    } catch(e){ console.warn('notifications reload failed', e); }
+    finally { busy = false; }
   };
   const show = on => { panel.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false'); if(!on) open = null; };
 
-  btn.addEventListener('click', async () => { if(panel.hidden){ open = null; show(true); draw(); if(items === null) await load(); else draw(); } else show(false); });
+  btn.addEventListener('click', () => { if(panel.hidden){ open = null; show(true); draw(); load(); } else show(false); });
   panel.addEventListener('click', async e => {
     e.stopPropagation();   // a redraw detaches the clicked row; the outside-click test below must not see it
     const del = e.target.closest('[data-del]');
@@ -802,8 +813,10 @@ async function initInbox(){
   document.addEventListener('click', e => { if(!panel.hidden && !panel.contains(e.target) && !btn.contains(e.target)) show(false); });
   document.addEventListener('keydown', e => { if(e.key === 'Escape' && !panel.hidden) show(false); });
 
-  /* the badge without opening: one cheap read at load */
+  /* the badge without opening: a read at load, then on return and each minute */
   load();
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) load(); });
+  setInterval(() => { if(!document.hidden) load(); }, 60000);
 }
 
 /* The database raises this when someone trips the per-IP limit. Turn it into

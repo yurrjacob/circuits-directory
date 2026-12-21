@@ -326,8 +326,8 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   /* Stats (Jacob, 2026-10-30): a third side beside Directory Admin and Club Admin */
   {
     const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8'), aj = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
-    /* Admin in four groups since 2026-12-01; Stats sits under Activity */
-    assert.deepStrictEqual([...ph.matchAll(/class="adm-mode-btn[^"]*" data-mode="([a-z]+)"[^>]*>([^<]+)<\/button>/g)].map(m => m[1] + ':' + m[2]), ['review:To Review', 'profiles:Profiles', 'projects:Projects', 'activity:Activity'], 'Admin is not grouped into To Review, Profiles, Projects and Activity');
+    /* Admin in three groups since 2026-12-21 (To Review, Directory, Insights); Stats sits under Insights */
+    assert.deepStrictEqual([...ph.matchAll(/class="adm-mode-btn[^"]*" data-mode="([a-z]+)"[^>]*>([^<]+)<\/button>/g)].map(m => m[1] + ':' + m[2]), ['review:To Review', 'profiles:Directory', 'activity:Insights'], 'Admin is not grouped into To Review, Directory and Insightsivity');
     assert.ok(/data-adm="stats" data-group="activity"/.test(ph) && /<div class="panel stats-panel" data-adm="stats">/.test(ph), 'Stats is not under Activity');
     for(const step of ['Signed up', 'Confirmed their email', 'Have a page', 'Asked for any keyword', 'Have a live keyword'])
       assert.ok(aj.includes(`['${step}', f.`), 'the Stats funnel lost the step ' + step);
@@ -348,7 +348,7 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
       assert.ok(/if\(t === 'parts'\)\{ location\.href = '\/parts'/.test(ap2), 'the home page Parts search no longer goes to the Global Parts Directory');
       assert.ok(/parts\.map\(k => Object\.assign\(\{\}, base, \{ keyword: k, is_part: true, banner: false, badge: null \}\)\)/.test(jn2) && /pInput\.value\.split\(\/\[,;\\n\]\+\/\)\.map\(cleanPart\)/.test(jn2) && /function cleanPart\(s\)/.test(st)
         && /if\(s\.id !== 'step-parts' && s\.id !== 'step-ideas'\) s\.hidden = true;/.test(jn2), 'Get Listed does not file part numbers as Parts Keywords, or /join?parts=1 shows more than the parts step');
-      assert.ok(/data-adm="parts" data-group="review">[\s\S]*?Parts Applications<\/button>/.test(ph2) && /<div class="panel" data-adm="parts">/.test(ph2) && /function renderParts\(\)/.test(aj) && /&& !a\.is_part\);\nconst pending/.test(aj), 'Admin lost Parts Applications, or Directory admin counts parts again');
+      assert.ok(/data-adm="parts" data-group="review">[\s\S]*?Parts<\/button>/.test(ph2) && /<div class="panel" data-adm="parts">/.test(ph2) && /function renderParts\(\)/.test(aj) && /&& !a\.is_part\);\nconst pending/.test(aj), 'Admin lost Parts Applications, or Directory admin counts parts again');
       assert.ok(/add column if not exists is_part boolean not null default false/.test(psql) && /grant select \(is_part\) on public\.applications to anon, authenticated/.test(psql) && /'New parts request: '/.test(psql), 'tools/parts.sql no longer records the parts column, its anon grant or the staff alert');
     }
     assert.ok(/sb\.rpc\('admin_company_clicks'/.test(fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8')) && /clicksCard\(clicks, span\)/.test(aj) && /function public\.admin_company_clicks/.test(fs.readFileSync(path.join(ROOT, 'tools/staff-alerts.sql'), 'utf8')), 'the Stats page lost its clicks per company table');
@@ -2233,17 +2233,21 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
 {
   const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
   const tabs = [...ph.matchAll(/class="adm-tab[^"]*" data-adm="([a-z]+)" data-group="[a-z]+">(?:<svg[\s\S]*?<\/svg>)?([^<]+)</g)].map(m => m[1] + ':' + m[2]);
-  assert.deepStrictEqual(tabs, ['stats:Stats', 'companies:All Profiles', 'accounts:Manage Accounts', 'listings:Listings', 'jail:Jail', 'applications:Website Applications',
-    'upgrades:Upgrade Applications', 'parts:Parts Applications', 'employment:Recruiting Applications', 'clubs:Projects', 'clubkw:Project Keywords', 'clubapps:Project Applications',
-    'clubppl:Team Members', 'clubproj:Showcase', 'clubup:Badges &amp; Upgrades', 'messages:Notifications', 'activity:Activity'],
+  assert.deepStrictEqual(tabs, ['stats:Stats', 'companies:Directory', 'listings:Listings', 'jail:Jail', 'applications:New listings',
+    'upgrades:Upgrades', 'parts:Parts', 'employment:Job posts', 'clubs:Projects', 'clubapps:Projects', 'activity:Activity'],
     'the admin sub-tabs are out of order or renamed: ' + tabs.join(', '));
   /* Profiles Admin / Club Admin (Jacob, 2026-10-19): a switch, and the five
      club sub-tabs marked adm-club so they show only under Club Admin */
   /* four groups since 2026-12-01: each sub-tab names its group */
   { const g = Object.fromEntries([...ph.matchAll(/data-adm="([a-z]+)" data-group="([a-z]+)"/g)].map(m => [m[1], m[2]]));
-    assert.deepStrictEqual(g, { stats: 'activity', companies: 'profiles', accounts: 'profiles', listings: 'profiles', jail: 'review', applications: 'review', upgrades: 'review', parts: 'review', employment: 'review',
-      clubs: 'projects', clubkw: 'projects', clubapps: 'review', clubppl: 'projects', clubproj: 'projects', clubup: 'projects', messages: 'activity', activity: 'activity' }, 'an admin sub-tab sits in the wrong group'); }
-  assert.deepStrictEqual([...ph.matchAll(/class="adm-tab adm-club" data-adm="([a-z]+)"/g)].map(m => m[1]), ['clubs', 'clubkw', 'clubapps', 'clubppl', 'clubproj', 'clubup'], 'Project Admin is not Projects, Project Keywords, Project Applications, Team Members, Showcase (then Badges & Upgrades)');
+    assert.deepStrictEqual(g, { stats: 'activity', companies: 'profiles', listings: 'profiles', jail: 'review', applications: 'review', upgrades: 'review', parts: 'review', employment: 'review',
+      clubs: 'profiles', clubapps: 'review', activity: 'activity' }, 'an admin sub-tab sits in the wrong group'); }
+  assert.deepStrictEqual([...ph.matchAll(/class="adm-tab adm-club" data-adm="([a-z]+)"/g)].map(m => m[1]), ['clubs', 'clubapps'], 'the project sub-tabs are not Projects (Directory) and Projects (To Review)');
+  /* 3-tab layout (2026-12-21): the panels of the old sub-tabs sit in the tab that replaced them */
+  for(const [panel, tab] of [['Manage Accounts', 'companies'], ['Project Keywords', 'clubapps'], ['Team Members', 'clubs'], ['Showcase', 'clubs'], ['Badges &amp; Upgrades', 'clubs'], ['Send a Notification', 'activity']]){
+    const at = ph.indexOf('<h2>' + panel + '</h2>', ph.indexOf('class="adm-tabs"')), open = ph.lastIndexOf(' data-adm="', at);
+    assert.ok(at > 0 && ph.startsWith(' data-adm="' + tab + '"', open), panel + ' is not inside the ' + tab + ' tab');
+  }
   { const aj = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
     assert.ok(/const approved = \(\) => allApps\.filter\(a=>a\.status==='Approved' && !isClubApp\(a\) && !a\.is_part\);/.test(aj) && /const clubApproved = /.test(aj), 'club listings are not split from Profiles Admin');
     assert.ok(/lb\.innerHTML = live\.map\(extrasRow\)\.join\(''\);/.test(aj) && /const extrasRow = l => [\s\S]*?\$\{actionsCell\(l\)\}/.test(aj), 'Club Keywords lost the Edit, Badge, Lock, Pause and Remove actions');
