@@ -372,7 +372,7 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
         'Manage Accounts lost its Parts box, or it no longer adds part numbers live through admin_add_parts'); }
     /* the general sanctions check on the review lists (2026-12-14) */
     { const adm = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
-      assert.ok(/\$\{sanctionHit\(p\) \? `<span class="sanc-flag"/.test(adm) && /<tr class="row-waiting">\$\{sancCell\(p\)\}/.test(adm)
+      assert.ok(/\$\{sanctionHit\(p\) \? `<span class="sanc-flag"/.test(adm) && /renderQueue\(box, pend, true\)/.test(adm)
         && ['Cuba', 'Iran', 'North Korea', 'Syria', 'Crimea', 'Donetsk', 'Luhansk'].every(c => adm.includes(`['${c}', `)) && /await loadSanctionInfo\(\); renderAll\(\);/.test(adm)
         && /select\('slug, address, phone, website, email'\)/.test(st),
         'Website or Parts Applications lost the Check sanctions tag, or it no longer covers every Terms 7a country');
@@ -2236,17 +2236,17 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
   const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
   const tabs = [...ph.matchAll(/class="adm-tab[^"]*" data-adm="([a-z]+)" data-group="[a-z]+">(?:<svg[\s\S]*?<\/svg>)?([^<]+)</g)].map(m => m[1] + ':' + m[2]);
   assert.deepStrictEqual(tabs, ['map:Map', 'stats:Stats', 'companies:Accounts', 'listings:Listings', 'dparts:Parts', 'applications:New listings',
-    'upgrades:Upgrades', 'parts:Parts', 'employment:Job posts', 'clubs:Projects', 'djobs:Jobs', 'clubapps:Projects', 'jail:Jail', 'searches:Searches', 'activity:Log'],
+    'upgrades:Upgrades', 'parts:Parts', 'employment:Hiring', 'clubs:Projects', 'djobs:Hiring', 'jail:Jail', 'clubapps:Projects', 'searches:Searches', 'activity:Log'],
     'the admin sub-tabs are out of order or renamed: ' + tabs.join(', '));
   /* Profiles Admin / Club Admin (Jacob, 2026-10-19): a switch, and the five
      club sub-tabs marked adm-club so they show only under Club Admin */
   /* four groups since 2026-12-01: each sub-tab names its group */
   { const g = Object.fromEntries([...ph.matchAll(/data-adm="([a-z]+)" data-group="([a-z]+)"/g)].map(m => [m[1], m[2]]));
-    assert.deepStrictEqual(g, { map: 'activity', stats: 'activity', searches: 'activity', companies: 'profiles', listings: 'profiles', dparts: 'profiles', djobs: 'profiles', jail: 'review', applications: 'review', upgrades: 'review', parts: 'review', employment: 'review',
+    assert.deepStrictEqual(g, { map: 'activity', stats: 'activity', searches: 'activity', companies: 'profiles', listings: 'profiles', dparts: 'profiles', djobs: 'profiles', jail: 'profiles', applications: 'review', upgrades: 'review', parts: 'review', employment: 'review',
       clubs: 'profiles', clubapps: 'review', activity: 'activity' }, 'an admin sub-tab sits in the wrong group'); }
   assert.deepStrictEqual([...ph.matchAll(/class="adm-tab adm-club" data-adm="([a-z]+)"/g)].map(m => m[1]), ['clubs', 'clubapps'], 'the project sub-tabs are not Projects (Directory) and Projects (To Review)');
   /* 3-tab layout (2026-12-21): the panels of the old sub-tabs sit in the tab that replaced them */
-  for(const [panel, tab] of [['Manage Accounts', 'companies'], ['Project Keywords', 'clubapps'], ['Team Members To Approve', 'clubapps'], ['Project Upgrades', 'clubapps'], ['Projects', 'clubs'], ['Live Parts', 'dparts'], ['Recruits', 'djobs'], ['Jobs', 'djobs'], ['Talent Board Requests', 'employment'], ['Jobs To Approve', 'employment'], ['Send a Notification', 'messages'], ['Where Accounts Are', 'map'], ['What People Search For', 'searches']]){
+  for(const [panel, tab] of [['Manage Accounts', 'companies'], ['Project Keywords', 'clubapps'], ['Team Members To Approve', 'clubapps'], ['Project Upgrades', 'clubapps'], ['Projects', 'clubs'], ['Live Parts', 'dparts'], ['Hiring', 'djobs'], ['Jail', 'jail'], ['Talent Board', 'employment'], ['Jobs', 'employment'], ['Send a Notification', 'messages'], ['Where Accounts Are', 'map'], ['What People Search For', 'searches']]){
     const at = ph.indexOf('<h2>' + panel + '</h2>', ph.indexOf('class="adm-tabs"')), open = ph.lastIndexOf(' data-adm="', at);
     assert.ok(at > 0 && ph.startsWith(' data-adm="' + tab + '"', open), panel + ' is not inside the ' + tab + ' tab');
   }
@@ -2275,12 +2275,12 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
     assert.ok(/setClubStatusUI\('\$\{esc\(c\.slug\)\}', 'Approved'\)">Approve</.test(ajc) && /reloadClubs\(\);/.test(ajc), 'Manage Clubs rows have no Approve button, or the panel never loads'); }
   /* Recruiting Applications shows the Circuits-Keywords and who has not switched
      the listing on yet (Jacob, 2026-09-09: "I don't see them populating") */
-  assert.ok(/<th>Circuits-Keywords&trade;<\/th><th>Listed<\/th>/.test(ph), 'the admin Recruits table lost its Circuits-Keywords or Listed column');
+  assert.ok(/<th>Circuits-Keywords&trade;<\/th>/.test(ph), 'the admin Talent Board table lost its Circuits-Keywords column');
   const sj = fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8');
   assert.ok(/\.or\('talent_listed\.eq\.true,title\.not\.is\.null'\)/.test(sj), 'fetchRecruits only shows people who already switched the listing on');
   assert.ok(/from\('talent_keywords'\)\.select\('user_id, keyword, enabled'\)\.in\('user_id', ids\)/.test(sj), 'fetchRecruits does not carry the keywords along');
   const ajr = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
-  assert.ok(/r\.keywords \|\| \[\]\)\.map\(k => `<span class="kw-tag/.test(ajr) && /Off, not switched on yet/.test(ajr), 'the admin Recruits rows do not show keywords and the Listed state');
+  assert.ok(/kwChips\(r\.keywords\)/.test(ajr) && /class="kw-tag/.test(ajr) && /Not switched on yet/.test(ajr), 'the admin Talent Board rows do not show keywords and the Listed state');
   const pj = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
   assert.ok(/class="up-word"/.test(pj) && /class="up-text"/.test(pj) && /class="up-color"/.test(pj), 'the Trust Badge request lost its wording dropdown, custom label or colour field');
   assert.ok(/requestUpgrade\(id, PT\.slug, k, note, badge\)/.test(pj), 'the badge label, colour and billing choice are not sent with the request');
