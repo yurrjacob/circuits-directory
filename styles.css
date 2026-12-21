@@ -2801,6 +2801,8 @@ body.wc-invite .wc-lede,body.wc-invite .wc-wrap-cards{display:none}
 .acc-chip.on{background:#0f0f0f;border-color:#0f0f0f;color:#fff}
 .acc-chip.on b{color:var(--green)}
 .acc-resend-all{margin-left:auto;padding:8px 14px}
+.acc-add{padding:8px 14px}
+.acc-resend-all[hidden]+.acc-add{margin-left:auto}
 .acc-wrap{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
 .acc-list{display:flex;flex-direction:column;gap:6px;max-height:78vh;overflow-y:auto;padding-right:4px}
 .acc-item{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font:inherit;color:var(--ink)}
@@ -3293,7 +3295,7 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 }
 
 /* Admin Activity: accounts world map */
-.amap{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:18px;align-items:start}
+.amap{display:grid;grid-template-columns:minmax(0,760px) minmax(220px,300px);justify-content:space-between;gap:24px;align-items:start}
 .amap-map svg{width:100%;height:auto;display:block}
 .amap-map path,.amap-map circle{stroke:#fff;stroke-width:.6;cursor:pointer}
 .amap-map path:hover,.amap-map circle:hover,.amap-map .on{stroke:var(--ink);stroke-width:1.2}

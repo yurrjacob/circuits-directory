@@ -1177,6 +1177,40 @@ ${a.page ? '' : `
     <p class="acc-note">A new address breaks any link already printed with the old one. A new sign-in email works at once, and the owner is told on the site and by email.</p>
   </section>`}`;
 }
+/* Add account (2026-12-21): staff fill in who it is for; the person gets an
+   invite email and sets their own password. Marked "made by staff". */
+function openAddAccount(){
+  ACC.sel = null; renderAccountList();
+  const ed = $('acc-editor');
+  ed.innerHTML = `<section class="acc-card">
+    <h4>Add an account</h4>
+    <div class="acc-grid acc-grid-2">
+      <label class="acc-f"><span>Sign-in email *</span><input id="acc-new-email" type="email" autocomplete="off"></label>
+      <label class="acc-f"><span>Name *</span><input id="acc-new-name" type="text" autocomplete="off"></label>
+      <label class="acc-f"><span>Circuits.com address *</span><span class="acc-handle"><i>circuits.com/</i><input id="acc-new-handle" type="text" spellcheck="false" autocomplete="off"></span></label>
+      <label class="acc-f"><span>Type</span><select id="acc-new-type"><option value="company">Company</option><option value="individual">Person</option></select></label>
+    </div>
+    <p class="acc-note">They get an email from Circuits.com to set their password. Until they do, the account shows as unconfirmed.</p>
+    <div class="acc-save"><button type="button" class="btn btn-primary" id="acc-new-go">Send invite</button><span class="acc-msg" id="acc-new-msg" role="status"></span></div>
+  </section>`;
+  const name = $('acc-new-name'), handle = $('acc-new-handle');
+  name.addEventListener('input', () => { if(!handle.dataset.touched) handle.value = slugify(name.value).slice(0, 32); });
+  handle.addEventListener('input', () => { handle.dataset.touched = '1'; });
+  $('acc-new-go').addEventListener('click', async e => {
+    const msg = $('acc-new-msg'), go = e.currentTarget;
+    const fields = { email: $('acc-new-email').value.trim(), display_name: name.value.trim(), handle: handle.value.trim().toLowerCase(), account_type: $('acc-new-type').value };
+    if(!fields.email || !fields.display_name || !fields.handle){ msg.textContent = 'Fill in the email, name and address.'; return; }
+    if(!handleFormatOk(fields.handle)){ msg.textContent = 'Use 3 to 32 letters, numbers, dashes or underscores for the address.'; return; }
+    go.disabled = true; msg.textContent = 'Sending...';
+    const out = await adminCreateAccount(fields);
+    go.disabled = false;
+    if(out.error){ msg.textContent = out.error; return; }
+    msg.textContent = 'Invite sent to ' + fields.email + '.';
+    await loadAccounts();
+    openAccount(out.user_id);
+  });
+  $('acc-new-email').focus();
+}
 function wireAccounts(){
   if(ACC.wired) return;
   ACC.wired = true;
@@ -1185,6 +1219,7 @@ function wireAccounts(){
   $('acc-filters').addEventListener('click', e => { const b = e.target.closest('[data-acc-filter]'); if(!b) return; ACC.filter = b.dataset.accFilter; renderAccountList(); });
   $('acc-list').addEventListener('click', e => { const b = e.target.closest('[data-acc-open]'); if(b) openAccount(b.dataset.accOpen); });
   $('acc-resend-all').addEventListener('click', resendAllUnconfirmed);
+  $('acc-add').addEventListener('click', openAddAccount);
   const ed = $('acc-editor');
   ed.addEventListener('click', e => { const b = e.target.closest('[data-acc]'); if(b) accAction(b.dataset.acc, b); });
   ed.addEventListener('change', e => { const i = e.target.closest('[data-acc-file]'); if(i) accUpload(i.dataset.accFile, i); });

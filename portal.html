@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="/styles.css?v=eb9b66b157">
+<link rel="stylesheet" href="/styles.css?v=435050a9df">
 <!-- A confirmation link is meant for /welcome, the on-boarding page. If the
      project's redirect allow list sends it here instead, forward it before
      supabase-js reads the tokens out of the address bar, hash and all, so the
@@ -967,13 +967,14 @@
        the right: keywords (live at once, the owner is told), profile
        details, logo and banner, its address and its sign-in email. -->
   <div class="panel" data-adm="companies">
-    <div class="panel-head"><h2>Manage Accounts</h2><span class="hint" id="acc-hint">Pick An Account To Edit It, Add Keywords Or Resend Its Confirmation Email</span></div>
+    <div class="panel-head"><h2>Manage Accounts</h2><span class="hint" id="acc-hint">Pick an account to edit it, add keywords or resend its confirmation email</span></div>
     <div class="panel-body">
       <div class="acc-bar">
         <div class="acc-search"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input id="acc-q" type="search" placeholder="Search name, address or email" aria-label="Search accounts" autocomplete="off"></div>
         <div class="acc-filters" id="acc-filters" role="group" aria-label="Filter accounts"></div>
         <button type="button" class="btn btn-outline acc-resend-all" id="acc-resend-all" hidden>Resend to all unconfirmed</button>
+        <button type="button" class="btn btn-primary acc-add" id="acc-add">+ Add account</button>
       </div>
       <div class="acc-wrap">
         <div class="acc-list" id="acc-list" role="listbox" aria-label="Accounts"></div>
@@ -1054,10 +1055,10 @@
 
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
 <script src="/vendor/qrcode-generator-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
-<script src="/store.js?v=5baaa1b35a"></script>
-<script src="/app.js?v=6f00c4ed1f"></script>
+<script src="/store.js?v=9c96138504"></script>
+<script src="/app.js?v=63b18f0c6a"></script>
 <script src="/portal.js?v=d0cda34ca2"></script>
-<script src="/admin.js?v=6010faddfd"></script>
+<script src="/admin.js?v=0290b4c6e4"></script>
 <script>
 /* Save profile, Save club and Save members all run the one save. Save club
    was never wired, so pressing it did nothing (Jacob, 2026-10-12: "Save

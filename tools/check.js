@@ -2624,3 +2624,15 @@ console.log('checks passed');
   assert.ok(prefixMatch(['pcb', 'assembly'], 'pcbassem') && prefixMatch(['pcb', 'assembly'], 'pcbassembly') && prefixMatch(['pcb', 'autorouter'], 'auto'), 'glued or prefix searches stopped matching');
   assert.ok(/kw_prefix_match/.test(fs.readFileSync(path.join(ROOT, 'tools', 'search-boundary.sql'), 'utf8')), 'tools/search-boundary.sql is missing');
 }
+
+/* a code comment written inside an HTML template prints on the page (2026-12-21:
+   "// a project has a banner too" showed on every profile) */
+for (const f of ['profile.js', 'app.js', 'admin.js', 'portal.js']) {
+  const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  assert.ok(!/`[ \t]+\/\/ /.test(src), f + ' has a // comment inside a template string, which shows on the page');
+}
+/* Admin, Accounts: Add account invites the person through the auth function (2026-12-21) */
+{ const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8'), aj = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8'), st = fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8'), ea = fs.readFileSync(path.join(ROOT, 'tools/edge-auth.ts'), 'utf8');
+  assert.ok(/id="acc-add"/.test(ph) && /\$\('acc-add'\)\.addEventListener\('click', openAddAccount\)/.test(aj) && /action: 'admin_create_account'/.test(st)
+    && /action === "admin_create_account"/.test(ea) && /inviteUserByEmail/.test(ea) && /if \(!st\) return json\(\{ error: "Staff only\." \}, 403\);[\s\S]*?inviteUserByEmail/.test(ea.slice(ea.indexOf('admin_create_account'))),
+    'Add account is gone from Manage Accounts, or the auth function no longer checks staff before inviting'); }

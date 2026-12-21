@@ -510,7 +510,8 @@ async function initProfile(){
      with the head overlapping its bottom edge so the logo stands on it */
   const cover = isLogoUrl(co.cover_url) ? co.cover_url : '';
   CLUB_PROJECTS = isClub ? (projects || []) : [];
-  let html = coverHtml(cover, co.name) + (isClub ? projectHeroHtml(co) : `   // a project has a banner too (2026-12-18)
+  /* a project has a banner too (2026-12-18) */
+  let html = coverHtml(cover, co.name) + (isClub ? projectHeroHtml(co) : `
   <div class="pf-head pf-head-covered">
     <div class="pf-logo">${logo}</div>
     <div class="pf-id">

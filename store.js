@@ -413,8 +413,15 @@ async function signIn(identifier, password, captchaToken){
    signup link on to /welcome themselves. */
 async function signUp(email, password){
   if(!sb) return { error: { message: 'We could not reach the sign-up service. Check your connection and try again.' } };
-  return sb.auth.signUp({ email, password,
+  const out = await sb.auth.signUp({ email, password,
     options: { emailRedirectTo: location.origin + '/welcome' } });
+  logSignupIp(out && out.data && out.data.user);
+  return out;
+}
+/* the new account's IP, read by the database from the request, never sent
+   by us; for the Admin map (tools/ip-log.sql, 2026-12-21). Best effort. */
+function logSignupIp(user){
+  if(sb && user && user.id) sb.rpc('log_signup_ip', { p_user: user.id }).then(() => {}, () => {});
 }
 
 /* ---- password reset ----
@@ -1182,7 +1189,7 @@ async function registerProfile(email, password, handle, displayName, captchaToke
   /* a club invite rides along to the welcome page, which enrols the new
      account once the email is confirmed (Jacob, 2026-10-05) */
   const back = location.origin + '/welcome' + (inviteToken && /^[a-f0-9]{32,64}$/.test(inviteToken) ? '?club=' + inviteToken : '');
-  const { error } = await sb.auth.signUp({
+  const { data: made, error } = await sb.auth.signUp({
     email, password,
     options: {
       /* keywords at sign-up (2026-10-30): filed as requests on confirmation */
@@ -1195,6 +1202,7 @@ async function registerProfile(email, password, handle, displayName, captchaToke
       captchaToken: captchaToken || undefined
     }
   });
+  if(!error) logSignupIp(made && made.user);
   return error ? error.message : '';
 }
 
@@ -1697,6 +1705,23 @@ async function adminSetEmail(userId, email){
     });
     const out = await res.json().catch(() => ({}));
     if(!res.ok || out.error) return { error: (out && out.error) || 'The change did not go through.' };
+    return out;
+  }catch(e){ return { error: 'Could not reach the server. Try again.' }; }
+}
+/* staff: add an account; the auth function invites the person by email */
+async function adminCreateAccount(fields){
+  if(!sb) return { error: 'No connection' };
+  const { data: s } = await sb.auth.getSession();
+  const token = s && s.session && s.session.access_token;
+  if(!token) return { error: 'Sign in again first.' };
+  try{
+    const res = await fetch(SUPABASE_URL + '/functions/v1/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token },
+      body: JSON.stringify(Object.assign({ action: 'admin_create_account' }, fields))
+    });
+    const out = await res.json().catch(() => ({}));
+    if(!res.ok || out.error) return { error: (out && out.error) || 'The account was not made.' };
     return out;
   }catch(e){ return { error: 'Could not reach the server. Try again.' }; }
 }
