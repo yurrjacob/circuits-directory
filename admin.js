@@ -1706,12 +1706,93 @@ function updateReviewBadges(){
   if(typeof paintReviewCount === 'function') paintReviewCount(total);
 }
 
+/* ---- Jail (Jacob, 2026-12-21) ----
+   Every account the bot score or the sanctions check flagged, so staff can see
+   them all, jailed ones first. Jailed means suspended and hidden until staff
+   release it. Buttons use data-jail so nothing here needs a window export. */
+const JAIL = { list: [], filter: 'all', wired: false };
+const JAIL_FILTERS = [
+  ['all', 'All', () => true],
+  ['jailed', 'Jailed', r => r.status === 'jailed'],
+  ['watch', 'Watch', r => r.status === 'watch'],
+  ['sanctions', 'Sanctions', r => !!r.sanctions],
+  ['flagged', 'Low flags', r => r.status === 'flagged' || r.status === 'released']];
+const JAIL_STATUS = { jailed: ['Jailed', 'bad'], watch: ['Watch', 'warn'], flagged: ['Flagged', ''], released: ['Released', 'ok'] };
+async function reloadJail(){
+  if(!$('jail-list')) return;
+  JAIL.list = await fetchFlaggedAccounts();
+  if(!JAIL.wired){
+    JAIL.wired = true;
+    $('jail-filters').addEventListener('click', e => {
+      const b = e.target.closest('[data-jf]'); if(!b) return;
+      JAIL.filter = b.dataset.jf; renderJail();
+    });
+    $('jail-list').addEventListener('click', e => {
+      const b = e.target.closest('[data-jail]'); if(!b) return;
+      jailAction(b.dataset.jail, b.dataset.user);
+    });
+  }
+  renderJail();
+}
+function renderJail(){
+  const n = k => JAIL.list.filter(JAIL_FILTERS.find(f => f[0] === k)[2]).length;
+  $('jail-filters').innerHTML = JAIL_FILTERS.map(([k, label]) =>
+    `<button type="button" class="mini-btn${JAIL.filter === k ? ' active' : ''}" data-jf="${k}" aria-pressed="${JAIL.filter === k}">${label} <span class="jail-n">${n(k)}</span></button>`).join('')
+    + '<button type="button" class="mini-btn jail-rescan" data-jf="rescan">Rescan all</button>';
+  if(JAIL.filter === 'rescan'){ JAIL.filter = 'all'; rescanUI(); return; }
+  const jailed = n('jailed');
+  $('jail-hint').textContent = JAIL.list.length + ' flagged' + (jailed ? ', ' + jailed + ' in jail' : '') + '. Score 70+ is jail, 40 to 69 is watch';
+  setCountBadge(document.querySelector('.adm-tab[data-adm="jail"]'), jailed, 'in jail');
+  const rows = JAIL.list.filter(JAIL_FILTERS.find(f => f[0] === JAIL.filter)[2]);
+  $('jail-list').innerHTML = rows.length ? rows.map(r => {
+    const [label, cls] = JAIL_STATUS[r.status] || [r.status, ''];
+    const hold = /^hold:/.test(r.sanctions || '');
+    const who = r.handle ? `<a href="/${esc(r.handle)}" target="_blank" rel="noopener">circuits.com/${esc(r.handle)}</a>` : '<span class="cell-muted">no username</span>';
+    return `<div class="jail-card${r.status === 'jailed' ? ' is-jailed' : ''}">
+      <div class="jail-score ${r.score >= 70 ? 'hi' : r.score >= 40 ? 'mid' : 'lo'}" title="Bot score out of 100"><b>${r.score}</b><span>score</span></div>
+      <div class="jail-main">
+        <div class="jail-who"><b>${esc(r.company_name || r.display_name || r.handle || 'No name')}</b> <span class="acc-tag ${cls}">${label}</span>${r.confirmed === false ? ' <span class="acc-tag warn">Unconfirmed</span>' : ''}</div>
+        <div class="jail-meta">${who} · <span class="jail-email">${esc(r.email || '')}</span> · joined ${new Date(r.created_at).toLocaleDateString()}</div>
+        ${(r.reasons || []).length ? `<ul class="jail-reasons">${r.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        ${r.sanctions ? `<p class="jail-sanc${hold ? ' hold' : ''}"><b>Sanctions ${hold ? 'hold' : 'review'}:</b> ${esc(r.sanctions.replace(/^(hold|review): /, ''))}</p>` : ''}
+      </div>
+      <div class="jail-actions">
+        ${r.status === 'jailed'
+          ? `<button type="button" class="mini-btn green" data-jail="release" data-user="${esc(r.user_id)}">Release</button>
+             <button type="button" class="mini-btn danger" data-jail="delete" data-user="${esc(r.user_id)}">Delete</button>`
+          : `<button type="button" class="mini-btn" data-jail="jail" data-user="${esc(r.user_id)}">Jail</button>`}
+      </div>
+    </div>`;
+  }).join('') : '<div class="empty-line">Nothing here. Every account is clear.</div>';
+}
+async function jailAction(kind, userId){
+  const r = JAIL.list.find(x => x.user_id === userId); if(!r) return;
+  const name = r.company_name || r.display_name || r.handle || r.email;
+  if(kind === 'delete'){
+    const typed = await askText('Delete ' + name + ' for good? The sign-in, the profile and every company page only this account owns are removed. This cannot be undone.\n\nType DELETE to confirm:');
+    if(typed === null) return;
+    if(typed.trim() !== 'DELETE'){ tell('Nothing was deleted.'); return; }
+  }
+  const reason = await askText((kind === 'jail' ? 'Jail ' : kind === 'release' ? 'Release ' : 'Delete ') + name + '.\n\nWhy? (goes in the permanent audit log)');
+  if(reason === null) return;
+  const err = kind === 'delete' ? await deleteJailedAccount(userId, reason) : await setJailed(userId, kind === 'jail', reason);
+  if(err){ tell('Could not do that: ' + err); return; }
+  if(typeof toast === 'function') toast(name + (kind === 'jail' ? ' is in jail.' : kind === 'release' ? ' is released and live again.' : ' was deleted.'), true);
+  await reloadJail(); reloadCompanies();
+}
+async function rescanUI(){
+  $('jail-list').innerHTML = '<div class="empty-line">Rescanning every account…</div>';
+  const err = await rescanAccounts();
+  if(err) tell('Could not rescan: ' + err);
+  await reloadJail();
+}
+
 window.initAdmin = async function(){
   if(started) return;
   if(!(await checkStaff())) return;        // belt and braces; the database is the real gate
   started = true;
   await reloadClubs();   // the club set first, so Directory Admin never shows a club row
-  reloadCompanies(); reloadAudit(); reloadSearches(); reloadRecruits(); reloadJobs(); reloadUpgrades();
+  reloadCompanies(); reloadAudit(); reloadSearches(); reloadRecruits(); reloadJobs(); reloadUpgrades(); reloadJail();
   const saved = await loadPrefs('admin');
   if(saved) for(const k in panels){
     if(saved[k] && saved[k].sort) panels[k].sort = saved[k].sort;

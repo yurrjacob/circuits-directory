@@ -107,7 +107,7 @@ function row(label, value, opts){
   if(!value) return '';
   const o = opts || {};
   const inner = o.href
-    ? `<a href="${escapeHtml(o.href)}"${o.id ? ` id="${o.id}"` : ''}${o.ext ? ' target="_blank" rel="noopener nofollow"' : ''}>${escapeHtml(value)}</a>`
+    ? `<a href="${escapeHtml(o.href)}"${o.id ? ` id="${o.id}"` : ''}${o.ext ? ' target="_blank" rel="noopener nofollow ugc"' : ''}>${escapeHtml(value)}</a>`
     : escapeHtml(value);
   // title carries the full value, since long emails and URLs are truncated
   return `<div class="pf-row"><span class="pf-row-l">${iconHtml(label)}${escapeHtml(label)}</span>`
@@ -170,7 +170,7 @@ function clubHeroHtml(co){
      right; each slot shows once it is filled in on Club Details */
   const short = u => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '').slice(0, 40);
   const links = [site, other].filter(Boolean);
-  const linksHtml = links.length ? `<div class="pf-club-links"><span class="pf-club-links-k">Links</span>${links.map(u => `<a class="web-link" href="${escapeHtml(u)}" target="_blank" rel="noopener nofollow">${escapeHtml(short(u))}</a>`).join('')}</div>` : '';
+  const linksHtml = links.length ? `<div class="pf-club-links"><span class="pf-club-links-k">Links</span>${links.map(u => `<a class="web-link" href="${escapeHtml(u)}" target="_blank" rel="noopener nofollow ugc">${escapeHtml(short(u))}</a>`).join('')}</div>` : '';
   /* the Project Badge staff type in Project Admin. No text, no badge: it used
      to fall back to the page's own name, which only repeated the heading
      beside it (2026-11-23 list) */
@@ -187,7 +187,7 @@ function clubHeroHtml(co){
       ${college ? `<p class="pf-club-college">${escapeHtml(college)}</p>` : ''}
       ${desc ? `<p class="pf-club-desc">${escapeHtml(desc)}</p>` : ''}
       <div class="pf-club-acts">
-        ${join ? `<a class="btn btn-primary" href="${escapeHtml(join)}"${/^https?:/i.test(join) ? ' target="_blank" rel="noopener nofollow"' : ''}>Join</a>` : ''}
+        ${join ? `<a class="btn btn-primary" href="${escapeHtml(join)}"${/^https?:/i.test(join) ? ' target="_blank" rel="noopener nofollow ugc"' : ''}>Join</a>` : ''}
       </div>
       ${(() => {
         const n = CLUB_PROJECTS.filter(p => p && p.title && p.published !== false).length;
@@ -249,17 +249,17 @@ function partsTableHtml(parts){
   return `<div class="pf-parts-wrap"><table class="pf-parts"><thead><tr><th>Part Name</th><th>What It Does</th><th>Quantity</th><th>Links</th></tr></thead><tbody>${list.map(p => {
     const ds = p.datasheet && safeUrl(p.datasheet.url);
     return `<tr><td><b>${escapeHtml(p.name)}</b></td><td>${escapeHtml(p.does || '')}</td><td>${escapeHtml(String(p.qty || ''))}</td>
-      <td><span class="pj-links"><a class="web-link" href="/results?q=${encodeURIComponent(p.name.trim())}">Directory</a>${ds ? `<a class="web-link" href="${escapeHtml(ds)}" target="_blank" rel="noopener nofollow">Datasheet</a>` : ''}</span></td></tr>`;
+      <td><span class="pj-links"><a class="web-link" href="/results?q=${encodeURIComponent(p.name.trim())}">Directory</a>${ds ? `<a class="web-link" href="${escapeHtml(ds)}" target="_blank" rel="noopener nofollow ugc">Datasheet</a>` : ''}</span></td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
 /* a link that is not YouTube or Vimeo is listed under the players as a chip */
 function videoLinkHtml(url){
   const u = safeUrl(url); if(!u || videoHtml(u)) return '';
-  return `<a class="doc-link" href="${escapeHtml(u)}" target="_blank" rel="noopener nofollow">${escapeHtml(u.replace(/^https?:\/\//, '').slice(0, 60))}</a>`;
+  return `<a class="doc-link" href="${escapeHtml(u)}" target="_blank" rel="noopener nofollow ugc">${escapeHtml(u.replace(/^https?:\/\//, '').slice(0, 60))}</a>`;
 }
 function docChips(list){
   const docs = (Array.isArray(list) ? list : []).filter(d => d && safeUrl(d.url));
-  return docs.length ? `<div class="pf-ldocs">${docs.map(d => `<a class="doc-link" href="${escapeHtml(safeUrl(d.url))}" target="_blank" rel="noopener nofollow">${escapeHtml(d.name || 'Document')}</a>`).join('')}</div>` : '';
+  return docs.length ? `<div class="pf-ldocs">${docs.map(d => `<a class="doc-link" href="${escapeHtml(safeUrl(d.url))}" target="_blank" rel="noopener nofollow ugc">${escapeHtml(d.name || 'Document')}</a>`).join('')}</div>` : '';
 }
 /* the thumbnail: cover, title, year; the summary rises on hover */
 function projectTileHtml(p, i){
@@ -596,7 +596,7 @@ async function initProfile(){
     let inner = '';
     if(k.description) inner += `<p class="pf-prose">${escapeHtml(k.description)}</p>`;
     if(files.length) inner += `<p class="pf-ldocs">${files.map(d =>
-      `<a class="doc-link" href="${escapeHtml(safeUrl(d.url))}" target="_blank" rel="noopener nofollow">${escapeHtml(d.name || 'Document')}</a>`).join(' ')}</p>`;
+      `<a class="doc-link" href="${escapeHtml(safeUrl(d.url))}" target="_blank" rel="noopener nofollow ugc">${escapeHtml(d.name || 'Document')}</a>`).join(' ')}</p>`;
     if(gallery.length) inner += `<h3 class="pf-sub">Gallery</h3><div class="pf-gallery">${gallery.map(g =>
         `<figure><img src="${escapeHtml(g.url)}" alt="${escapeHtml(g.caption || co.name)}" loading="lazy"
            data-full="${escapeHtml(g.url)}" data-cap="${escapeHtml(g.caption || '')}">
@@ -610,7 +610,7 @@ async function initProfile(){
         return `<li><b>${escapeHtml(c.name.trim())}</b>`
           + (c.issuer ? `, ${escapeHtml(c.issuer)}` : '')
           + (c.year ? ` (${escapeHtml(String(c.year))})` : '')
-          + (doc ? ` <a class="doc-link" href="${escapeHtml(safeUrl(doc.url))}" target="_blank" rel="noopener nofollow">certificate</a>` : '')
+          + (doc ? ` <a class="doc-link" href="${escapeHtml(safeUrl(doc.url))}" target="_blank" rel="noopener nofollow ugc">certificate</a>` : '')
           + `</li>`;
       }).join('')}</ul>`;
     if(team.length) inner += `<h3 class="pf-sub">Team</h3><div class="pf-team">${team.map(t => `
@@ -696,7 +696,7 @@ async function initProfile(){
 function socialLinks(socials){
   const s = socials && typeof socials === 'object' ? socials : {};
   const links = SOCIALS.filter(([k]) => safeUrl(s[k]))
-    .map(([k, label]) => `<a class="web-link" href="${escapeHtml(safeUrl(s[k]))}" target="_blank" rel="noopener nofollow">${iconHtml(k)}${label}</a>`);   // hyperlink blue (Jacob, 2026-10-12)
+    .map(([k, label]) => `<a class="web-link" href="${escapeHtml(safeUrl(s[k]))}" target="_blank" rel="noopener nofollow ugc">${iconHtml(k)}${label}</a>`);   // hyperlink blue (Jacob, 2026-10-12)
   return links.length ? `<div class="pf-socials">${links.join('')}</div>` : '';
 }
 

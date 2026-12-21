@@ -14,14 +14,14 @@
 <meta property="og:image" content="https://circuits.com/assets/og-card.png">
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="styles.css?v=b7aa30863e">
+<link rel="stylesheet" href="styles.css?v=2e1bd994e4">
 <script src="/nav.js?v=7fde409f33"></script>
 </head>
 <body>
 
 <header class="topbar">
 <div class="inner">
-<div class="brand"><a href="/"><img class="logo-nav" src="assets/logo-bar.png" alt="Circuits.com" width="389" height="64"></a><span class="brand-slogan">Free Circuits Directory Marketplace</span></div>
+<div class="brand"><a href="/"><img class="logo-nav" src="assets/logo-bar.png" alt="Circuits.com" width="389" height="64"></a></div>
     <nav class="nav">
       <a href="/">Home</a>
       <a href="/about">About</a>
@@ -82,7 +82,7 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
 <div class="kw-tags" id="kw-tags"></div>
 <div id="kw-err" class="err-msg" style="display:none"></div>
 </div>
-<div class="cat-count" id="kw-count"><b>0</b> of 10 keywords</div>
+<div class="cat-count" id="kw-count" aria-live="polite"><span class="cc-text"><b>0</b> of 10 free keywords</span><span class="cc-bar" aria-hidden="true"><i style="width:0"></i></span></div>
 </section>
 
 <!-- Part numbers sit right under the keywords as their own optional step
@@ -107,7 +107,7 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
 <div class="kw-tags" id="part-tags"></div>
 <div id="part-err" class="err-msg" style="display:none"></div>
 </div>
-<div class="cat-count" id="part-count"><b>0</b> of 10 parts</div>
+<div class="cat-count" id="part-count" aria-live="polite"><span class="cc-text"><b>0</b> of 10 free parts</span><span class="cc-bar" aria-hidden="true"><i style="width:0"></i></span></div>
 </section>
 
 <!-- the free path looks free (Jacob, 2026-10-30): the paid upgrades sit
@@ -309,8 +309,8 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
 </footer>
 
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
-<script src="store.js?v=0fc35e8e92"></script>
-<script src="app.js?v=6a8efea1ba"></script>
+<script src="store.js?v=d83a9d9cd1"></script>
+<script src="app.js?v=5d7cf27887"></script>
 <script>
 (async function initGetListed(){
   const el = id => document.getElementById(id);
@@ -412,9 +412,19 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
         : '<span class="pf-note">No keywords yet. Add them in step 01.</span>';
     }
   };
+  /* "3 of 10 free keywords" over a thin bar that fills as they are added
+     (Jacob, 2026-12-21: the pill with a big green number looked odd). Ones
+     already listed count toward the 10 and say so on a line of their own. */
+  const countMeter = (box, used, adding, what) => {
+    const n = used + adding, full = n >= 10;
+    box.classList.toggle('is-full', full);
+    box.innerHTML = `<span class="cc-text">${full ? `All <b>10</b> free ${what} used` : `<b>${n}</b> of 10 free ${what}`}</span>`
+      + `<span class="cc-bar" aria-hidden="true"><i style="width:${Math.min(100, n * 10)}%"></i></span>`
+      + (used ? `<span class="cc-note">${used} already listed on your page</span>` : '');
+  };
   const draw = () => {
     tags.innerHTML = kws.map((k, i) => `<span class="kw-tag"><a class="kw-check-link" href="${club ? '/clubs' : '/results'}?q=${encodeURIComponent(k)}" target="_blank" rel="noopener">${escapeHtml(k)}</a><button type="button" data-i="${i}" aria-label="Remove">&times;</button></span>`).join('');
-    el('kw-count').innerHTML = `<b>${KW_USED + kws.length}</b> of 10 free keywords` + (KW_USED ? ` <span class="cell-muted">(${KW_USED} already listed)</span>` : '');
+    countMeter(el('kw-count'), KW_USED, kws.length, 'keywords');
     drawPicks(); quote();
   };
   const add = () => {
@@ -439,7 +449,7 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
   const pSay = t => { pErr.textContent = t; pErr.style.display = t ? 'block' : 'none'; };
   const pDraw = () => {
     pTags.innerHTML = parts.map((k, i) => `<span class="kw-tag part-tag"><a class="kw-check-link" href="/parts?q=${encodeURIComponent(k)}" target="_blank" rel="noopener">${escapeHtml(k)}</a><button type="button" data-i="${i}" aria-label="Remove">&times;</button></span>`).join('');
-    el('part-count').innerHTML = `<b>${PART_USED + parts.length}</b> of 10 free parts` + (PART_USED ? ` <span class="cell-muted">(${PART_USED} already listed)</span>` : '');
+    countMeter(el('part-count'), PART_USED, parts.length, 'parts');
   };
   const pAdd = () => {
     const list = pInput.value.split(/[,;\n]+/).map(cleanPart).filter(k => partKey(k).length >= 2);

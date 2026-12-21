@@ -119,13 +119,27 @@ function jsonLdFor(co, keywords, canonical) {
    their own descriptions; the static page shows a comma instead (the live
    page script draws the company's text as stored). */
 const noDash = v => typeof v === 'string' ? v.replace(/\s*[\u2014\u2013]\s*/g, ', ') : v;
+/* The search-result snippet: tagline, then description, then what the page
+   lists, cut at a word near 155 characters. Most taglines alone ran 20 to 60
+   characters, which Google pads with whatever it finds (SEO audit 2026-12-21). */
+function metaDescription(co, keywords = []) {
+  const clean = v => String(v || '').replace(/\s+/g, ' ').trim().replace(/[.!\s]+$/, '');
+  const parts = [...new Set([clean(co.tagline), clean(co.description)].filter(Boolean))];
+  let raw = parts.join('. ');
+  if (raw.length < 110 && keywords.length) raw += (raw ? '. ' : '') + 'On Circuits.com for ' + keywords.slice(0, 4).join(', ');
+  if (raw.length < 60) raw += (raw ? '. ' : '') + 'See contact details and documentation, or request a quote on Circuits.com';
+  raw += '.';
+  if (raw.length <= 155) return raw;
+  const cut = raw.slice(0, 153); return cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:.\s]+$/, '') + '...';
+}
 function pageFor(template, co, keywords = [], parts = []) {
   co = Object.fromEntries(Object.entries(co).map(([k, v]) => [k, noDash(v)]));
   keywords = keywords.map(noDash);
-  const title = (co.kind !== 'club' && co.title_source === 'contact' && (co.contact || '').trim() ? co.contact.trim() : co.name) + (co.kind === 'club' ? ' | Project' : ' | Supplier Profile') + ' | Circuits.com';
-  const raw = co.tagline || co.description ||
-    (co.name + ' is listed on Circuits.com, the integrated circuits directory. See documentation and contact details, or request a quote.');
-  const desc = raw.replace(/\s+/g, ' ').trim().slice(0, 155);
+  /* a page named "Circuits.com" (our own staff) took "Circuits.com | Supplier
+     Profile | Circuits.com" twice over; the contact's name tells them apart */
+  const byContact = co.kind !== 'club' && (co.contact || '').trim() && (co.title_source === 'contact' || /circuits\.com/i.test(co.name || ''));
+  const title = (byContact ? co.contact.trim() : co.name) + (co.kind === 'club' ? ' | Project' : ' | Supplier Profile') + ' | Circuits.com';
+  const desc = metaDescription(co, keywords);
   const og = /^https?:\/\//i.test(co.logo || '') ? co.logo : SITE + '/assets/og-card.png';
   const canonical = SITE + '/' + co.handle;
   return template
@@ -165,7 +179,7 @@ function readSitemap() {
 }
 
 if (require.main !== module) {
-  module.exports = { STATIC_PAGES, pageFor, bodyFor, jsonLdFor };
+  module.exports = { STATIC_PAGES, pageFor, bodyFor, jsonLdFor, metaDescription };
 } else (async () => {
   const template = fs.readFileSync(path.join(ROOT, 'company.html'), 'utf8');
   const previous = fs.existsSync(MANIFEST) ? JSON.parse(fs.readFileSync(MANIFEST, 'utf8')) : [];
@@ -244,7 +258,12 @@ if (require.main !== module) {
   /* a keyword page leaves when its last listing does; that is routine. A page,
      a profile, or a quarter of the keyword pages at once is not. */
   const isKw = loc => loc.startsWith('/results?q=');
-  const lostKw = lost.filter(isKw), lostOther = lost.filter(loc => !isKw(loc));
+  /* a page staff suspended, or the bot score put in jail, leaves on purpose
+     (tools/bot-jail.sql, 2026-12-21) */
+  const hiddenRows = snap ? (snap.hidden || []) : await api('rpc/sitemap_hidden_handles').catch(() => []);
+  const hidden = new Set(hiddenRows.map(h => '/' + (typeof h === 'string' ? h : h.sitemap_hidden_handles)));
+  if (lost.some(loc => hidden.has(loc))) console.log('dropping suspended pages: ' + lost.filter(loc => hidden.has(loc)).join(', '));
+  const lostKw = lost.filter(isKw), lostOther = lost.filter(loc => !isKw(loc) && !hidden.has(loc));
   const kwNow = [...current.keys()].filter(isKw).length;
   if ((lostOther.length || lostKw.length > Math.max(10, Math.floor(kwNow / 4))) && !FORCE) {
     console.error('Refusing to write: these URLs are in sitemap.xml now and would disappear:\n  ' +

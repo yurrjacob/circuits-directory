@@ -639,7 +639,7 @@ async function initInbox(){
     if(!storedSession()) return;
     const add = (src, integrity) => new Promise((ok, no) => { const t = document.createElement('script'); t.src = src; if(integrity) t.integrity = integrity; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
     /* the same vendored file, and the same hash, every page carries (audit item 3, 2026-09-21) */
-    try{ await add('/vendor/supabase-js-2.116.0.js', 'sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP'); await add('/store.js?v=0fc35e8e92'); }catch(e){ return; }
+    try{ await add('/vendor/supabase-js-2.116.0.js', 'sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP'); await add('/store.js?v=d83a9d9cd1'); }catch(e){ return; }
   }
   if(typeof sb === 'undefined' || !sb || typeof currentUser !== 'function') return;
   let user = null;
@@ -873,8 +873,8 @@ function docLinks(c){
   const docs = Array.isArray(c && c.docs) ? c.docs : [];
   const usable = docs.filter(d => d && safeUrl(d.url));
   if(!usable.length) return '';
-  if(usable.length === 1) return `<a class="doc-link" href="${escapeHtml(safeUrl(usable[0].url))}" target="_blank" rel="noopener nofollow">View Docs</a>`;
-  return `<span class="doc-link">View Docs:${usable.map((d,i)=>` <a href="${escapeHtml(safeUrl(d.url))}" target="_blank" rel="noopener nofollow" title="${escapeHtml(d.name)}">${i+1}</a>`).join('')}</span>`;
+  if(usable.length === 1) return `<a class="doc-link" href="${escapeHtml(safeUrl(usable[0].url))}" target="_blank" rel="noopener nofollow ugc">View Docs</a>`;
+  return `<span class="doc-link">View Docs:${usable.map((d,i)=>` <a href="${escapeHtml(safeUrl(d.url))}" target="_blank" rel="noopener nofollow ugc" title="${escapeHtml(d.name)}">${i+1}</a>`).join('')}</span>`;
 }
 function initials(name){return name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();}
 /* default logo placeholder: a generic person silhouette (white on the tile's
@@ -1119,7 +1119,7 @@ async function initResults(forcedTerm){
           : escapeHtml(featured.company)}${badgeHtml(featured.badge)}</h3>
         ${featured.description ? `<p>${escapeHtml(featured.description)}</p>` : ''}
         <div class="premium-links">
-          ${safeUrl(featured.website) ? `<a class="doc-link web-link" href="${escapeHtml(safeUrl(featured.website))}" target="_blank" rel="noopener nofollow">Website</a>` : ''}
+          ${safeUrl(featured.website) ? `<a class="doc-link web-link" href="${escapeHtml(safeUrl(featured.website))}" target="_blank" rel="noopener nofollow ugc">Website</a>` : ''}
         </div>
       </div>
       <div class="premium-contact">
@@ -1148,7 +1148,7 @@ async function initResults(forcedTerm){
           ${badgeHtml(c.badge)}
         </div>
       </td>
-      <td class="cell-web" data-label="Website">${safeUrl(c.website) ? `<a class="doc-link web-link" href="${escapeHtml(safeUrl(c.website))}" target="_blank" rel="noopener nofollow">Website</a>` : ''}</td>
+      <td class="cell-web" data-label="Website">${safeUrl(c.website) ? `<a class="doc-link web-link" href="${escapeHtml(safeUrl(c.website))}" target="_blank" rel="noopener nofollow ugc">Website</a>` : ''}</td>
       <td class="cell-kw" data-label="Keyword">${c.keyword ? `<a href="/results?q=${encodeURIComponent(c.keyword)}">${escapeHtml(c.keyword)}</a>` : ''}</td>
       <td class="cell-muted" data-label="Contact">${escapeHtml(c.contact||'')}</td>
       <td class="cell-muted" data-label="Phone">${c.phone ? `<a href="tel:${escapeHtml(c.phone)}">${escapeHtml(c.phone)}</a>` : ''}</td>
@@ -1939,7 +1939,7 @@ function initRegister(){
       return fail('That address just became unavailable.');
     }
 
-    const err = await registerProfile(email, passEl.value, handle, v('r-name'), turnstileToken(form), REG_INVITE, []);   // no keywords at sign-up (Jacob, 2026-12-18)
+    const err = await registerProfile(email, passEl.value, handle, v('r-name'), turnstileToken(form), REG_INVITE, [], Date.now() - (+form.dataset.armedAt || Date.now()));   // no keywords at sign-up (Jacob, 2026-12-18)
     if(err){
       submitBtn.disabled = false; submitBtn.textContent = 'Create Profile';
       resetTurnstile(form);
