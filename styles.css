@@ -3311,3 +3311,12 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 .amap-note{margin-top:10px;font-size:.85rem}
 .amap-who{margin-top:6px;color:var(--ink)}
 @media (max-width:760px){.amap{grid-template-columns:1fr}.amap-list{max-height:none}}
+
+/* where an account or company came from (admin) */
+.origin{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;margin-right:6px;vertical-align:-3px;flex:none}
+.origin svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.origin.o-natural{background:#e8f3d6;color:#3d6b00}
+.origin.o-scraped{background:#e3ecfb;color:#1f4fa3}
+.origin.o-manual{background:#f6ead2;color:#8a5a00}
+.acc-origin{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:.82rem;color:var(--muted)}
+.acc-origin select{font:inherit;padding:3px 6px;border:1px solid var(--line,#ddd);border-radius:8px;background:#fff}

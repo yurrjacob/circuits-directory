@@ -759,6 +759,28 @@ let allCompanies = [];
    list company pages only, so a person who made a profile and no page never
    showed up anywhere. Club pages live under Club Admin. */
 let allProfiles = [];
+/* How a row got here (Jacob, 2026-12-21): signed up on the site, scraped by
+   research and imported, or made by hand by staff. No row means signed up;
+   a company page with no account and no row was made by staff. */
+const ORIGIN = { account: {}, company: {} };
+const ORIGIN_KIND = {
+  natural: ['Signed up', '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/>'],
+  scraped: ['Scraped and imported', '<path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/>'],
+  manual: ['Made by staff', '<path d="m4 20 4-1 11-11-3-3L5 16l-1 4Zm10-13 3 3"/>']
+};
+async function loadOrigins(){
+  ORIGIN.account = {}; ORIGIN.company = {};
+  (await fetchOrigins()).forEach(o => { if(ORIGIN[o.kind]) ORIGIN[o.kind][o.ref] = o; });
+}
+function originOf(uid, slug, pageOnly){
+  const o = (uid && ORIGIN.account[uid]) || (slug && ORIGIN.company[slug]);
+  return o ? o.origin : pageOnly ? 'manual' : 'natural';
+}
+function originIcon(k, note){
+  const [label, path] = ORIGIN_KIND[k] || ORIGIN_KIND.natural;
+  const t = label + (note ? ': ' + note : '');
+  return `<span class="origin o-${k}" title="${esc(t)}" aria-label="${esc(t)}"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg></span>`;
+}
 const NEW_DAYS = 7;
 const isNew = d => d && (Date.now() - new Date(d).getTime()) < NEW_DAYS * 864e5;
 const dateCell = d => d ? new Date(d).toLocaleDateString() + (isNew(d) ? ' <span class="new-tag">New</span>' : '') : '';
@@ -766,8 +788,11 @@ const confirmedCell = r => r.source === 'page' ? '<span class="cell-muted">no si
 async function reloadCompanies(){
   /* each profile's picture (Jacob, 2026-10-30): the page's logo, else the
      person's own photo, the same picture their profile shows */
+  const origins = loadOrigins();
   const [profiles, accounts] = await Promise.all([fetchAdminProfiles(), fetchAdminAccounts()]);
   allProfiles = profiles;
+  await origins;
+  const uidOf = {}; accounts.forEach(x => { if(x.handle) uidOf[x.handle.toLowerCase()] = x.user_id; });
   const pic = {};
   accounts.forEach(a => { if(a.handle && a.logo) pic['h:' + a.handle.toLowerCase()] = a.logo; notePic(a.handle, a.logo); notePic(a.company_slug, a.logo); });
   const orphan = allProfiles.filter(r => r.source === 'page' && r.company_slug).map(r => r.company_slug);
@@ -787,7 +812,7 @@ async function reloadCompanies(){
       : (r.handle ? (r.suspended_at ? `<button class="mini-btn green" onclick="setProfileSuspendedUI('${esc(r.handle)}', false)">Reinstate</button>`
                                     : `<button class="mini-btn" onclick="setProfileSuspendedUI('${esc(r.handle)}', true)">Suspend</button>`) : '');
     return `<tr class="${r.suspended_at ? 'row-waiting' : ''}">
-      ${whoCell(r.display_name || r.company_name || r.handle, '<b>' + (esc(r.display_name || r.company_name || r.handle) || 'none') + '</b>', url, [r.handle, r.company_slug], r.pic)}
+      ${whoCell(r.display_name || r.company_name || r.handle, originIcon(originOf(uidOf[String(r.handle || '').toLowerCase()], r.company_slug, r.source === 'page'), (ORIGIN.company[r.company_slug] || {}).note) + '<b>' + (esc(r.display_name || r.company_name || r.handle) || 'none') + '</b>', url, [r.handle, r.company_slug], r.pic)}
       <td class="cell-muted">${esc(r.email || 'none')}</td>
       <td class="cell-muted nowrap">${dateCell(r.created_at)}</td>
       <td>${confirmedCell(r)}</td>
@@ -1008,7 +1033,7 @@ async function loadAccounts(keepSel){
   const list = $('acc-list'); if(!list) return;
   wireAccounts();
   if(!ACC.list.length) list.innerHTML = '<div class="acc-empty">Loading accounts…</div>';
-  ACC.list = await fetchAdminAccounts();
+  [ACC.list] = await Promise.all([fetchAdminAccounts(), loadOrigins()]);
   renderAccountList();
   if(keepSel && ACC.sel) await openAccount(ACC.sel);
 }
@@ -1030,7 +1055,7 @@ function renderAccountList(){
   const rows = accShown();
   $('acc-list').innerHTML = rows.length ? rows.map(a => `<button type="button" class="acc-item${a.user_id === ACC.sel ? ' on' : ''}${a.suspended_at ? ' off' : ''}" data-acc-open="${esc(a.user_id)}" role="option" aria-selected="${a.user_id === ACC.sel}">
       <span class="acc-av">${accAvatar(a)}</span>
-      <span class="acc-who"><b>${esc(accName(a))}</b><span>circuits.com/${esc(a.handle || '')}</span><span class="acc-tags">${accTags(a)}</span></span></button>`).join('')
+      <span class="acc-who"><b>${originIcon(originOf(a.user_id, a.company_slug))}${esc(accName(a))}</b><span>circuits.com/${esc(a.handle || '')}</span><span class="acc-tags">${accTags(a)}</span></span></button>`).join('')
     : '<div class="acc-empty">No account matches.</div>';
   $('acc-hint').textContent = ACC.list.length + ' accounts, ' + unconf.length + ' unconfirmed, '
     + ACC.list.filter(a => !a.kw_live).length + ' with no keywords';
@@ -1070,7 +1095,10 @@ function renderAccountEditor(a){
       <p><a class="web-link" href="/${esc(a.handle)}" target="_blank" rel="noopener">circuits.com/${esc(a.handle)} &#8599;</a></p>
       <p class="cell-muted">Signs in with ${esc(a.signin_email || 'no email')} &middot; joined ${new Date(a.created_at).toLocaleDateString()}
         &middot; ${a.last_sign_in ? 'last signed in ' + new Date(a.last_sign_in).toLocaleDateString() : 'never signed in'}</p>
-      <div class="acc-tags">${accTags(a)}</div></div>
+      <div class="acc-tags">${accTags(a)}</div>
+      <label class="acc-origin">${originIcon(originOf(a.user_id, a.company_slug))}<span>Added by</span>
+        <select data-acc-origin="${esc(a.user_id)}">${Object.entries(ORIGIN_KIND).map(([k, [l]]) =>
+          `<option value="${k}"${originOf(a.user_id, a.company_slug) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
     <div class="acc-head-acts">
       ${a.confirmed === false ? '<button type="button" class="btn btn-primary" data-acc="resend">Resend confirmation email</button>' : ''}
       ${a.suspended_at ? '<button type="button" class="mini-btn green" data-acc="reinstate">Reinstate</button>' : '<button type="button" class="mini-btn" data-acc="suspend">Suspend</button>'}
@@ -1147,6 +1175,13 @@ function wireAccounts(){
   const ed = $('acc-editor');
   ed.addEventListener('click', e => { const b = e.target.closest('[data-acc]'); if(b) accAction(b.dataset.acc, b); });
   ed.addEventListener('change', e => { const i = e.target.closest('[data-acc-file]'); if(i) accUpload(i.dataset.accFile, i); });
+  ed.addEventListener('change', async e => {
+    const s = e.target.closest('[data-acc-origin]'); if(!s) return;
+    const err = await setOrigin('account', s.dataset.accOrigin, s.value);
+    if(err){ tell('Could not save: ' + err); return; }
+    await loadOrigins(); renderAccountList();
+    const ic = s.parentElement.querySelector('.origin'); if(ic) ic.outerHTML = originIcon(s.value);
+  });
   ed.addEventListener('keydown', e => { if(e.key === 'Enter' && (e.target.id === 'acc-newkw' || e.target.id === 'acc-newpart')){ e.preventDefault(); accAction(e.target.id === 'acc-newpart' ? 'add-part' : 'add-kw', null); } });
 }
 /* a profile-only account gets its page the moment staff save something to it */
