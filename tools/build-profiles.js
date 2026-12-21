@@ -40,7 +40,7 @@ const STATIC_PAGES = [
   ['/', 'index.html'], ['/join', 'join.html'], ['/jobs', 'jobs.html'], ['/talent', 'talent.html'],
   ['/clubs', 'clubs.html'], ['/global', 'global.html'], ['/about', 'about.html'],
   ['/contact', 'contact.html'], ['/register', 'register.html'], ['/terms', 'terms.html'], ['/privacy', 'privacy.html'],
-  ['/parts', 'parts.html']
+  ['/parts', 'parts.html'], ['/suppliers', 'suppliers.html']
 ];
 
 async function api(q) {
@@ -132,18 +132,25 @@ function metaDescription(co, keywords = []) {
   if (raw.length <= 155) return raw;
   const cut = raw.slice(0, 153); return cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:.\s]+$/, '') + '...';
 }
+/* A company page with no live keyword or part says little; Google rates a
+   site down for pages like that, so it stays up but noindexed and out of the
+   sitemap until something goes live (SEO check 2026-12-21: three staff pages) */
+const isThin = (co, keywords, parts) => co.kind !== 'club' && !keywords.length && !parts.length;
 function pageFor(template, co, keywords = [], parts = []) {
   co = Object.fromEntries(Object.entries(co).map(([k, v]) => [k, noDash(v)]));
   keywords = keywords.map(noDash);
   /* a page named "Circuits.com" (our own staff) took "Circuits.com | Supplier
      Profile | Circuits.com" twice over; the contact's name tells them apart */
   const byContact = co.kind !== 'club' && (co.contact || '').trim() && (co.title_source === 'contact' || /circuits\.com/i.test(co.name || ''));
-  const title = (byContact ? co.contact.trim() : co.name) + (co.kind === 'club' ? ' | Project' : ' | Supplier Profile') + ' | Circuits.com';
+  const who = byContact ? co.contact.trim() : co.name;
+  let title = who + (co.kind === 'club' ? ' | Project' : ' | Supplier Profile') + ' | Circuits.com';
+  if (title.length > 65) title = who + ' | Circuits.com';   // Google cuts titles near 65; the name matters more (2026-12-21)
   const desc = metaDescription(co, keywords);
   const og = /^https?:\/\//i.test(co.logo || '') ? co.logo : SITE + '/assets/og-card.png';
   const canonical = SITE + '/' + co.handle;
   return template
-    .split('{{ROBOTS}}').join(isSample(co) ? '\n<meta name="robots" content="noindex,nofollow">' : '')
+    .split('{{ROBOTS}}').join(isSample(co) ? '\n<meta name="robots" content="noindex,nofollow">'
+      : isThin(co, keywords, parts) ? '\n<meta name="robots" content="noindex,follow">' : '')
     .split('{{HANDLE}}').join(esc(co.handle))
     .split('{{TITLE}}').join(esc(title))
     .split('{{DESC}}').join(esc(desc))
@@ -248,7 +255,7 @@ if (require.main !== module) {
     return !(fs.existsSync(path.join(ROOT, file)) && !previous.includes(file));
   });
   const entries = STATIC_PAGES.map(([loc, file]) => [loc, lastmodFor(file, current, loc, today)])
-    .concat(willWrite.filter(c => !isSample(c))   // test data stays out of the sitemap
+    .concat(willWrite.filter(c => !isSample(c) && !isThin(c, keywordsOf(c), partsOf(c)))   // test data and empty pages stay out of the sitemap
       .map(co => ['/' + co.handle, (co.updated_at || today).slice(0, 10)]))
     .concat([...new Set(kwPages)].sort()
       .map(kw => ['/results?q=' + encodeURIComponent(kw), current.get('/results?q=' + encodeURIComponent(kw)) || today]));
@@ -262,6 +269,7 @@ if (require.main !== module) {
      (tools/bot-jail.sql, 2026-12-21) */
   const hiddenRows = snap ? (snap.hidden || []) : await api('rpc/sitemap_hidden_handles').catch(() => []);
   const hidden = new Set(hiddenRows.map(h => '/' + (typeof h === 'string' ? h : h.sitemap_hidden_handles)));
+  for (const c of companies) if (isThin(c, keywordsOf(c), partsOf(c))) hidden.add('/' + c.handle);   // empty pages leave on purpose too
   if (lost.some(loc => hidden.has(loc))) console.log('dropping suspended pages: ' + lost.filter(loc => hidden.has(loc)).join(', '));
   const lostKw = lost.filter(isKw), lostOther = lost.filter(loc => !isKw(loc) && !hidden.has(loc));
   const kwNow = [...current.keys()].filter(isKw).length;
@@ -294,6 +302,18 @@ if (require.main !== module) {
     written.push(file);
   }
   fs.writeFileSync(MANIFEST, JSON.stringify(written.sort(), null, 2) + '\n');
+
+  /* /suppliers: every indexable company as a plain link, so a crawler reaches
+     each profile from the site itself and not only from the sitemap */
+  const listed = companies.filter(c => c.kind !== 'club' && !isSample(c) && !isThin(c, keywordsOf(c), partsOf(c)) && written.includes(c.handle + '.html'))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'en', { sensitivity: 'base' }));
+  const supFile = path.join(ROOT, 'suppliers.html');
+  const sup = fs.readFileSync(supFile, 'utf8');
+  const list = '<!-- suppliers:start, written by tools/build-profiles.js -->\n  <ul class="sup-list">\n' +
+    listed.map(c => `    <li><a href="/${esc(c.handle)}">${esc(noDash(c.name))}</a>${c.tagline ? ` <span>${esc(noDash(c.tagline))}</span>` : ''}</li>`).join('\n') +
+    '\n  </ul>\n  <!-- suppliers:end -->';
+  fs.writeFileSync(supFile, sup.replace(/<!-- suppliers:start[\s\S]*?<!-- suppliers:end -->/, list));
+  console.log('suppliers.html → ' + listed.length + ' companies');
   console.log('wrote ' + written.length + ' profile page(s) at the site root');
 
   // Google ignores <priority>, so it is no longer written
