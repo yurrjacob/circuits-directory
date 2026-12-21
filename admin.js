@@ -1161,51 +1161,82 @@ ${club ? '' : `
 }
 /* Add account (2026-12-21): staff fill in who it is for; the person gets an
    invite email and sets their own password. Marked "made by staff". */
+/* Add account (2026-12-21): name and address are all it needs. With an email
+   the person is invited to set a password; without one it makes a page the
+   company claims later. "More details" fills the page in the same step. */
+const NEW_MORE = [['contact', 'Contact person'], ['email', 'Public email', 'email'], ['phone', 'Public phone', 'tel'], ['website', 'Website', 'url'],
+  ['address', 'City, state, country'], ['tagline', 'Tagline'], ['founded', 'Founded (year)'], ['employees', 'Employees']];
 function openAddAccount(){
   ACC.sel = null; renderAccountList();
   const ed = $('acc-editor');
   ed.innerHTML = `<section class="acc-card">
     <h4>Add an account</h4>
-    <div class="acc-grid acc-grid-2">
+    <div class="acc-grid">
       <label class="acc-f"><span>Name *</span><input id="acc-new-name" type="text" autocomplete="off"></label>
-      <label class="acc-f"><span>Sign-in email <i class="cell-muted">optional</i></span><input id="acc-new-email" type="email" autocomplete="off"></label>
       <label class="acc-f"><span>Circuits.com address *</span><span class="acc-handle"><i>circuits.com/</i><input id="acc-new-handle" type="text" spellcheck="false" autocomplete="off"></span></label>
-      <label class="acc-f"><span>Type</span><select id="acc-new-type"><option value="company">Company</option><option value="individual">Person</option></select></label>
+      <label class="acc-f"><span>Sign-in email <i class="cell-muted">optional</i></span><input id="acc-new-email" type="email" autocomplete="off"></label>
     </div>
-    <p class="acc-note" id="acc-new-note">No email: the page goes live with no account, and the company claims it later with its claim link. Fill in the rest of its details after.</p>
+    <details class="acc-more"><summary>More details <span class="cell-muted">optional</span></summary>
+      <div class="acc-grid">
+        ${NEW_MORE.map(([k, l, t]) => `<label class="acc-f"><span>${l}</span><input id="acc-new-${k}" type="${t || 'text'}" autocomplete="off"></label>`).join('')}
+      </div>
+      <label class="acc-f"><span>About</span><textarea id="acc-new-description" rows="3"></textarea></label>
+      <label class="acc-f"><span>Keywords <i class="cell-muted">separated by commas, live at once</i></span><input id="acc-new-kws" type="text" autocomplete="off" placeholder="PCB Assembly, Box Build"></label>
+      <label class="acc-f"><span>Part numbers <i class="cell-muted">separated by commas, live at once</i></span><input id="acc-new-parts" type="text" spellcheck="false" autocomplete="off" placeholder="LM7805CT, STM32F407VGT6"></label>
+    </details>
+    <p class="acc-note" id="acc-new-note">No email: the page goes live with no account, and the company claims it later with its claim link.</p>
     <div class="acc-save"><button type="button" class="btn btn-primary" id="acc-new-go">Make page</button><span class="acc-msg" id="acc-new-msg" role="status"></span></div>
   </section>`;
-  const name = $('acc-new-name'), handle = $('acc-new-handle');
+  const name = $('acc-new-name'), handle = $('acc-new-handle'), mail = $('acc-new-email');
+  const val = k => { const i = $('acc-new-' + k); return i ? i.value.trim() : ''; };
   name.addEventListener('input', () => { if(!handle.dataset.touched) handle.value = slugify(name.value).slice(0, 32); });
   handle.addEventListener('input', () => { handle.dataset.touched = '1'; });
-  const mail = $('acc-new-email');
   mail.addEventListener('input', () => {
     const has = !!mail.value.trim();
     $('acc-new-go').textContent = has ? 'Send invite' : 'Make page';
     $('acc-new-note').textContent = has ? 'They get an email from Circuits.com to set their password. Until they do, the account shows as unconfirmed.'
-      : 'No email: the page goes live with no account, and the company claims it later with its claim link. Fill in the rest of its details after.';
+      : 'No email: the page goes live with no account, and the company claims it later with its claim link.';
   });
   $('acc-new-go').addEventListener('click', async e => {
     const msg = $('acc-new-msg'), go = e.currentTarget;
-    const fields = { email: $('acc-new-email').value.trim(), display_name: name.value.trim(), handle: handle.value.trim().toLowerCase(), account_type: $('acc-new-type').value };
-    if(!fields.display_name || !fields.handle){ msg.textContent = 'Fill in the name and address.'; return; }
-    if(!handleFormatOk(fields.handle)){ msg.textContent = 'Use 3 to 32 letters, numbers, dashes or underscores for the address.'; return; }
-    if(!fields.email){
-      go.disabled = true; msg.textContent = 'Making the page...';
+    const fields = { email: mail.value.trim(), display_name: name.value.trim(), handle: handle.value.trim().toLowerCase() };
+    const more = { contact: val('contact') || null, email: val('email') || null, phone: val('phone') || null, website: val('website') || null,
+      address: val('address') || null, tagline: val('tagline') || null, founded: val('founded') || null, employees: val('employees') || null, description: val('description') || null };
+    const kws = val('kws').split(/[,;\n]+/).map(k => k.trim()).filter(k => k.length >= 2);
+    const parts = val('parts').split(/[,;\n]+/).map(k => k.trim()).filter(Boolean);
+    const bad = !fields.display_name || !fields.handle ? 'Fill in the name and address.'
+      : !handleFormatOk(fields.handle) ? 'Use 3 to 32 letters, numbers, dashes or underscores for the address.'
+      : fields.email && !isValidEmail(fields.email) ? 'The sign-in email is not an email address.'
+      : more.email && !isValidEmail(more.email) ? 'Public email is not an email address.'
+      : more.phone && !isValidPhone(more.phone) ? 'Public phone needs at least 10 digits.'
+      : more.website && !isValidWebsite(more.website) ? 'Website needs to be a web address.'
+      : more.founded && !isValidYear(more.founded) ? 'Founded needs to be a 4-digit year.' : '';
+    if(bad){ msg.textContent = bad; return; }
+    go.disabled = true; msg.textContent = fields.email ? 'Sending...' : 'Making the page...';
+    let uid = null, slug = null;
+    if(fields.email){
+      const out = await adminCreateAccount(fields);
+      if(out.error){ go.disabled = false; msg.textContent = out.error; return; }
+      uid = out.user_id;
+    } else {
       const pg = await adminCreatePage(fields.display_name, fields.handle);
-      go.disabled = false;
-      if(pg.error){ msg.textContent = pg.error; return; }
-      await loadAccounts();
-      openAccount('page:' + pg.slug);
-      return;
+      if(pg.error){ go.disabled = false; msg.textContent = pg.error; return; }
+      slug = pg.slug;
     }
-    go.disabled = true; msg.textContent = 'Sending...';
-    const out = await adminCreateAccount(fields);
+    /* the optional details, keywords and parts go on the page it just made */
+    const problems = [];
+    const filled = Object.fromEntries(Object.entries(more).filter(([, v]) => v));
+    if(Object.keys(filled).length || kws.length || parts.length){
+      if(!slug){ const r = await adminEnsurePage(uid); if(r.error) problems.push('page: ' + r.error); else slug = r.slug; }
+      if(slug && Object.keys(filled).length){ const err = await updateCompany(slug, filled); if(err) problems.push('details: ' + err); }
+      if(slug && kws.length){ const r = await adminAddKeywords(uid, kws, uid ? null : slug); if(r.error) problems.push('keywords: ' + r.error); }
+      if(slug && parts.length){ const r = await adminAddParts(uid, parts, uid ? null : slug); if(r.error) problems.push('parts: ' + r.error); }
+    }
     go.disabled = false;
-    if(out.error){ msg.textContent = out.error; return; }
-    msg.textContent = 'Invite sent to ' + fields.email + '.';
     await loadAccounts();
-    openAccount(out.user_id);
+    await openAccount(uid || 'page:' + slug);
+    if(problems.length) tell('Made, but some of it did not save: ' + problems.join('; '));
+    else accToast(fields.email ? 'Invite sent to ' + fields.email + '.' : fields.display_name + ' is live.');
   });
   name.focus();
 }

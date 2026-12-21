@@ -3383,3 +3383,7 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 .acc-pick select{font:inherit;font-weight:500;color:var(--ink);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--input-bg,#fff);min-height:38px}
 .acc-bar .acc-filters{flex-basis:100%}
 #tab-admin .panel[data-adm="companies"] .panel-head .hint{flex:1;text-align:right}
+.acc-more{margin:12px 0 4px;border:1px solid var(--line);border-radius:10px;padding:0 14px}
+.acc-more summary{cursor:pointer;font-weight:700;font-size:.9rem;padding:12px 0;min-height:44px;display:flex;align-items:center;gap:8px}
+.acc-more[open]{padding-bottom:14px}
+.acc-more>.acc-f{margin-top:10px}
