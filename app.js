@@ -36,14 +36,28 @@ function matchesQuery(q, text){
   const vs = searchVariants(q);
   return vs.length ? vs.some(v => matchesOne(v, text)) : true;
 }
+/* q typed without spaces may run across whole words of the keyword, and end
+   inside the next one only after 3 of its letters: "pcbassem" finds pcb
+   assembly, "pcba" does not find pcb autorouter. Same rule as
+   kw_prefix_match in tools/search-boundary.sql (2026-12-21). */
+function prefixMatch(heads, q){
+  for(let i = 0; i < heads.length; i++){
+    let pre = '';
+    for(let j = i; j < heads.length && q.startsWith(pre); j++){
+      const rest = q.slice(pre.length);
+      if(rest && heads[j].startsWith(rest) && (j === i || rest.length >= 3 || rest === heads[j])) return true;
+      pre += heads[j];
+    }
+  }
+  return false;
+}
 function matchesOne(q, text){
   const ws = searchKeys(q);
   if(!ws.length) return true;
   const hs = String(text || '').split(/[^A-Za-z0-9]+/).filter(Boolean);
-  const heads = hs.map(normKw), tails = hs.map((_, i) => normKw(hs.slice(i).join('')));
-  const whole = normKw(q);
-  if(whole && tails.some(t => t.startsWith(whole))) return true;
-  return ws.every(w => heads.some(h => h.startsWith(w)) || tails.some(t => t.startsWith(w)));
+  const heads = hs.map(normKw), whole = normKw(q);
+  if(whole && prefixMatch(heads, whole)) return true;
+  return ws.every(w => prefixMatch(heads, w));
 }
 /* any search bar: an approved company's (or, with kind 'club', project's)
    exact name opens its circuits.com page instead of searching (2026-11-23 list) */

@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="/styles.css?v=885235f659">
+<link rel="stylesheet" href="/styles.css?v=eb9b66b157">
 <!-- A confirmation link is meant for /welcome, the on-boarding page. If the
      project's redirect allow list sends it here instead, forward it before
      supabase-js reads the tokens out of the address bar, hash and all, so the
@@ -541,18 +541,11 @@
        aside while it is open -->
   <div class="console-head admin-head">
     <div>
-      <h1 class="adm-title">Admin Dashboard</h1>
-      <p>Every account, keyword listing, club and application across Circuits.com.</p>
+      <h1 class="adm-title">Admin</h1>
     </div>
-    <div class="console-acts"><button type="button" class="btn btn-outline adm-back" id="adm-back">&larr; Back to Dashboard</button></div>
+    <div class="console-acts"><button type="button" class="btn btn-outline" id="adm-notify">Send a notification</button><button type="button" class="btn btn-outline adm-back" id="adm-back">&larr; Back to Dashboard</button></div>
   </div>
 
-  <div class="stat-grid">
-    <div class="stat"><div class="num" id="s-listings">0</div><div class="lbl" id="s-listings-l">Keyword Listings</div></div>
-    <div class="stat"><div class="num" id="s-companies">0</div><div class="lbl" id="s-companies-l">Companies</div></div>
-    <div class="stat"><div class="num" id="s-sponsored">0</div><div class="lbl" id="s-sponsored-l">Sponsored Banners</div></div>
-    <div class="stat"><div class="num" id="s-pending">0</div><div class="lbl" id="s-pending-l">Pending Applications</div></div>
-  </div>
 
   <!-- One console, six rooms. Every panel below carries data-adm="<room>";
        admin.js shows one room at a time and remembers the last one opened. -->
@@ -569,17 +562,19 @@
     <button type="button" class="adm-mode-btn" data-mode="activity" role="tab" aria-selected="false">Insights</button>
   </div>
   <div class="adm-tabs" role="tablist">
-    <button type="button" class="adm-tab adm-stats" data-adm="stats" data-group="activity">Stats</button>
-    <button type="button" class="adm-tab active" data-adm="companies" data-group="profiles"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2.2"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0M14 9h4M14 13h4"/></svg>Directory</button>
+    <button type="button" class="adm-tab" data-adm="map" data-group="activity"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Map</button>
+    <button type="button" class="adm-tab adm-stats" data-adm="stats" data-group="activity"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
+    <button type="button" class="adm-tab active" data-adm="companies" data-group="profiles"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2.2"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0M14 9h4M14 13h4"/></svg>Accounts</button>
     <button type="button" class="adm-tab" data-adm="listings" data-group="profiles"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>Listings</button>
-    <button type="button" class="adm-tab" data-adm="jail" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M9 3.5v17M15 3.5v17"/></svg>Jail</button>
     <button type="button" class="adm-tab" data-adm="applications" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M8.5 13h7M8.5 16.5h5"/></svg>New listings</button>
     <button type="button" class="adm-tab" data-adm="upgrades" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Upgrades</button>
     <button type="button" class="adm-tab" data-adm="parts" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Parts</button>
     <button type="button" class="adm-tab" data-adm="employment" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M8.5 7.5V5.8A1.8 1.8 0 0 1 10.3 4h3.4a1.8 1.8 0 0 1 1.8 1.8v1.7"/><path d="M3 12.5h18"/></svg>Job posts</button>
     <button type="button" class="adm-tab adm-club" data-adm="clubs" data-group="profiles"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/></svg>Projects</button>
     <button type="button" class="adm-tab adm-club" data-adm="clubapps" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M8.5 13h7M8.5 16.5h5"/></svg>Projects</button>
-    <button type="button" class="adm-tab" data-adm="activity" data-group="activity"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Activity</button>
+    <button type="button" class="adm-tab" data-adm="jail" data-group="review"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M9 3.5v17M15 3.5v17"/></svg>Jail</button>
+    <button type="button" class="adm-tab" data-adm="searches" data-group="activity"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Searches</button>
+    <button type="button" class="adm-tab" data-adm="activity" data-group="activity"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Log</button>
   </div>
 
   <!-- Jail (Jacob, 2026-12-21): every account the bot score or the sanctions
@@ -595,7 +590,7 @@
 
   <!-- Keyword Listings -->
   <div class="panel" data-adm="listings">
-    <div class="panel-head"><h2>Keyword Listings</h2><span class="hint">Live Keywords List</span></div>
+    <div class="panel-head"><h2>Keyword Listings</h2><span class="hint">Live Keywords List. <a href="/applications" target="_blank" rel="noopener">Open the full listings sheet &#8599;</a></span></div>
     <div class="panel-body">
       <div id="edit-form" class="listing-form" style="display:none">
         <div class="form-row" style="margin-bottom:12px">
@@ -689,25 +684,10 @@
   </div>
 
   <!-- Pending applications -->
-  <div class="panel" data-adm="listings">
-    <div class="panel-head"><h2>Pending Applications</h2><span class="hint">Each Keyword Awaiting Review</span></div>
-    <div class="panel-body">
-      <div class="list-controls" data-panel="pending">
-        <span class="lc-label">Sort</span>
-        <button type="button" class="mini-btn sort-btn active" data-sort="company">Company</button>
-        <button type="button" class="mini-btn sort-btn" data-sort="keyword">Keyword</button>
-        <button type="button" class="mini-btn sort-btn" data-sort="fee">Fee</button>
-        <span class="lc-label">Show</span>
-        <input class="lc-limit" type="number" min="1" max="500" value="50" autocomplete="off">
-      </div>
-      <div class="table-scroll">
-        <table class="dash-table">
-          <thead><tr><th>Company</th><th>Keyword</th><th>Email</th><th>Banner</th><th>Badge</th><th>Actions</th></tr></thead>
-          <tbody id="pending-body"></tbody>
-        </table>
-      </div>
-      <div id="pending-empty" class="empty-line" style="display:none">No Applications Pending. All Caught Up.</div>
-    </div>
+  <div class="panel" data-adm="applications">
+    <div class="panel-head"><h2>New Listings</h2><span class="hint" id="rq-hint">Keywords waiting for a yes or no, one card per company</span></div>
+    <div id="rq-list" class="rq-list"></div>
+    <div class="empty-line" id="rq-empty">Nothing waiting. New keyword requests show up here.</div>
   </div>
 
   <!-- Ideas: what applicants typed into "Have Any Ideas? Tell Us What You're
@@ -729,7 +709,7 @@
   <!-- Send a message: lands in the recipient's inbox bell. Everything the site
        does on its own (approvals, reviews, applicants...) arrives the same way
        from database triggers; this is for the human-written ones. -->
-  <div class="panel" data-adm="activity">
+  <div class="panel" data-adm="messages">
     <div class="panel-head"><h2>Send a Notification</h2><span class="hint">Lands In Their Inbox Bell. One Copy Per Person However Many Ways They Match</span></div>
     <div class="panel-body">
       <div class="pf-form" id="notify-form">
@@ -801,28 +781,6 @@
       </div>
       <div id="jobs-empty" class="empty-line" style="display:none">No Jobs Posted Yet.</div>
     </div>
-  </div>
-
-  <!-- Website Applications: the Get Listed sheet (applications.html) framed in,
-       loaded the first time the tab opens. Same sign-in, same database. -->
-  <!-- New Profiles (Jacob, 2026-10-28: "we do not know when a Profile URL is
-       created"): every profile address made in the last 30 days, newest
-       first, above the Get Listed sheet -->
-  <div class="panel" data-adm="applications">
-    <div class="panel-head"><h2>New Profiles</h2><span class="hint" id="newprof-hint">Every Profile URL Created In The Last 30 Days, Newest First</span></div>
-    <div class="panel-body">
-      <div class="table-scroll">
-        <table class="dash-table">
-          <thead><tr><th>Profile URL</th><th>Name</th><th>Email</th><th>Created</th><th>Email Confirmed</th></tr></thead>
-          <tbody id="newprof-body"></tbody>
-        </table>
-      </div>
-      <div id="newprof-empty" class="empty-line" style="display:none">No New Profiles In The Last 30 Days.</div>
-    </div>
-  </div>
-  <div class="panel" data-adm="applications">
-    <div class="panel-head"><h2>New Listings</h2><span class="hint">Every Get Listed Submission. Click A Cell To Edit It</span></div>
-    <iframe id="apps-frame" class="adm-frame" title="Website Applications"></iframe>
   </div>
 
   <!-- Companies: the only place suspension can be applied or lifted -->
@@ -1003,27 +961,6 @@
     </div>
   </div>
 
-  <div class="panel" data-adm="companies">
-    <div class="panel-head"><h2>All Profiles</h2><span class="hint" id="companies-hint">Every Account On The Site. Suspend Hides Without Deleting. Delete Removes The Profile And Everything It Has</span></div>
-    <div class="panel-body">
-      <div class="table-scroll">
-        <table class="dash-table">
-          <thead><tr><th>Profile</th><th>Email</th><th>Created</th><th>Email Confirmed</th><th>Page</th><th>State</th><th>Actions</th></tr></thead>
-          <tbody id="companies-body"></tbody>
-        </table>
-      </div>
-      <div id="companies-empty" class="empty-line" style="display:none">No Companies Yet.</div>
-      <!-- suspended accounts sit in their own list below the rest (Jacob, 2026-10-30) -->
-      <h3 class="adm-sub" id="companies-susp-h">Suspended</h3>
-      <div class="table-scroll">
-        <table class="dash-table">
-          <thead><tr><th>Profile</th><th>Email</th><th>Created</th><th>Email Confirmed</th><th>Page</th><th>State</th><th>Actions</th></tr></thead>
-          <tbody id="companies-susp-body"></tbody>
-        </table>
-      </div>
-      <div id="companies-susp-empty" class="empty-line" style="display:none">No Suspended Accounts.</div>
-    </div>
-  </div>
 
   <!-- Manage Accounts (Jacob, 2026-10-30): every account, searchable, with a
        filter for the ones that need a hand. Pick one and its editor opens on
@@ -1046,9 +983,9 @@
   </div>
 
   <!-- Where accounts are: tools/account-map.sql, drawn by admin.js -->
-  <div class="panel" data-adm="activity">
+  <div class="panel" data-adm="map">
     <div class="panel-head"><h2>Where Accounts Are</h2>
-      <span class="hint">From Address, Sign-In IP, Phone Or Web Domain. Tap A Country For Its Accounts</span></div>
+      <span class="hint">Placed by address, sign-in IP, phone or web domain. Tap a country to list its accounts</span></div>
     <div class="panel-body">
       <div class="list-controls"><label class="pt-check"><input type="checkbox" id="acct-map-jailed"> Include jailed accounts</label></div>
       <div class="amap">
@@ -1060,7 +997,7 @@
   </div>
 
   <!-- What people looked for, and who we could not answer -->
-  <div class="panel" data-adm="activity">
+  <div class="panel" data-adm="searches">
     <div class="panel-head"><h2>What People Search For</h2>
       <span class="hint">Anonymous. The Term And Whether It Landed, Nothing Else</span></div>
     <div class="panel-body">
@@ -1118,9 +1055,9 @@
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
 <script src="/vendor/qrcode-generator-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
 <script src="/store.js?v=5baaa1b35a"></script>
-<script src="/app.js?v=f0b7af6860"></script>
+<script src="/app.js?v=6f00c4ed1f"></script>
 <script src="/portal.js?v=d0cda34ca2"></script>
-<script src="/admin.js?v=91184ec917"></script>
+<script src="/admin.js?v=6010faddfd"></script>
 <script>
 /* Save profile, Save club and Save members all run the one save. Save club
    was never wired, so pressing it did nothing (Jacob, 2026-10-12: "Save

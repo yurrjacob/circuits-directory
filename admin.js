@@ -198,6 +198,7 @@ async function editBadge(id){
 /* the four numbers follow the side the switch is on (2026-10-19) */
 let adminMode = 'profiles', adminClub = false;
 function renderStats(){
+  if(!$('s-listings')) return;   // the four number cards left the admin (2026-12-21)
   const club = adminClub;
   const ap = club ? clubApproved() : approved();
   $('s-listings').textContent  = ap.length;
@@ -246,23 +247,64 @@ function renderBadges(){
   $('badges-empty').style.display = approved().filter(a=>a.badge).length ? 'none' : 'block';
 }
 
+/* New Listings (Jacob, 2026-12-21): what is waiting, one card per company,
+   instead of the framed spreadsheet of every listing ever filed. Each keyword
+   has its own tick and cross; Approve all and Deny all act on the whole card.
+   Buttons carry data-rq, so nothing here needs a window export. The full
+   sheet is still at /applications, linked from Directory, Listings. */
 function renderPending(){
-  const rows = view(pending(), 'pending');
-  $('pending-body').innerHTML = rows.map(p=>{
-    const conflict = bannerConflict(p);
-    return `
-    <tr class="${conflict?'row-warn':''}">
-      ${sancCell(p)}
-      <td class="kw">${esc(p.keyword)||'none'}</td>
-      <td>${esc(p.email)||'none'}</td>
-      <td>${p.banner ? '<span class="badge sponsored">Yes</span>' : 'No'}${conflict?' <span class="warn-flag" title="This keyword already has a live Exclusive Sponsor banner">⚠</span>':''}</td>
-      <td>${badgeTag(p.badge)}</td>
-      <td class="row-actions">
-        <button class="mini-btn green" onclick="approveApp('${p.id}')" ${conflict?'disabled title="Blocked: this keyword already has a live Exclusive Sponsor banner. Remove that banner first."':''}>Approve</button>
-        <button class="mini-btn danger" onclick="rejectApp('${p.id}')">Reject</button>
-      </td>
-    </tr>`;}).join('');
-  $('pending-empty').style.display = pending().length ? 'none' : 'block';
+  const box = $('rq-list'); if(!box) return;
+  const byCo = new Map();
+  pending().forEach(p => { const k = p.company_slug || p.company; if(!byCo.has(k)) byCo.set(k, []); byCo.get(k).push(p); });
+  const cards = [...byCo.values()].sort((x, y) => String(x[0].created_at).localeCompare(String(y[0].created_at)));
+  box.innerHTML = cards.map(list => {
+    const p = list[0], name = p.company || p.company_slug || 'No name';
+    const link = p.company_handle ? `<a href="/${esc(p.company_handle)}" target="_blank" rel="noopener">circuits.com/${esc(p.company_handle)}</a>` : '';
+    const pic = isLogoUrl(p.logo) ? `<img src="${esc(p.logo)}" alt="">` : esc(name.trim().slice(0, 1).toUpperCase());
+    const chips = list.map(k => {
+      const conflict = bannerConflict(k);
+      return `<span class="rq-kw${conflict ? ' warn' : ''}"${conflict ? ' title="This keyword already has a live sponsor banner"' : ''}>${esc(k.keyword || 'none')}${k.banner ? ' <i>banner</i>' : ''}${k.badge ? ' <i>badge</i>' : ''}
+        <button type="button" class="rq-yes" data-rq="yes" data-id="${esc(k.id)}" aria-label="Approve ${esc(k.keyword)}"${conflict ? ' disabled' : ''}>&#10003;</button><button type="button" class="rq-no" data-rq="no" data-id="${esc(k.id)}" aria-label="Deny ${esc(k.keyword)}">&#10005;</button></span>`;
+    }).join('');
+    const ids = list.map(k => k.id).join(',');
+    return `<div class="rq-card">
+      <span class="acc-av">${pic}</span>
+      <div class="rq-main"><div class="rq-who"><b>${esc(name)}</b>${link}<span class="cell-muted">${esc(p.email || '')}</span>${sanctionHit(p) ? `<span class="sanc-flag" title="${esc('Terms section 7a: ' + sanctionHit(p) + '. Confirm the company is not in a sanctioned country or on a U.S. restricted-party list before approving.')}">Check sanctions</span>` : ''}</div>
+        <div class="rq-kws">${chips}</div></div>
+      <div class="rq-acts"><button type="button" class="mini-btn green" data-rq="yes-all" data-ids="${esc(ids)}">Approve all ${list.length}</button>
+        <button type="button" class="mini-btn danger" data-rq="no-all" data-ids="${esc(ids)}">Deny all</button></div>
+    </div>`;
+  }).join('');
+  $('rq-empty').style.display = cards.length ? 'none' : 'block';
+  const h = $('rq-hint'); if(h) h.textContent = pending().length + ' keyword' + (pending().length === 1 ? '' : 's') + ' from ' + cards.length + ' compan' + (cards.length === 1 ? 'y' : 'ies') + ', oldest first';
+  if(!box.dataset.wired){
+    box.dataset.wired = '1';
+    box.addEventListener('click', async e => {
+      const b = e.target.closest('[data-rq]'); if(!b || deciding) return;
+      const act = b.dataset.rq, ids = act.endsWith('-all') ? b.dataset.ids.split(',') : [b.dataset.id];
+      if(act === 'yes') return approveApp(ids[0]);
+      if(act === 'no') return rejectApp(ids[0]);
+      if(act === 'yes-all'){
+        deciding = true; b.disabled = true;
+        try{
+          for(const id of ids){
+            const app = allApps.find(x => x.id === id); if(!app || bannerConflict(app)) continue;
+            const err = await updateAppStatus(id, 'Approved'); if(err){ tell(bannerError(err)); break; }
+            notifyDecision(id, '');
+          }
+        } finally { deciding = false; }
+        return reload();
+      }
+      if(act === 'no-all'){
+        const reason = await askText('Deny all ' + ids.length + ' of these keywords?\n\nWhy? This is sent to the company. Leave it blank to send the plain notice.', '');
+        if(reason === null) return;
+        deciding = true; b.disabled = true;
+        try{ for(const id of ids){ const err = await updateAppStatus(id, 'Denied'); if(err){ tell(err); break; } notifyDecision(id, reason.trim()); } }
+        finally { deciding = false; }
+        return reload();
+      }
+    });
+  }
 }
 
 /* Ideas: the free-text "Have Any Ideas?" box on the Get Listed form, one row
@@ -783,8 +825,6 @@ function originIcon(k, note){
 }
 const NEW_DAYS = 7;
 const isNew = d => d && (Date.now() - new Date(d).getTime()) < NEW_DAYS * 864e5;
-const dateCell = d => d ? new Date(d).toLocaleDateString() + (isNew(d) ? ' <span class="new-tag">New</span>' : '') : '';
-const confirmedCell = r => r.source === 'page' ? '<span class="cell-muted">no sign-in</span>' : r.confirmed ? 'Yes' : '<b>Not yet</b>';
 async function reloadCompanies(){
   /* each profile's picture (Jacob, 2026-10-30): the page's logo, else the
      person's own photo, the same picture their profile shows */
@@ -792,51 +832,12 @@ async function reloadCompanies(){
   const [profiles, accounts] = await Promise.all([fetchAdminProfiles(), fetchAdminAccounts()]);
   allProfiles = profiles;
   await origins;
-  const uidOf = {}; accounts.forEach(x => { if(x.handle) uidOf[x.handle.toLowerCase()] = x.user_id; });
   const pic = {};
   accounts.forEach(a => { if(a.handle && a.logo) pic['h:' + a.handle.toLowerCase()] = a.logo; notePic(a.handle, a.logo); notePic(a.company_slug, a.logo); });
   const orphan = allProfiles.filter(r => r.source === 'page' && r.company_slug).map(r => r.company_slug);
   const logos = await fetchCompanyLogos(orphan);
   allProfiles.forEach(r => { r.pic = pic['h:' + String(r.handle || '').toLowerCase()] || logos[r.company_slug] || ''; });
   allCompanies = allProfiles.filter(r => r.company_slug).map(r => ({ slug: r.company_slug, name: r.company_name || r.display_name, handle: r.handle, suspended_at: r.suspended_at }));
-  const susp = allProfiles.filter(r => r.suspended_at).length, fresh = allProfiles.filter(r => isNew(r.created_at)).length;
-  $('companies-hint').textContent = allProfiles.length + ' profiles' + (fresh ? ', ' + fresh + ' new this week' : '') + (susp ? ', ' + susp + ' suspended' : '')
-    + '. Suspend hides without deleting. Delete removes the page and everything it has';
-  /* suspended accounts in their own list below the rest (Jacob, 2026-10-30) */
-  const row = r => {
-    const url = r.handle ? `<a href="/${esc(r.handle)}" target="_blank" rel="noopener">circuits.com/${esc(r.handle)}</a>` : '<span class="cell-muted">no username yet</span>';
-    const act = r.company_slug
-      ? (r.suspended_at ? `<button class="mini-btn green" onclick="setSuspended('${esc(r.company_slug)}', false)">Reinstate</button>`
-                        : `<button class="mini-btn" onclick="setSuspended('${esc(r.company_slug)}', true)">Suspend</button>`)
-        + `<button class="mini-btn danger" onclick="deleteCompanyUI('${esc(r.company_slug)}')">Delete</button>`
-      : (r.handle ? (r.suspended_at ? `<button class="mini-btn green" onclick="setProfileSuspendedUI('${esc(r.handle)}', false)">Reinstate</button>`
-                                    : `<button class="mini-btn" onclick="setProfileSuspendedUI('${esc(r.handle)}', true)">Suspend</button>`) : '');
-    return `<tr class="${r.suspended_at ? 'row-waiting' : ''}">
-      ${whoCell(r.display_name || r.company_name || r.handle, originIcon(originOf(uidOf[String(r.handle || '').toLowerCase()], r.company_slug, r.source === 'page'), (ORIGIN.company[r.company_slug] || {}).note) + '<b>' + (esc(r.display_name || r.company_name || r.handle) || 'none') + '</b>', url, [r.handle, r.company_slug], r.pic)}
-      <td class="cell-muted">${esc(r.email || 'none')}</td>
-      <td class="cell-muted nowrap">${dateCell(r.created_at)}</td>
-      <td>${confirmedCell(r)}</td>
-      <td>${r.company_slug ? esc(r.company_name || r.company_slug) : '<span class="cell-muted">profile only</span>'}</td>
-      <td>${r.suspended_at ? '<b>Suspended</b><br><span class="cell-muted">' + new Date(r.suspended_at).toLocaleDateString() + '</span>' : 'Active'}</td>
-      <td class="row-actions">${act}</td></tr>`; };
-  const live = allProfiles.filter(r => !r.suspended_at), off = allProfiles.filter(r => r.suspended_at);
-  $('companies-body').innerHTML = live.map(row).join('');
-  $('companies-empty').style.display = live.length ? 'none' : 'block';
-  if($('companies-susp-body')){
-    $('companies-susp-body').innerHTML = off.map(row).join('');
-    $('companies-susp-empty').style.display = off.length ? 'none' : 'block';
-    $('companies-susp-h').textContent = 'Suspended' + (off.length ? ' \u00b7 ' + off.length : '');
-  }
-  /* the same rows, the last 30 days, above Website Applications */
-  const recent = allProfiles.filter(r => r.source === 'profile' && r.created_at && (Date.now() - new Date(r.created_at).getTime()) < 30 * 864e5);
-  if($('newprof-body')){
-    $('newprof-body').innerHTML = recent.map(r => `<tr>
-      ${whoCell(r.display_name || r.handle, r.handle ? `<a href="/${esc(r.handle)}" target="_blank" rel="noopener">circuits.com/${esc(r.handle)}</a>` : '<span class="cell-muted">none</span>', '', [r.handle, r.company_slug], r.pic)}
-      <td>${esc(r.display_name || '')}</td><td class="cell-muted">${esc(r.email || '')}</td>
-      <td class="cell-muted nowrap">${dateCell(r.created_at)}</td><td>${confirmedCell(r)}</td></tr>`).join('');
-    $('newprof-empty').style.display = recent.length ? 'none' : 'block';
-    $('newprof-hint').textContent = recent.length + ' profile URL' + (recent.length === 1 ? '' : 's') + ' created in the last 30 days, newest first';
-  }
   paintPics();
 }
 async function setProfileSuspendedUI(handle, suspend){
@@ -1018,6 +1019,7 @@ const ACC_FILTERS = [
   ['nokw', 'No keywords', a => !a.kw_live],
   ['under10', 'Under 10 keywords', a => (a.kw_live || 0) < KW_FREE],
   ['new', 'New this week', a => isNew(a.created_at)],
+  ['pages', 'No account', a => !!a.page],
   ['suspended', 'Suspended', a => !!a.suspended_at]];
 const accName = a => a.company_name || a.display_name || a.handle || 'No name';
 const accAvatar = a => isLogoUrl(a.logo) ? `<img src="${esc(a.logo)}" alt="">` : esc(accName(a).trim().slice(0, 1).toUpperCase() || '?');
@@ -1025,7 +1027,7 @@ const accCur = () => ACC.list.find(x => x.user_id === ACC.sel);
 const accVal = id => { const i = $('acc-' + id); return i ? String(i.value || '').trim() : ''; };
 function accTags(a){
   return [a.suspended_at ? '<span class="acc-tag bad">Suspended</span>' : '',
-    a.confirmed === false ? '<span class="acc-tag warn">Unconfirmed</span>' : '',
+    a.page ? '<span class="acc-tag">No account</span>' : a.confirmed === false ? '<span class="acc-tag warn">Unconfirmed</span>' : '',
     isNew(a.created_at) ? '<span class="acc-tag new">New</span>' : '',
     `<span class="acc-tag${a.kw_live ? ' ok' : ''}">${a.kw_live || 0} of ${KW_FREE} keywords</span>`].join('');
 }
@@ -1033,7 +1035,16 @@ async function loadAccounts(keepSel){
   const list = $('acc-list'); if(!list) return;
   wireAccounts();
   if(!ACC.list.length) list.innerHTML = '<div class="acc-empty">Loading accounts…</div>';
-  [ACC.list] = await Promise.all([fetchAdminAccounts(), loadOrigins()]);
+  const [accs, profs] = await Promise.all([fetchAdminAccounts(), fetchAdminProfiles(), loadOrigins()]);
+  /* company pages with nobody's account behind them (imported, or built by
+     staff) are listed too, since All Profiles left (Jacob, 2026-12-21) */
+  const pages = profs.filter(r => r.source === 'page' && r.company_slug);
+  const logos = await fetchCompanyLogos(pages.map(r => r.company_slug));
+  ACC.list = accs.concat(pages.map(r => ({ user_id: 'page:' + r.company_slug, page: true, handle: r.handle, display_name: r.display_name,
+      company_slug: r.company_slug, company_name: r.company_name, created_at: r.created_at, logo: logos[r.company_slug] || '',
+      suspended_at: r.suspended_at, signin_email: null,
+      kw_live: allApps.filter(x => x.company_slug === r.company_slug && x.status === 'Approved' && !x.is_part && !x.is_club).length })))
+    .sort((x, y) => String(y.created_at).localeCompare(String(x.created_at)));
   renderAccountList();
   if(keepSel && ACC.sel) await openAccount(ACC.sel);
 }
@@ -1055,7 +1066,7 @@ function renderAccountList(){
   const rows = accShown();
   $('acc-list').innerHTML = rows.length ? rows.map(a => `<button type="button" class="acc-item${a.user_id === ACC.sel ? ' on' : ''}${a.suspended_at ? ' off' : ''}" data-acc-open="${esc(a.user_id)}" role="option" aria-selected="${a.user_id === ACC.sel}">
       <span class="acc-av">${accAvatar(a)}</span>
-      <span class="acc-who"><b>${originIcon(originOf(a.user_id, a.company_slug))}${esc(accName(a))}</b><span>circuits.com/${esc(a.handle || '')}</span><span class="acc-tags">${accTags(a)}</span></span></button>`).join('')
+      <span class="acc-who"><b>${originIcon(originOf(a.user_id, a.company_slug, a.page))}${esc(accName(a))}</b><span>circuits.com/${esc(a.handle || '')}</span><span class="acc-tags">${accTags(a)}</span></span></button>`).join('')
     : '<div class="acc-empty">No account matches.</div>';
   $('acc-hint').textContent = ACC.list.length + ' accounts, ' + unconf.length + ' unconfirmed, '
     + ACC.list.filter(a => !a.kw_live).length + ' with no keywords';
@@ -1093,32 +1104,33 @@ function renderAccountEditor(a){
     <span class="acc-av acc-av-lg">${accAvatar(a)}</span>
     <div class="acc-head-t"><h3>${esc(accName(a))}</h3>
       <p><a class="web-link" href="/${esc(a.handle)}" target="_blank" rel="noopener">circuits.com/${esc(a.handle)} &#8599;</a></p>
-      <p class="cell-muted">Signs in with ${esc(a.signin_email || 'no email')} &middot; joined ${new Date(a.created_at).toLocaleDateString()}
-        &middot; ${a.last_sign_in ? 'last signed in ' + new Date(a.last_sign_in).toLocaleDateString() : 'never signed in'}</p>
+      <p class="cell-muted">${a.page ? 'No sign-in account: the company can claim this page' : 'Signs in with ' + esc(a.signin_email || 'no email')} &middot; ${a.page ? 'made' : 'joined'} ${new Date(a.created_at).toLocaleDateString()}
+        ${a.page ? '' : '&middot; ' + (a.last_sign_in ? 'last signed in ' + new Date(a.last_sign_in).toLocaleDateString() : 'never signed in')}</p>
       <div class="acc-tags">${accTags(a)}</div>
-      <label class="acc-origin">${originIcon(originOf(a.user_id, a.company_slug))}<span>Added by</span>
+      <label class="acc-origin">${originIcon(originOf(a.user_id, a.company_slug, a.page))}<span>Added by</span>
         <select data-acc-origin="${esc(a.user_id)}">${Object.entries(ORIGIN_KIND).map(([k, [l]]) =>
-          `<option value="${k}"${originOf(a.user_id, a.company_slug) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+          `<option value="${k}"${originOf(a.user_id, a.company_slug, a.page) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
     <div class="acc-head-acts">
       ${a.confirmed === false ? '<button type="button" class="btn btn-primary" data-acc="resend">Resend confirmation email</button>' : ''}
       ${a.suspended_at ? '<button type="button" class="mini-btn green" data-acc="reinstate">Reinstate</button>' : '<button type="button" class="mini-btn" data-acc="suspend">Suspend</button>'}
+      ${a.company_slug ? '<button type="button" class="mini-btn danger" data-acc="delete">Delete page</button>' : ''}
     </div>
   </div>
 
   <section class="acc-card">
     <h4>Directory Keywords <span class="cell-muted">${live.length} of ${KW_FREE} live${waiting.length ? ', ' + waiting.length + ' waiting' : ''}</span></h4>
     <div class="acc-kws">${ACC.kws.length ? ACC.kws.map(k => kwChip(k)).join('') : '<span class="cell-muted">No keywords yet.</span>'}</div>
-    <div class="acc-addkw"><input id="acc-newkw" type="text" placeholder="Add keywords, separated by commas: PCB Assembly, Flex PCB" autocomplete="off" aria-label="Keywords to add">
+    ${a.page ? '<p class="acc-note">Keywords are added once the company claims this page, or from the listings sheet.</p>' : `<div class="acc-addkw"><input id="acc-newkw" type="text" placeholder="Add keywords, separated by commas: PCB Assembly, Flex PCB" autocomplete="off" aria-label="Keywords to add">
       <button type="button" class="btn btn-primary" data-acc="add-kw">Add &amp; make live</button></div>
-    <p class="acc-note">Live in the Directory at once. ${esc(accName(a))} gets an email and a notice on Circuits.com naming what was added.</p>
+    <p class="acc-note">Live in the Directory at once. ${esc(accName(a))} gets an email and a notice on Circuits.com naming what was added.</p>`}
   </section>
 ${club ? '' : `
   <section class="acc-card">
     <h4>Parts <span class="cell-muted">${pLive.length} of ${PART_FREE} live${pWait.length ? ', ' + pWait.length + ' waiting' : ''}</span></h4>
     <div class="acc-kws">${ACC.parts.length ? ACC.parts.map(k => kwChip(k, 'approve-part')).join('') : '<span class="cell-muted">No part numbers yet.</span>'}</div>
-    <div class="acc-addkw"><input id="acc-newpart" type="text" placeholder="Add part numbers, separated by commas: LM7805CT, STM32F407VGT6" autocomplete="off" spellcheck="false" aria-label="Part numbers to add">
+    ${a.page ? '' : `<div class="acc-addkw"><input id="acc-newpart" type="text" placeholder="Add part numbers, separated by commas: LM7805CT, STM32F407VGT6" autocomplete="off" spellcheck="false" aria-label="Part numbers to add">
       <button type="button" class="btn btn-primary" data-acc="add-part">Add &amp; make live</button></div>
-    <p class="acc-note">Live in the Global Parts Directory at once, kept with their dashes and in capitals. ${esc(accName(a))} gets an email and a notice on Circuits.com naming what was added.</p>
+    <p class="acc-note">Live in the Global Parts Directory at once, kept with their dashes and in capitals. ${esc(accName(a))} gets an email and a notice on Circuits.com naming what was added.</p>`}
   </section>`}
 
   <section class="acc-card">
@@ -1153,6 +1165,7 @@ ${club ? '' : `
     </div>
   </section>
 
+${a.page ? '' : `
   <section class="acc-card">
     <h4>Account</h4>
     <div class="acc-grid acc-grid-2">
@@ -1162,7 +1175,7 @@ ${club ? '' : `
       <div class="acc-f-btn"><button type="button" class="btn btn-outline" data-acc="set-email">Change sign-in email</button></div>
     </div>
     <p class="acc-note">A new address breaks any link already printed with the old one. A new sign-in email works at once, and the owner is told on the site and by email.</p>
-  </section>`;
+  </section>`}`;
 }
 function wireAccounts(){
   if(ACC.wired) return;
@@ -1177,7 +1190,8 @@ function wireAccounts(){
   ed.addEventListener('change', e => { const i = e.target.closest('[data-acc-file]'); if(i) accUpload(i.dataset.accFile, i); });
   ed.addEventListener('change', async e => {
     const s = e.target.closest('[data-acc-origin]'); if(!s) return;
-    const err = await setOrigin('account', s.dataset.accOrigin, s.value);
+    const id = s.dataset.accOrigin, page = id.startsWith('page:');
+    const err = await setOrigin(page ? 'company' : 'account', page ? id.slice(5) : id, s.value);
     if(err){ tell('Could not save: ' + err); return; }
     await loadOrigins(); renderAccountList();
     const ic = s.parentElement.querySelector('.origin'); if(ic) ic.outerHTML = originIcon(s.value);
@@ -1201,6 +1215,12 @@ async function accAction(act, btn){
 }
 async function accDo(act, a, btn){
   const name = accName(a);
+  if(act === 'delete'){
+    await deleteCompanyUI(a.company_slug);
+    if(!allCompanies.some(c => c.slug === a.company_slug)){ ACC.sel = null; $('acc-editor').innerHTML = '<div class="acc-empty">Pick an account on the left to manage it.</div>'; }
+    await loadAccounts();
+    return;
+  }
   if(act === 'resend'){
     const err = await resendConfirmation(a.signin_email, { userId: a.user_id });
     if(err){ tell(err); return; }
@@ -1265,7 +1285,7 @@ async function accDo(act, a, btn){
     const slug = await accSlug(a); if(!slug) return;
     const err = await updateCompany(slug, f);
     if(err){ msg.textContent = 'Not saved: ' + err; msg.className = 'acc-msg bad'; return; }
-    const e2 = await adminUpdateProfile(a.user_id, { display_name: f.contact || f.name });
+    const e2 = a.page ? null : await adminUpdateProfile(a.user_id, { display_name: f.contact || f.name });
     if(e2) console.warn('profile mirror', e2);
     accToast(name + ' saved.');
     await loadAccounts(true);
@@ -1277,7 +1297,7 @@ async function accDo(act, a, btn){
     const slug = await accSlug(a); if(!slug) return;
     const err = await updateCompany(slug, act === 'rm-logo' ? { logo: null } : { cover_url: null });
     if(err){ tell('Could not remove it: ' + err); return; }
-    if(act === 'rm-logo') await adminUpdateProfile(a.user_id, { photo_url: null });
+    if(act === 'rm-logo' && !a.page) await adminUpdateProfile(a.user_id, { photo_url: null });
     accToast('Removed.');
     await loadAccounts(true);
     return;
@@ -1715,12 +1735,6 @@ document.addEventListener('change', e => {
   if(e.target.id !== 'acct-map-jailed') return;
   MAP.jailed = e.target.checked; drawAccountMap();
 });
-function watchAccountMap(){
-  const panel = $('acct-map'); if(!panel) return;
-  if(!('IntersectionObserver' in window)){ reloadAccountMap(); return; }
-  const io = new IntersectionObserver(es => { if(es.some(x => x.isIntersecting)){ io.disconnect(); reloadAccountMap(); } });
-  io.observe(panel);
-}
 
 /* ---- demand: what people looked for ----
    The whole reason for logging searches. A list of terms nobody could be sold
@@ -1761,7 +1775,8 @@ function syncControls(){ document.querySelectorAll('.list-controls').forEach(bar
 /* Profiles Admin / Club Admin (2026-10-19): a sub-tab belongs to one side,
    marked adm-club for the club side. Showing a sub-tab shows its side too. */
 /* three groups since 2026-12-21: To Review, Directory (data-group profiles), Insights (activity) */
-const sideOf = g => { const b = document.querySelector(`.adm-tab[data-adm="${g}"]`); return (b && b.dataset.group) || 'profiles'; };
+/* a panel with no sub-tab of its own (Send a notification) opens in whichever group is showing */
+const sideOf = g => { const b = document.querySelector(`.adm-tab[data-adm="${g}"]`); return (b && b.dataset.group) || adminMode || 'profiles'; };
 function showAdminMode(mode){
   document.querySelectorAll('.adm-mode-btn').forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
   const tab = document.getElementById('tab-admin'); if(tab){ tab.dataset.admMode = mode; tab.classList.toggle('adm-clubs', adminClub); }
@@ -1775,7 +1790,7 @@ document.querySelectorAll('.adm-mode-btn').forEach(b => b.addEventListener('clic
 }));
 /* old sub-tab names still open the tab that holds them now (links in
    notifications and bookmarks), since the 3-tab layout (Jacob, 2026-12-21) */
-const ADM_MOVED = { accounts: 'companies', clubkw: 'clubapps', clubppl: 'clubs', clubproj: 'clubs', clubup: 'clubs', messages: 'activity' };
+const ADM_MOVED = { accounts: 'companies', clubkw: 'clubapps', clubppl: 'clubs', clubproj: 'clubs', clubup: 'clubs' };
 function showAdminGroup(g, fromClick){
   g = ADM_MOVED[g] || g;
   const club = g === 'clubs' || g === 'clubapps';
@@ -1784,9 +1799,7 @@ function showAdminGroup(g, fromClick){
   try{ localStorage.setItem('cx_admin_group_' + sideOf(g), g); }catch(e){}
   document.querySelectorAll('.adm-tab').forEach(b => b.classList.toggle('active', b.dataset.adm === g));
   document.querySelectorAll('#tab-admin .panel[data-adm]').forEach(p => p.classList.toggle('adm-on', p.dataset.adm === g));
-  /* the Website Applications sheet is its own page, framed in; it loads on first open */
-  const fr = $('apps-frame');
-  if(g === 'applications' && fr && !fr.src) fr.src = '/applications?embed=1';
+  if(g === 'map' && !MAP.loaded){ MAP.loaded = true; reloadAccountMap(); }
   if(g === 'companies') loadAccounts(true);
   if(g === 'stats') loadStats();
   try{ localStorage.setItem('cx_admin_group', g); }catch(e){}
@@ -1922,7 +1935,8 @@ window.initAdmin = async function(){
   if(!(await checkStaff())) return;        // belt and braces; the database is the real gate
   started = true;
   await reloadClubs();   // the club set first, so Directory Admin never shows a club row
-  reloadCompanies(); reloadAudit(); reloadSearches(); reloadRecruits(); reloadJobs(); reloadUpgrades(); reloadJail(); watchAccountMap();
+  reloadCompanies(); reloadAudit(); reloadSearches(); reloadRecruits(); reloadJobs(); reloadUpgrades(); reloadJail();
+  const nb = $('adm-notify'); if(nb) nb.addEventListener('click', () => showAdminGroup('messages', true));
   const saved = await loadPrefs('admin');
   if(saved) for(const k in panels){
     if(saved[k] && saved[k].sort) panels[k].sort = saved[k].sort;

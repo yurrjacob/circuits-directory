@@ -3319,3 +3319,33 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 .origin.o-manual{background:#f6ead2;color:#8a5a00}
 .acc-origin{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:.82rem;color:var(--muted)}
 .acc-origin select{font:inherit;padding:3px 6px;border:1px solid var(--line,#ddd);border-radius:8px;background:#fff}
+
+/* Admin cleanup (Jacob, 2026-12-21) */
+.admin-head{align-items:center;margin-bottom:18px}
+.admin-head .adm-title{margin:0}
+/* a table cell holding buttons stays a table cell, so its row lines meet the others */
+#tab-admin td.row-actions,.sheet-table td.row-actions{display:table-cell;white-space:nowrap}
+#tab-admin td.row-actions > *{margin:2px 6px 2px 0;vertical-align:middle}
+.sheet-table td.row-actions > *{display:block;margin:0 0 5px}
+/* New Listings: one card per company */
+.rq-list{display:flex;flex-direction:column}
+.rq-card{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:start;padding:16px 18px;border-top:1px solid var(--line,#e6e6e6)}
+.rq-card:first-child{border-top:0}
+.rq-who{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:8px}
+.rq-who b{font-size:1rem}
+.rq-who a{font-size:.85rem;color:var(--muted)}
+.rq-who .cell-muted{font-size:.85rem}
+.rq-kws{display:flex;flex-wrap:wrap;gap:6px}
+.rq-kw{display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;border:1px solid var(--line,#e2e2e2);border-radius:999px;font-size:.85rem;background:#fff}
+.rq-kw i{font-style:normal;font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.rq-kw.warn{border-color:#f0c4bf;background:#fff7f6}
+.rq-kw button{width:24px;height:24px;border-radius:50%;border:0;cursor:pointer;font-size:.8rem;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.rq-yes{background:#e8f3d6;color:#3d6b00}.rq-yes:hover{background:#cde6a6}
+.rq-no{background:#f6f6f6;color:#8a1c12}.rq-no:hover{background:#fbe1de}
+.rq-kw button:disabled{opacity:.35;cursor:not-allowed}
+.rq-acts{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+@media (max-width:640px){
+  .rq-card{grid-template-columns:36px minmax(0,1fr)}
+  .rq-acts{grid-column:1 / -1;flex-direction:row}
+  .rq-acts .mini-btn{flex:1}
+}
