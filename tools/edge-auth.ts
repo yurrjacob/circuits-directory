@@ -193,5 +193,34 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, user_id: data.user.id, handle });
   }
 
+  /* ---------- staff: send an account its password-reset email (2026-12-21) ----------
+     Manage Accounts, Login. Staff name the account by id; the address comes
+     from Auth, never from the request. The service role sends it, so a
+     CAPTCHA on the public form does not stop it. */
+  if (action === "admin_send_reset") {
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const { data: who } = await db.auth.getUser(token);
+    const caller = String(who?.user?.email ?? "").toLowerCase();
+    if (!caller) return json({ error: "Sign in first." }, 401);
+    const { data: st } = await db.from("staff").select("email").ilike("email", caller).maybeSingle();
+    if (!st) return json({ error: "Staff only." }, 403);
+    const uid = String(payload.user_id ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(uid)) return json({ error: "No such account." }, 400);
+    const { data: u } = await db.auth.admin.getUserById(uid);
+    const to = String(u?.user?.email ?? "").toLowerCase();
+    if (!to) return json({ error: "No such account." }, 404);
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(SITE + "/reset")}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY },
+      body: JSON.stringify({ email: to })
+    });
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      return json({ error: String(d?.msg ?? d?.error_description ?? "The email did not go out. Try again in a minute.") }, 400);
+    }
+    await db.from("security_log").insert({ actor: caller, action: "admin_send_reset", target: uid, detail: { email: to } });
+    return json({ ok: true, email: to });
+  }
+
   return json({ error: "unknown action" }, 400);
 });

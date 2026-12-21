@@ -1708,6 +1708,23 @@ async function adminSetEmail(userId, email){
     return out;
   }catch(e){ return { error: 'Could not reach the server. Try again.' }; }
 }
+/* staff: send an account its password-reset email */
+async function adminSendReset(userId){
+  if(!sb) return { error: 'No connection' };
+  const { data: s } = await sb.auth.getSession();
+  const token = s && s.session && s.session.access_token;
+  if(!token) return { error: 'Sign in again first.' };
+  try{
+    const res = await fetch(SUPABASE_URL + '/functions/v1/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ action: 'admin_send_reset', user_id: userId })
+    });
+    const out = await res.json().catch(() => ({}));
+    if(!res.ok || out.error) return { error: (out && out.error) || 'The email did not go out.' };
+    return out;
+  }catch(e){ return { error: 'Could not reach the server. Try again.' }; }
+}
 /* staff: add an account; the auth function invites the person by email */
 async function adminCreateAccount(fields){
   if(!sb) return { error: 'No connection' };

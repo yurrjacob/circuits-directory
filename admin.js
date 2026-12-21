@@ -213,6 +213,7 @@ function renderStats(){
 }
 
 function renderListings(){
+  if(!$('listings-body')) return;
   const rows = view(approved(), 'listings');
   $('listings-body').innerHTML = rows.map(l=>`
     <tr class="${l.paused?'row-paused':''}">
@@ -228,6 +229,7 @@ function renderListings(){
 }
 
 function renderBanners(){
+  if(!$('banners-body')) return;
   const rows = view(approved().filter(a=>a.banner), 'banners');
   $('banners-body').innerHTML = rows.map(l=>`
     <tr class="${l.paused?'row-paused':''}">
@@ -238,6 +240,7 @@ function renderBanners(){
 }
 
 function renderBadges(){
+  if(!$('badges-body')) return;
   const rows = view(approved().filter(a=>a.badge), 'badges');
   $('badges-body').innerHTML = rows.map(l=>`
     <tr class="${l.paused?'row-paused':''}">
@@ -338,14 +341,14 @@ function renderIdeas(){
   $('ideas-empty').style.display = rows.length ? 'none' : 'block';
 }
 
-function renderAll(){ renderStats(); renderListings(); renderBanners(); renderBadges(); renderPending(); renderIdeas(); renderClubKeywords(); renderClubUpgrades(); renderParts(); }
+function renderAll(){ renderStats(); renderListings(); renderBanners(); renderBadges(); renderDirListings(); renderDirParts(); renderPending(); renderIdeas(); renderClubKeywords(); renderClubUpgrades(); renderParts(); }
 
 /* ---- Parts Applications (Jacob, 2026-12-13) ----
    Part numbers waiting for approval, then every live one. Approve and Reject
    are the same as for keywords (the supplier is told by email); a live part
    can be edited, paused or removed. */
 function renderParts(){
-  const pb = $('pa-pending-body'), lb = $('pa-live-body'); if(!pb || !lb) return;
+  const pb = $('pa-pending-body'), lb = $('pa-live-body'); if(!pb) return;
   const pend = sortRows(partsPending(), 'company'), live = sortRows(partsApproved(), 'company');
   pb.innerHTML = pend.map(p => `<tr class="row-waiting">${sancCell(p)}<td class="kw part-no">${esc(p.keyword) || 'none'}</td>
       <td class="cell-muted">${esc(p.email) || 'none'}</td><td class="cell-muted">${p.created_at ? new Date(p.created_at).toLocaleDateString() : ''}</td>
@@ -353,14 +356,13 @@ function renderParts(){
         <button class="mini-btn green" onclick="approveApp('${p.id}')">Approve</button>
         <button class="mini-btn danger" onclick="rejectApp('${p.id}')">Reject</button></td></tr>`).join('');
   $('pa-pending-empty').style.display = pend.length ? 'none' : 'block';
-  lb.innerHTML = live.map(l => `<tr class="${l.paused ? 'row-paused' : ''}">${coCell(l.company, l.company_handle)}<td class="kw part-no">${esc(l.keyword) || 'none'}</td>
+  if(lb) lb.innerHTML = live.map(l => `<tr class="${l.paused ? 'row-paused' : ''}">${coCell(l.company, l.company_handle)}<td class="kw part-no">${esc(l.keyword) || 'none'}</td>
       <td class="cell-muted">${l.created_at ? new Date(l.created_at).toLocaleDateString() : ''}</td>
       <td class="row-actions"><button class="mini-btn" onclick="editListing('${l.id}')">Edit</button>
         <button class="mini-btn" onclick="togglePause('${l.id}')">${l.paused ? 'Unpause' : 'Pause'}</button>
         <button class="mini-btn danger" onclick="removeListing('${l.id}')">Remove</button></td></tr>`).join('');
-  $('pa-live-empty').style.display = live.length ? 'none' : 'block';
-  $('pa-hint').textContent = pend.length ? pend.length + (pend.length === 1 ? ' part waiting for approval' : ' parts waiting for approval')
-    : live.length + (live.length === 1 ? ' live part' : ' live parts') + ' on the Global Parts Directory';
+  if($('pa-live-empty')) $('pa-live-empty').style.display = live.length ? 'none' : 'block';
+  $('pa-hint').textContent = pend.length ? pend.length + (pend.length === 1 ? ' part waiting for approval' : ' parts waiting for approval') : 'Nothing waiting. Live parts are in Directory, Parts';
 }
 
 /* ---- Club Admin (Jacob, 2026-10-19: "a separate club admin ... so we can
@@ -372,17 +374,15 @@ const lockCell = l => `<td>${l.locked_position ? '<span class="badge sponsored">
 const extrasRow = l => `<tr class="${l.paused ? 'row-paused' : ''}">${clubCell(l)}<td class="kw">${esc(l.keyword) || 'none'}</td>
       <td>${l.banner ? '<span class="badge sponsored">Yes</span>' : 'No'}</td><td>${badgeTag(l.badge)}</td>${lockCell(l)}${actionsCell(l)}</tr>`;
 function renderClubKeywords(){
-  const pb = $('ck-pending-body'), lb = $('ck-live-body'); if(!pb || !lb) return;
+  const pb = $('ck-pending-body'), lb = $('ck-live-body'); if(!pb) return;
   const pend = clubPending(), live = sortRows(clubApproved(), 'company');
   pb.innerHTML = pend.map(p => `<tr class="row-waiting">${clubCell(p)}<td class="kw">${esc(p.keyword) || 'none'}</td>
       <td class="cell-muted">${esc(p.email) || 'none'}</td><td class="cell-muted">${p.created_at ? new Date(p.created_at).toLocaleDateString() : ''}</td>
       <td class="row-actions"><button class="mini-btn green" onclick="approveApp('${p.id}')">Approve</button>
         <button class="mini-btn danger" onclick="rejectApp('${p.id}')">Reject</button></td></tr>`).join('');
   $('ck-pending-empty').style.display = pend.length ? 'none' : 'block';
-  lb.innerHTML = live.map(extrasRow).join('');
-  $('ck-live-empty').style.display = live.length ? 'none' : 'block';
-  $('ck-hint').textContent = pend.length ? pend.length + (pend.length === 1 ? ' project keyword waiting for approval' : ' project keywords waiting for approval')
-    : live.length + (live.length === 1 ? ' live project keyword' : ' live project keywords');
+  if(lb){ lb.innerHTML = live.map(extrasRow).join(''); $('ck-live-empty').style.display = live.length ? 'none' : 'block'; }
+  $('ck-hint').textContent = pend.length ? pend.length + (pend.length === 1 ? ' project keyword waiting for approval' : ' project keywords waiting for approval') : 'Nothing waiting';
 }
 /* Project badges (Jacob, 2026-12-18): one row per project, the badge its
    page shows beside the title. Text typed by staff; Gold, Silver and Bronze
@@ -440,7 +440,7 @@ async function removeProjectBadgeUI(slug){
   await reloadClubs();
 }
 function renderClubUpgrades(){
-  const rb = $('cu-req-body'), lb = $('cu-live-body'); if(!rb || !lb) return;
+  const rb = $('cu-req-body'), lb = $('cu-live-body'); if(!rb) return;
   const bb = $('pjb-body');
   if(bb){
     bb.innerHTML = allClubs.map(projectBadgeRow).join('');
@@ -449,9 +449,8 @@ function renderClubUpgrades(){
   const reqs = openUpgrades.filter(r => clubSlugs.has(r.company_slug));
   rb.innerHTML = reqs.map(upgradeRow).join('');
   $('cu-req-empty').style.display = reqs.length ? 'none' : 'block';
-  const live = sortRows(clubApproved().filter(l => l.banner || l.badge || l.locked_position), 'company');
-  lb.innerHTML = live.map(extrasRow).join('');
-  $('cu-live-empty').style.display = live.length ? 'none' : 'block';
+  if(lb){ const live = sortRows(clubApproved().filter(l => l.banner || l.badge || l.locked_position), 'company');
+    lb.innerHTML = live.map(extrasRow).join(''); $('cu-live-empty').style.display = live.length ? 'none' : 'block'; }
 }
 /* ---- Club Admin, Members & Officers (Jacob, 2026-10-28) ----
    Waiting and live, like Club Keywords. Only staff can approve, deny or set a
@@ -484,18 +483,17 @@ function personRow(r, pending){
         <button class="mini-btn danger" onclick="removePersonUI('${k}')">Remove</button></td></tr>`;
 }
 async function renderClubPeople(){
-  const body = $('cp-body'), pend = $('cp-pending-body'); if(!body || !pend) return;
+  const body = $('cp-body'), pend = $('cp-pending-body'); if(!pend) return;
   try{ clubEmails = await fetchClubEmails(allClubs.map(c => c.slug)); }catch(e){ clubEmails = {}; }
   const rows = clubPeopleRows();
   const waiting = rows.filter(r => r.p.status === 'Pending' || r.p.status === 'Denied');
   const live = rows.filter(r => !r.p.status || r.p.status === 'Approved');
   waiting.sort((a, b) => (a.p.status === 'Denied') - (b.p.status === 'Denied'));
   pend.innerHTML = waiting.map(r => personRow(r, true)).join('');
-  body.innerHTML = live.map(r => personRow(r, false)).join('');
+  if(body){ body.innerHTML = live.map(r => personRow(r, false)).join(''); $('cp-empty').style.display = live.length ? 'none' : 'block'; }
   $('cp-pending-empty').style.display = waiting.length ? 'none' : 'block';
-  $('cp-empty').style.display = live.length ? 'none' : 'block';
   const n = waiting.filter(r => r.p.status === 'Pending').length;
-  $('cp-hint').textContent = n ? `${n} ${n === 1 ? 'person' : 'people'} waiting for approval` : 'Everyone Listed On A Project Page';
+  $('cp-hint').textContent = n ? `${n} ${n === 1 ? 'person' : 'people'} waiting for approval` : 'Nothing waiting';
 }
 /* one change to one person, written back as the club's whole list */
 async function changePerson(key, fn, done){
@@ -552,14 +550,13 @@ function clubAppRow(c, pending){
         <button class="mini-btn danger" onclick="deleteCompanyUI('${s}')">Delete</button></td></tr>`;
 }
 function renderClubApps(){
-  const pend = $('ca-pending-body'), body = $('ca-body'); if(!pend || !body) return;
+  const pend = $('ca-pending-body'), body = $('ca-body'); if(!pend) return;
   const waiting = allClubs.filter(c => c.club_status !== 'Approved'), live = allClubs.filter(c => c.club_status === 'Approved');
   pend.innerHTML = waiting.map(c => clubAppRow(c, true)).join('');
-  body.innerHTML = live.map(c => clubAppRow(c, false)).join('');
+  if(body){ body.innerHTML = live.map(c => clubAppRow(c, false)).join(''); $('ca-empty').style.display = live.length ? 'none' : 'block'; }
   $('ca-pending-empty').style.display = waiting.length ? 'none' : 'block';
-  $('ca-empty').style.display = live.length ? 'none' : 'block';
   const n = allClubs.filter(c => c.club_status === 'Pending').length;
-  $('ca-hint').textContent = n ? `${n} project application${n === 1 ? '' : 's'} waiting` : 'Every Project That Asked For A Profile URL Page. Approve Or Deny New Ones; Edit Details Old Ones.';
+  $('ca-hint').textContent = n ? `${n} project application${n === 1 ? '' : 's'} waiting` : 'Nothing waiting. Live projects are in Directory, Projects';
 }
 /* the row as staff left it: contact details and the Club Badge */
 function clubAppFields(slug){
@@ -591,8 +588,10 @@ async function approveClubAppUI(slug){
 
 let allProjects = [];
 async function reloadClubProjects(){
-  const body = $('cj-body'); if(!body) return;
+  const body = $('cj-body');
   allProjects = await fetchAllProjects(allClubs.map(c => c.slug));
+  renderDirProjects();
+  if(!body) return;
   body.innerHTML = allProjects.map(p => {
     const team = (Array.isArray(p.team) ? p.team : []).filter(t => t && (t.name || t.handle)).length;
     /* Project Name, Club Name, College or University Name, # of Products
@@ -1020,7 +1019,8 @@ const ACC_FILTERS = [
   ['under10', 'Under 10 keywords', a => (a.kw_live || 0) < KW_FREE],
   ['new', 'New this week', a => isNew(a.created_at)],
   ['pages', 'No account', a => !!a.page],
-  ['suspended', 'Suspended', a => !!a.suspended_at]];
+  ['suspended', 'Suspended', a => !!a.suspended_at],
+  ['flagged', 'Flagged', a => !!jailFlag(a.user_id)]];
 const accName = a => a.company_name || a.display_name || a.handle || 'No name';
 const accAvatar = a => isLogoUrl(a.logo) ? `<img src="${esc(a.logo)}" alt="">` : esc(accName(a).trim().slice(0, 1).toUpperCase() || '?');
 const accCur = () => ACC.list.find(x => x.user_id === ACC.sel);
@@ -1029,6 +1029,7 @@ function accTags(a){
   return [a.suspended_at ? '<span class="acc-tag bad">Suspended</span>' : '',
     a.page ? '<span class="acc-tag">No account</span>' : a.confirmed === false ? '<span class="acc-tag warn">Unconfirmed</span>' : '',
     isNew(a.created_at) ? '<span class="acc-tag new">New</span>' : '',
+    jailFlag(a.user_id) ? `<span class="acc-tag warn" title="${esc((jailFlag(a.user_id).reasons || []).join('; '))}">Bot score ${jailFlag(a.user_id).score}</span>` : '',
     `<span class="acc-tag${a.kw_live ? ' ok' : ''}">${a.kw_live || 0} of ${KW_FREE} keywords</span>`].join('');
 }
 async function loadAccounts(keepSel){
@@ -1111,11 +1112,34 @@ function renderAccountEditor(a){
         <select data-acc-origin="${esc(a.user_id)}">${Object.entries(ORIGIN_KIND).map(([k, [l]]) =>
           `<option value="${k}"${originOf(a.user_id, a.company_slug, a.page) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
     <div class="acc-head-acts">
-      ${a.confirmed === false ? '<button type="button" class="btn btn-primary" data-acc="resend">Resend confirmation email</button>' : ''}
       ${a.suspended_at ? '<button type="button" class="mini-btn green" data-acc="reinstate">Reinstate</button>' : '<button type="button" class="mini-btn" data-acc="suspend">Suspend</button>'}
       ${a.company_slug ? '<button type="button" class="mini-btn danger" data-acc="delete">Delete page</button>' : ''}
     </div>
   </div>
+
+  <section class="acc-card acc-login">
+    <h4>Login</h4>
+${a.page ? `
+    <p class="acc-note">No one signs in to this page yet. Send the company its claim link; once they claim it, it gets a login here.</p>
+    <div class="acc-grid acc-grid-2">
+      <label class="acc-f"><span>Claim link</span><input id="acc-claim" type="text" readonly value="https://circuits.com/claim?c=${esc(a.handle || '')}"></label>
+      <div class="acc-f-btn"><button type="button" class="btn btn-outline" data-acc="copy-claim">Copy claim link</button></div>
+    </div>` : `
+    <dl class="acc-facts">
+      <div><dt>Status</dt><dd>${a.confirmed === false ? '<b class="acc-bad">Email not confirmed</b>' : 'Confirmed'}</dd></div>
+      <div><dt>Joined</dt><dd>${new Date(a.created_at).toLocaleDateString()}</dd></div>
+      <div><dt>Last sign-in</dt><dd>${a.last_sign_in ? new Date(a.last_sign_in).toLocaleString() : 'Never'}</dd></div>
+      <div><dt>Password</dt><dd>Hidden. Only the owner can set it.</dd></div>
+    </dl>
+    <div class="acc-grid acc-grid-2">
+      <label class="acc-f"><span>Username (circuits.com address)</span><span class="acc-handle"><i>circuits.com/</i><input id="acc-handle" type="text" value="${esc(a.handle || '')}" spellcheck="false" autocomplete="off"></span></label>
+      <div class="acc-f-btn"><button type="button" class="btn btn-outline" data-acc="set-handle">Change address</button></div>
+      <label class="acc-f"><span>Sign-in email</span><input id="acc-signin" type="email" value="${esc(a.signin_email || '')}" autocomplete="off"></label>
+      <div class="acc-f-btn"><button type="button" class="btn btn-outline" data-acc="set-email">Change sign-in email</button></div>
+    </div>
+    <div class="acc-save">${a.confirmed === false ? '<button type="button" class="btn btn-outline" data-acc="resend">Resend confirmation email</button>' : ''}<button type="button" class="btn btn-primary" data-acc="send-reset">Send password reset email</button></div>
+    <p class="acc-note">They sign in with the username or the email. The reset email goes to the sign-in email and lets them pick a new password. A new address breaks links printed with the old one.</p>`}
+  </section>
 
   <section class="acc-card">
     <h4>Directory Keywords <span class="cell-muted">${live.length} of ${KW_FREE} live${waiting.length ? ', ' + waiting.length + ' waiting' : ''}</span></h4>
@@ -1165,17 +1189,7 @@ ${club ? '' : `
     </div>
   </section>
 
-${a.page ? '' : `
-  <section class="acc-card">
-    <h4>Account</h4>
-    <div class="acc-grid acc-grid-2">
-      <label class="acc-f"><span>Circuits.com address</span><span class="acc-handle"><i>circuits.com/</i><input id="acc-handle" type="text" value="${esc(a.handle || '')}" spellcheck="false" autocomplete="off"></span></label>
-      <div class="acc-f-btn"><button type="button" class="btn btn-outline" data-acc="set-handle">Change address</button></div>
-      <label class="acc-f"><span>Sign-in email</span><input id="acc-signin" type="email" value="${esc(a.signin_email || '')}" autocomplete="off"></label>
-      <div class="acc-f-btn"><button type="button" class="btn btn-outline" data-acc="set-email">Change sign-in email</button></div>
-    </div>
-    <p class="acc-note">A new address breaks any link already printed with the old one. A new sign-in email works at once, and the owner is told on the site and by email.</p>
-  </section>`}`;
+`;
 }
 /* Add account (2026-12-21): staff fill in who it is for; the person gets an
    invite email and sets their own password. Marked "made by staff". */
@@ -1254,6 +1268,20 @@ async function accDo(act, a, btn){
     await deleteCompanyUI(a.company_slug);
     if(!allCompanies.some(c => c.slug === a.company_slug)){ ACC.sel = null; $('acc-editor').innerHTML = '<div class="acc-empty">Pick an account on the left to manage it.</div>'; }
     await loadAccounts();
+    return;
+  }
+  if(act === 'send-reset'){
+    if(!await askConfirm('Send ' + name + ' a password reset email at ' + a.signin_email + '?')) return;
+    btn.disabled = true;
+    const out = await adminSendReset(a.user_id);
+    btn.disabled = false;
+    if(out.error){ tell(out.error); return; }
+    accToast('Password reset email sent to ' + out.email + '.');
+    return;
+  }
+  if(act === 'copy-claim'){
+    const box = $('acc-claim'); box.select();
+    try{ await navigator.clipboard.writeText(box.value); accToast('Claim link copied.'); }catch(e){ document.execCommand('copy'); accToast('Claim link copied.'); }
     return;
   }
   if(act === 'resend'){
@@ -1404,18 +1432,18 @@ async function resendAllUnconfirmed(){
    off. Suspend and Delete work the same as on All Profiles. */
 let allClubs = [];
 async function reloadClubs(){
-  const body = $('clubs-body'); if(!body) return;
+  const body = $('clubs-body');
   allClubs = await fetchAdminClubs();
   allClubs.forEach(c => { notePic(c.handle, c.logo); notePic(c.slug, c.logo); });
   clubSlugs = new Set(allClubs.map(c => c.slug));
   const order = { Pending: 0, Approved: 1, Denied: 2 };
   allClubs.sort((a, b) => (order[a.club_status] ?? 9) - (order[b.club_status] ?? 9));
   const waiting = allClubs.filter(c => c.club_status === 'Pending').length;
-  $('clubs-hint').textContent = waiting
+  if($('clubs-hint')) $('clubs-hint').textContent = waiting
     ? waiting + (waiting === 1 ? ' project waiting for approval' : ' projects waiting for approval')
     : 'Every Project Page. Approve To Put A Project On The Global Projects List, Deny To Keep It Off';
   const n = a => (Array.isArray(a) ? a : []).filter(x => x && ((x.name || '').trim() || (x.handle || '').trim())).length;
-  body.innerHTML = allClubs.map(c => `
+  if(body) body.innerHTML = allClubs.map(c => `
     <tr class="${c.club_status === 'Pending' ? 'row-waiting' : ''}">
       ${whoCell(c.name, `<a href="/${esc(c.handle || c.slug)}" target="_blank" rel="noopener"><b>${esc(c.name)}</b></a>`, `<span class="cell-muted">circuits.com/${esc(c.handle || c.slug)}</span>`, [c.handle, c.slug], c.logo)}
       <td>${esc(c.college_name || 'none')}</td>
@@ -1434,7 +1462,8 @@ async function reloadClubs(){
           : `<button class="mini-btn" onclick="setSuspended('${esc(c.slug)}', true)">Suspend</button>`}
         <button class="mini-btn danger" onclick="deleteCompanyUI('${esc(c.slug)}')">Delete</button>
       </td></tr>`).join('');
-  $('clubs-adm-empty').style.display = allClubs.length ? 'none' : 'block';
+  if($('clubs-adm-empty')) $('clubs-adm-empty').style.display = allClubs.length ? 'none' : 'block';
+  renderDirProjects();
   renderClubApps();
   await renderClubPeople();
   reloadClubProjects();
@@ -1572,7 +1601,7 @@ async function reloadRecruits(){
   /* switched-on and waiting first, then the rest by state */
   const order = { Pending: 0, Approved: 1, Denied: 2 };
   allRecruits.sort((a, b) => (b.talent_listed - a.talent_listed) || ((order[a.talent_status] ?? 9) - (order[b.talent_status] ?? 9)));
-  body.innerHTML = allRecruits.map(r => `
+  const row = r => `
     <tr class="${r.talent_listed && r.talent_status === 'Pending' ? 'row-waiting' : ''}">
       ${whoCell(r.display_name || r.handle, `<a href="/${esc(r.handle)}" target="_blank" rel="noopener">${esc(r.display_name || r.handle)}</a>`, `<span class="cell-muted">circuits.com/${esc(r.handle)}</span>`, [r.handle], r.photo_url)}
       <td>${esc(r.title || 'none')}</td>
@@ -1584,8 +1613,11 @@ async function reloadRecruits(){
       <td class="row-actions">
         ${r.talent_status !== 'Approved' ? `<button class="mini-btn green" onclick="setRecruitStatus('${esc(r.user_id)}', 'Approved')">Approve</button>` : ''}
         ${r.talent_status !== 'Denied' ? `<button class="mini-btn" onclick="setRecruitStatus('${esc(r.user_id)}', 'Denied')">Deny</button>` : ''}
-      </td></tr>`).join('');
+      </td></tr>`;
+  body.innerHTML = allRecruits.map(row).join('');
   $('recruits-empty').style.display = allRecruits.length ? 'none' : 'block';
+  const wait = allRecruits.filter(r => r.talent_listed && r.talent_status === 'Pending');
+  if($('recruits-pend-body')){ $('recruits-pend-body').innerHTML = wait.map(row).join(''); $('recruits-pend-empty').style.display = wait.length ? 'none' : 'block'; }
   updateReviewBadges();
 }
 async function setRecruitStatus(userId, status){
@@ -1608,7 +1640,7 @@ function jobState(j){
 async function reloadJobs(){
   const body = $('jobs-body'); if(!body) return;
   allJobs = await fetchAllJobs();
-  body.innerHTML = allJobs.map(j => `
+  const row = j => `
     <tr class="${jobState(j) === 'Awaiting approval' ? 'row-waiting' : ''}">
       ${whoCell(j.company_name, `<a href="/${esc(j.company_handle || j.company_slug)}" target="_blank" rel="noopener">${esc(j.company_name)}</a>`, `<span class="cell-muted">${j.company_handle ? 'circuits.com/' + esc(j.company_handle) : 'no username yet'}</span>`, [j.company_handle, j.company_slug], j.company_logo)}
       <td><b>${esc(j.title)}</b>${j.location ? '<br><span class="cell-muted">' + esc(j.location) + '</span>' : ''}</td>
@@ -1618,8 +1650,11 @@ async function reloadJobs(){
       <td class="row-actions">
         ${j.closed_at ? '' : `<button class="mini-btn green" onclick="approveJob('${esc(j.id)}')">Approve (30 days)</button>
         <button class="mini-btn" onclick="closeJob('${esc(j.id)}')">Deny</button>`}
-      </td></tr>`).join('');
+      </td></tr>`;
+  body.innerHTML = allJobs.map(row).join('');
   $('jobs-empty').style.display = allJobs.length ? 'none' : 'block';
+  const wait = allJobs.filter(j => jobState(j) === 'Awaiting approval');
+  if($('jobs-pend-body')){ $('jobs-pend-body').innerHTML = wait.map(row).join(''); $('jobs-pend-empty').style.display = wait.length ? 'none' : 'block'; }
   updateReviewBadges();
 }
 async function approveJob(id){
@@ -1882,23 +1917,173 @@ function updateReviewBadges(){
   setCountBadge(document.querySelector('.adm-mode-btn[data-mode="review"]'), total, 'waiting for review');
   /* the top-bar Admin button shows the same total (app.js) */
   if(typeof paintReviewCount === 'function') paintReviewCount(total);
+  tidyReview();
+}
+/* To Review shows only what waits (2026-12-21): a panel with no rows hides,
+   and a tab with nothing at all says so once */
+function tidyReview(){
+  for(const g of ['applications', 'upgrades', 'parts', 'employment', 'clubapps']){
+    const ps = [...document.querySelectorAll(`#tab-admin .panel[data-adm="${g}"]`)];
+    if(!ps.length) continue;
+    ps.forEach(p => { p.classList.toggle('adm-idle', !p.querySelector('tbody tr, .rq-card')); });
+    let none = document.querySelector(`#tab-admin .adm-none[data-adm="${g}"]`);
+    if(!none){ none = document.createElement('div'); none.className = 'panel adm-none'; none.dataset.adm = g; none.innerHTML = '<div class="panel-body"><div class="empty-line">Nothing waiting here.</div></div>'; ps[ps.length - 1].after(none); }
+    none.classList.toggle('adm-idle', ps.some(p => !p.classList.contains('adm-idle')));
+    none.classList.toggle('adm-on', ps[0].classList.contains('adm-on'));
+  }
+}
+
+/* ---- Directory browsers (2026-12-21) ----
+   Listings, Parts and Projects work like Manage Accounts: search and filter
+   on the left, pick one, manage it on the right. The right side reuses the
+   row builders the old full tables used, so every button does what it did.
+   To Review keeps only what waits for a decision. */
+const MD = {};
+const MD_SEARCH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+function mdSetup(id, cfg){
+  const host = $(id); if(!host) return;
+  let st = MD[id];
+  if(!st){
+    st = MD[id] = { q: '', filter: 'all', sel: null };
+    host.innerHTML = `<div class="acc-bar"><div class="acc-search">${MD_SEARCH}<input type="search" placeholder="${esc(cfg.placeholder)}" aria-label="${esc(cfg.placeholder)}" autocomplete="off" data-md-q></div>
+      <div class="acc-filters" role="group" aria-label="Filter" data-md-filters></div></div>
+      <div class="acc-wrap"><div class="acc-list" role="listbox" aria-label="${esc(cfg.placeholder)}" data-md-list></div><div class="acc-editor" data-md-ed></div></div>`;
+    host.querySelector('[data-md-q]').addEventListener('input', e => { st.q = e.target.value; mdRender(id); });
+    host.querySelector('[data-md-filters]').addEventListener('click', e => { const b = e.target.closest('[data-md-f]'); if(b){ st.filter = b.dataset.mdF; mdRender(id); } });
+    host.querySelector('[data-md-list]').addEventListener('click', e => { const b = e.target.closest('[data-md-open]'); if(b){ st.sel = b.dataset.mdOpen; mdRender(id); } });
+  }
+  Object.assign(st, cfg);
+  mdRender(id);
+}
+function mdRender(id){
+  const st = MD[id], host = $(id); if(!st || !host) return;
+  const items = st.items(), q = st.q.trim().toLowerCase();
+  const f = st.filters.find(x => x[0] === st.filter) || st.filters[0];
+  const shown = items.filter(f[2]).filter(i => !q || i.text.toLowerCase().includes(q));
+  host.querySelector('[data-md-filters]').innerHTML = st.filters.map(([k, label, fn]) =>
+    `<button type="button" class="acc-chip${f[0] === k ? ' on' : ''}" data-md-f="${k}" aria-pressed="${f[0] === k}">${label} <b>${items.filter(fn).length}</b></button>`).join('');
+  host.querySelector('[data-md-list]').innerHTML = shown.length ? shown.map(i => `<button type="button" class="acc-item${i.key === st.sel ? ' on' : ''}${i.off ? ' off' : ''}" data-md-open="${esc(i.key)}" role="option" aria-selected="${i.key === st.sel}">
+      ${avatarHtml(i.name, i.picKeys, i.pic)}<span class="acc-who"><b>${esc(i.name)}</b><span>${esc(i.sub || '')}</span><span class="acc-tags">${i.tags || ''}</span></span></button>`).join('')
+    : '<div class="acc-empty">Nothing matches.</div>';
+  const cur = items.find(i => i.key === st.sel);
+  host.querySelector('[data-md-ed]').innerHTML = cur ? st.detail(cur) : `<div class="acc-empty">${esc(st.pick)}</div>`;
+  paintPics();
+}
+/* the right side: a header, then titled tables */
+const mdHead = (i, href, acts) => `<div class="acc-head">${avatarHtml(i.name, i.picKeys, i.pic).replace('acc-av', 'acc-av acc-av-lg')}
+    <div class="acc-head-t"><h3>${esc(i.name)}</h3>${href ? `<p><a class="web-link" href="${esc(href)}" target="_blank" rel="noopener">circuits.com${esc(href)} &#8599;</a></p>` : ''}<div class="acc-tags">${i.tags || ''}</div></div>
+    <div class="acc-head-acts">${acts || ''}</div></div>`;
+const mdTable = (title, note, heads, rows, empty) => `<section class="acc-card"><h4>${title}${note ? ' <span class="cell-muted">' + note + '</span>' : ''}</h4>
+    ${rows.length ? `<div class="table-scroll"><table class="dash-table"><thead><tr>${heads.map(h => '<th>' + h + '</th>').join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>` : `<p class="cell-muted">${empty}</p>`}</section>`;
+const tag = (t, cls) => `<span class="acc-tag ${cls || ''}">${t}</span>`;
+function groupBy(rows, keyOf){
+  const m = new Map();
+  rows.forEach(r => { const k = keyOf(r); if(!m.has(k)) m.set(k, []); m.get(k).push(r); });
+  return m;
+}
+
+/* Directory, Listings: one entry per company with live keywords */
+const listingRow = l => `<tr class="${l.paused ? 'row-paused' : ''}"><td class="kw">${esc(l.keyword) || 'none'}</td><td>${esc(appPriceLabel(l))}</td>
+    <td>${l.banner ? '<span class="badge sponsored">Yes</span>' : 'No'}</td><td>${badgeTag(l.badge)}</td>
+    <td>${l.locked_position ? '<span class="badge sponsored">#' + l.locked_position + '</span>' : 'no'}</td>${actionsCell(l)}</tr>`;
+function companyItems(rows, what){
+  return [...groupBy(rows, r => r.company_slug || r.company).entries()].map(([key, list]) => {
+    const l = list[0], n = list.length;
+    return { key, rows: list, name: l.company || key, sub: l.company_handle ? 'circuits.com/' + l.company_handle : 'no username yet', handle: l.company_handle,
+      picKeys: [l.company_handle, l.company_slug], pic: l.logo,
+      tags: tag(n + ' ' + what + (n === 1 ? '' : 's'), 'ok') + (list.some(x => x.banner) ? tag('Banner', 'new') : '') + (list.some(x => x.badge) ? tag('Badge', 'new') : '')
+        + (list.some(x => x.locked_position) ? tag('Locked', 'warn') : '') + (list.some(x => x.paused) ? tag('Paused', 'bad') : ''),
+      text: [l.company, l.company_handle, l.email, ...list.map(x => x.keyword)].join(' ') };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+function renderDirListings(){
+  mdSetup('md-listings', {
+    placeholder: 'Search company or keyword', pick: 'Pick a company on the left to manage its keywords.',
+    items: () => companyItems(approved(), 'keyword'),
+    filters: [['all', 'All', () => true], ['banner', 'Banner', i => i.rows.some(x => x.banner)], ['badge', 'Badge', i => i.rows.some(x => x.badge)],
+      ['locked', 'Locked', i => i.rows.some(x => x.locked_position)], ['paused', 'Paused', i => i.rows.some(x => x.paused)]],
+    detail: i => mdHead(i, i.handle ? '/' + i.handle : '') + mdTable('Keywords', i.rows.length + ' live', ['Keyword', 'Fee', 'Banner', 'Badge', 'Lock', 'Actions'],
+      sortRows(i.rows, 'keyword').map(listingRow), 'No live keywords.')
+  });
+}
+/* Directory, Parts: one entry per company with live part numbers */
+const partRow = l => `<tr class="${l.paused ? 'row-paused' : ''}"><td class="kw part-no">${esc(l.keyword) || 'none'}</td>
+    <td class="cell-muted">${l.created_at ? new Date(l.created_at).toLocaleDateString() : ''}</td>
+    <td class="row-actions"><button class="mini-btn" onclick="editListing('${l.id}')">Edit</button>
+      <button class="mini-btn" onclick="togglePause('${l.id}')">${l.paused ? 'Unpause' : 'Pause'}</button>
+      <button class="mini-btn danger" onclick="removeListing('${l.id}')">Remove</button></td></tr>`;
+function renderDirParts(){
+  mdSetup('md-parts', {
+    placeholder: 'Search company or part number', pick: 'Pick a company on the left to manage its part numbers.',
+    items: () => companyItems(partsApproved(), 'part'),
+    filters: [['all', 'All', () => true], ['paused', 'Paused', i => i.rows.some(x => x.paused)]],
+    detail: i => mdHead(i, i.handle ? '/' + i.handle : '') + mdTable('Part numbers', i.rows.length + ' live', ['Part number', 'Added', 'Actions'],
+      sortRows(i.rows, 'keyword').map(partRow), 'No live part numbers.')
+  });
+}
+/* Directory, Projects: every project page, with its details, badge,
+   keywords, team and showcase on the right */
+const showcaseRow = p => {
+  const parts = (Array.isArray(p.parts) ? p.parts : []).filter(x => x && (x.name || '').trim()).length;
+  return `<tr class="${p.published === false ? 'row-paused' : ''}"><td><a href="/${esc(clubHandle(p.company_slug) || p.company_slug)}#project-${esc(String(p.id))}" target="_blank" rel="noopener"><b>${esc(p.title)}</b></a>${p.year ? ` <span class="cell-muted">${esc(p.year)}</span>` : ''}</td>
+    <td><b>${parts}</b></td><td>${p.published === false ? 'Hidden' : 'Shown'}</td>
+    <td class="row-actions"><button class="mini-btn" onclick="toggleProjectUI('${esc(String(p.id))}')">${p.published === false ? 'Show' : 'Hide'}</button>
+      <button class="mini-btn danger" onclick="deleteProjectUI('${esc(String(p.id))}')">Delete</button></td></tr>`;
+};
+function projectDetail(i){
+  const c = i.c, s = esc(c.slug);
+  const acts = (c.club_status !== 'Approved' ? `<button class="mini-btn green" onclick="setClubStatusUI('${s}', 'Approved')">Approve</button>` : '')
+    + (c.club_status !== 'Denied' ? `<button class="mini-btn" onclick="setClubStatusUI('${s}', 'Denied')">Deny</button>` : '')
+    + (c.suspended_at ? `<button class="mini-btn green" onclick="setSuspended('${s}', false)">Reinstate</button>` : `<button class="mini-btn" onclick="setSuspended('${s}', true)">Suspend</button>`)
+    + `<button class="mini-btn danger" onclick="deleteCompanyUI('${s}')">Delete</button>`;
+  const kws = allApps.filter(a => isClubApp(a) && a.company_slug === c.slug && a.status === 'Approved');
+  const team = clubPeopleRows().filter(r => r.c.slug === c.slug);
+  const builds = allProjects.filter(p => p.company_slug === c.slug);
+  return mdHead(i, '/' + (c.handle || c.slug), acts)
+    + `<section class="acc-card"><h4>Details</h4><dl class="acc-facts">
+        <div><dt>Organization</dt><dd>${esc(c.college_name || 'none')}</dd></div>
+        <div><dt>Contact</dt><dd>${esc(c.contact || 'none')}${c.phone ? '<br>' + esc(c.phone) : ''}</dd></div>
+        <div><dt>Email</dt><dd>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : 'none'}</dd></div>
+        <div><dt>Created</dt><dd>${new Date(c.created_at).toLocaleDateString()}</dd></div></dl>
+        ${c.club_status === 'Approved' ? '' : '<p class="acc-note">Waiting for a decision. Its full application is in To Review, Projects.</p>'}</section>`
+    + (c.club_status === 'Approved' ? mdTable('Edit details', '', ['Organization', 'Circuits URL', 'Contact', 'Email', 'Phone', 'Website', 'Applied', 'Project Badge', 'State', 'Actions'], [clubAppRow(c, false)], '') : '')
+    + mdTable('Badge', '', ['Project', 'Badge', 'Preview', 'Status', 'Actions'], [projectBadgeRow(c)], '')
+    + mdTable('Keywords', kws.length + ' live', ['Project', 'Keyword', 'Banner', 'Badge', 'Lock', 'Actions'], sortRows(kws, 'keyword').map(extrasRow), 'No live keywords.')
+    + mdTable('Team members', team.length + '', ['Organization', 'Name', 'Role', 'Email', 'Profile URL', 'Confirmed', 'Actions'], team.map(r => personRow(r, r.p.status === 'Pending' || r.p.status === 'Denied')), 'No team members yet.')
+    + mdTable('Showcase', builds.length + ' build' + (builds.length === 1 ? '' : 's'), ['Build', '# of Parts', 'Shown', 'Actions'], builds.map(showcaseRow), 'No showcase builds yet.');
+}
+function renderDirProjects(){
+  mdSetup('md-projects', {
+    placeholder: 'Search project, organization or email', pick: 'Pick a project on the left to manage it.',
+    items: () => allClubs.map(c => {
+      const b = (c.club_badge || {}).text;
+      return { key: c.slug, c, name: c.name || c.slug, sub: c.college_name || 'circuits.com/' + (c.handle || c.slug), picKeys: [c.handle, c.slug], pic: c.logo, off: !!c.suspended_at,
+        tags: (c.suspended_at ? tag('Suspended', 'bad') : c.club_status === 'Approved' ? tag('Live', 'ok') : c.club_status === 'Denied' ? tag('Denied', 'bad') : tag('Pending', 'warn')) + (b ? tag(esc(b), 'new') : ''),
+        text: [c.name, c.handle, c.college_name, c.contact, c.email].join(' ') };
+    }),
+    filters: [['all', 'All', () => true], ['live', 'Live', i => i.c.club_status === 'Approved' && !i.c.suspended_at], ['pending', 'Pending', i => i.c.club_status === 'Pending'],
+      ['denied', 'Denied', i => i.c.club_status === 'Denied'], ['suspended', 'Suspended', i => !!i.c.suspended_at]],
+    detail: projectDetail
+  });
 }
 
 /* ---- Jail (Jacob, 2026-12-21) ----
    Every account the bot score or the sanctions check flagged, so staff can see
    them all, jailed ones first. Jailed means suspended and hidden until staff
    release it. Buttons use data-jail so nothing here needs a window export. */
-const JAIL = { list: [], filter: 'all', wired: false };
+/* To Review shows only what waits for a decision (2026-12-21): accounts in
+   jail and sanctions holds. Watch and low flags are a filter in Directory,
+   Accounts. */
+const JAIL = { list: [], filter: 'jailed', wired: false };
 const JAIL_FILTERS = [
-  ['all', 'All', () => true],
   ['jailed', 'Jailed', r => r.status === 'jailed'],
-  ['watch', 'Watch', r => r.status === 'watch'],
-  ['sanctions', 'Sanctions', r => !!r.sanctions],
-  ['flagged', 'Low flags', r => r.status === 'flagged' || r.status === 'released']];
+  ['sanctions', 'Sanctions hold', r => /^hold:/.test(r.sanctions || '') && r.status !== 'jailed']];
+const jailFlag = uid => JAIL.list.find(r => r.user_id === uid && r.status !== 'jailed' && r.status !== 'clear');
 const JAIL_STATUS = { jailed: ['Jailed', 'bad'], watch: ['Watch', 'warn'], flagged: ['Flagged', ''], released: ['Released', 'ok'] };
 async function reloadJail(){
   if(!$('jail-list')) return;
   JAIL.list = await fetchFlaggedAccounts();
+  if(ACC.list.length && $('acc-list')) renderAccountList();   // the Flagged filter
   if(!JAIL.wired){
     JAIL.wired = true;
     $('jail-filters').addEventListener('click', e => {
@@ -1917,9 +2102,9 @@ function renderJail(){
   $('jail-filters').innerHTML = JAIL_FILTERS.map(([k, label]) =>
     `<button type="button" class="mini-btn${JAIL.filter === k ? ' active' : ''}" data-jf="${k}" aria-pressed="${JAIL.filter === k}">${label} <span class="jail-n">${n(k)}</span></button>`).join('')
     + '<button type="button" class="mini-btn jail-rescan" data-jf="rescan">Rescan all</button>';
-  if(JAIL.filter === 'rescan'){ JAIL.filter = 'all'; rescanUI(); return; }
+  if(JAIL.filter === 'rescan'){ JAIL.filter = 'jailed'; rescanUI(); return; }
   const jailed = n('jailed');
-  $('jail-hint').textContent = JAIL.list.length + ' flagged' + (jailed ? ', ' + jailed + ' in jail' : '') + '. Score 70+ is jail, 40 to 69 is watch';
+  $('jail-hint').textContent = (jailed ? jailed + ' in jail' : 'Nobody in jail') + '. Watch and low flags: Directory, Accounts, Flagged';
   setCountBadge(document.querySelector('.adm-tab[data-adm="jail"]'), jailed, 'in jail');
   const rows = JAIL.list.filter(JAIL_FILTERS.find(f => f[0] === JAIL.filter)[2]);
   $('jail-list').innerHTML = rows.length ? rows.map(r => {
