@@ -3395,4 +3395,6 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 /* a row joining the homepage box fades in (2026-12-21) */
 .listings-table tbody tr.rv-new{animation:rvIn .6s ease-out}
 @keyframes rvIn{from{opacity:0;background:#f2f9e6}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.listings-table tbody tr.rv-new{animation:none}}
+/* Reduce Motion: no sliding, but a row that moved or joined fades in, which is not movement (2026-12-21) */
+@media(prefers-reduced-motion:reduce){.listings-table tbody tr.rv-new{animation:rvFade .7s ease-out}}
+@keyframes rvFade{from{opacity:.15}to{opacity:1}}
