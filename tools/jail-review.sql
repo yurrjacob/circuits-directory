@@ -79,16 +79,16 @@ grant execute on function public.admin_flagged_accounts() to authenticated;
 -- and handle it runs, so To Review can show it beside any row
 create or replace function public.admin_bot_scores()
 returns table(key text, score int, status text)
-language plpgsql stable security definer set search_path = public as $$
+language plpgsql stable security definer set search_path = public, auth as $$
 begin
   if not is_staff() then raise exception 'staff only' using errcode = 'insufficient_privilege'; end if;
   return query
     with owners as (
-      select f.user_id, f.score, f.status, co.slug, co.handle
-        from account_flags f join company_users cu on cu.user_id = f.user_id join companies co on co.slug = cu.company_slug)
-    select f.user_id::text, f.score, f.status from account_flags f
+      select cu.user_id, f.score, coalesce(f.status, 'unscored') status, co.slug, co.handle
+        from company_users cu join companies co on co.slug = cu.company_slug left join account_flags f on f.user_id = cu.user_id)
+    select u.id::text, f.score, coalesce(f.status, 'unscored') from auth.users u left join account_flags f on f.user_id = u.id
     union all
-    select k, max(o.score), (array_agg(o.status order by o.score desc))[1]
+    select k, max(o.score), (array_agg(o.status order by o.score desc nulls last))[1]
       from owners o, lateral (values (lower(o.slug)), (lower(o.handle))) v(k) where k is not null group by k;
 end $$;
 revoke execute on function public.admin_bot_scores() from public, anon;
@@ -108,3 +108,9 @@ begin
     'clubapps', (select count(*) from companies where kind = 'club' and club_status = 'Pending'),
     'rjail', (select count(*) from account_flags where status = 'jailed' and reviewed_at is null));
 end $function$;
+
+-- Fix (2026-12-22, applied as bot_signals_uc_id_fix): bot_signals read uc.id,
+-- but uc only selects created_at, email_confirmed_at and raw_user_meta_data,
+-- so every score failed from 2026-12-21. The nightly rescan errored and the
+-- save triggers swallowed it as a warning, leaving new sign-ups unscored.
+-- The check now reads p_user; tools/bot-jail.sql carries the corrected line.
