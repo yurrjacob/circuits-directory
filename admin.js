@@ -116,6 +116,7 @@ async function loadBotScores(){ BOT.clear(); for(const r of await fetchBotScores
 function botTag(...keys){
   const r = keys.filter(Boolean).map(k => BOT.get(String(k).toLowerCase())).find(Boolean);
   if(!r) return '<span class="bot-tag none" title="No account behind this page, so no bot score">No account</span>';
+  if(r.score == null) return '<span class="bot-tag none" title="This account has not been scored yet. The nightly rescan scores it">Not scored</span>';
   const lvl = r.score >= 70 ? 'bad' : r.score >= 40 ? 'warn' : 'ok';
   return `<span class="bot-tag ${lvl}" title="Bot score ${r.score} out of 100, jail at 70">Bot ${r.score}</span>`;
 }
@@ -2236,9 +2237,8 @@ window.initAdmin = async function(){
   if(started) return;
   if(!(await checkStaff())) return;        // belt and braces; the database is the real gate
   started = true;
-  const bots = loadBotScores();   // bot scores load beside the clubs, before any To Review row draws
+  await loadBotScores();   // scores before any To Review row draws, Projects included
   await reloadClubs();   // the club set first, so Directory Admin never shows a club row
-  await bots;
   reloadCompanies(); reloadAudit(); reloadSearches(); reloadRecruits(); reloadJobs(); reloadUpgrades(); reloadJail();
   const nb = $('adm-notify'); if(nb) nb.addEventListener('click', () => showAdminGroup('messages', true));
   const saved = await loadPrefs('admin');

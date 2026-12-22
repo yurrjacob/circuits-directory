@@ -269,7 +269,7 @@ begin
   if coalesce(uc.raw_user_meta_data ->> 'invited_by_staff', '') = ''
      and exists (select 1 from auth.users f where f.raw_user_meta_data ? 'form_ms' and f.created_at < uc.created_at)
      -- an account staff added in Admin never saw the form (2026-12-21)
-     and not exists (select 1 from record_origin ro where ro.kind = 'account' and ro.ref = uc.id::text and ro.origin = 'manual') then
+     and not exists (select 1 from record_origin ro where ro.kind = 'account' and ro.ref = p_user::text and ro.origin = 'manual') then
     if not (uc.raw_user_meta_data ? 'form_ms') then
       score := score + 30; reasons := reasons || 'Signed up without using the site''s form'::text;
     elsif (uc.raw_user_meta_data ->> 'form_ms') ~ '^\d+$' and (uc.raw_user_meta_data ->> 'form_ms')::bigint < 8000 then
