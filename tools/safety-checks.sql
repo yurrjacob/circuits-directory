@@ -51,7 +51,16 @@ revoke execute on function public.save_site_checks(jsonb) from public, anon, aut
 --   sanctions_check and page_sanctions_check: an exact name match whose list
 --   entry is in another country, on a page giving a U.S. address, is a review,
 --   not a hold (Z-AXIS Inc., Phelps NY vs "Z AXIS LLC", RU).
--- Not yet applied: bot_signals taking the V.6 checks (capped at 69 so they
--- never jail on their own), rescore_page, rescore_pages, the page trigger and
--- cron line, admin_bot_scores for pages, admin_flagged_pages. The switch-on
--- migration timed out waiting for approval and did not run.
+-- Switched on 2026-12-22 as safety_checks_on:
+--   bot_signals takes the V.6 checks via site_signals, plus "Signs in only from
+--   outside the U.S." (ip_geo of the account's sign-in IPs); they never lift a
+--   score that was under 70 past 69, so they cannot jail on their own.
+--   rescore_account's jail reason reads "Safety score N".
+--   rescore_page(slug) / rescore_pages(): page_flags for pages with no account;
+--   a new sanctions hold suspends the page, logs hold_page and alerts staff.
+--   rescore_trg rescores a saved page with no account; a new trigger
+--   rescore_company_ins runs it on insert. Cron rescore-accounts runs
+--   rescore_all() then rescore_pages() at 06:13 UTC.
+--   admin_bot_scores adds page scores (status 'page'); admin_flagged_pages
+--   feeds Directory > Jail.
+-- First run: 94 accounts and 31 pages rescored, nobody newly jailed or held.

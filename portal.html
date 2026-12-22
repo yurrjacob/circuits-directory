@@ -585,17 +585,17 @@
     <button type="button" class="adm-tab" data-adm="activity" data-group="activity"><svg class="pt-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Log</button>
   </div>
 
-  <!-- Jail (Jacob, 2026-12-21): every account the bot score or the sanctions
+  <!-- Jail (Jacob, 2026-12-21): every account the safety score or the sanctions
        check flagged, jailed ones first. Jailed = suspended and hidden until
        staff release it; tools/bot-jail.sql holds the rules. -->
   <div class="panel" data-adm="jail">
-    <div class="panel-head"><h2>Jail</h2><span class="hint">Every account the bot score or sanctions check flagged. Jailed ones are hidden until you release them</span><button type="button" class="mini-btn" id="jail-rescan">Rescan all</button></div>
+    <div class="panel-head"><h2>Jail</h2><span class="hint">Every account and page the safety score or sanctions check flagged. Jailed ones are hidden until you release them</span><button type="button" class="mini-btn" id="jail-rescan">Rescan all</button></div>
     <div class="panel-body"><div id="md-jail" class="md"></div></div>
   </div>
 
   <!-- To Review > Jail (2026-12-22): jailings nobody has decided on yet -->
   <div class="panel" data-adm="rjail">
-    <div class="panel-head"><h2>Jail</h2><span class="hint">Accounts the bot score jailed that nobody has looked at. Everything in jail is in Directory, Jail</span></div>
+    <div class="panel-head"><h2>Jail</h2><span class="hint">Accounts the safety score jailed that nobody has looked at. Everything in jail is in Directory, Jail</span></div>
     <div class="panel-body">
       <div class="table-wrap"><table class="dash-table"><thead><tr><th>Account</th><th>Why</th><th>Joined</th><th></th></tr></thead><tbody id="rj-body"></tbody></table></div>
       <div class="empty-line" id="rj-empty">Nothing waiting. New jailings show up here.</div>
@@ -947,10 +947,10 @@
 
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
 <script src="/vendor/qrcode-generator-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
-<script src="/store.js?v=ec3139902d"></script>
-<script src="/app.js?v=a65ab8ae68"></script>
+<script src="/store.js?v=bd5deea74a"></script>
+<script src="/app.js?v=db2545f6f6"></script>
 <script src="/portal.js?v=7b7633d255"></script>
-<script src="/admin.js?v=d3e71e5417"></script>
+<script src="/admin.js?v=67b9e3dd57"></script>
 <script>
 /* Save profile, Save club and Save members all run the one save. Save club
    was never wired, so pressing it did nothing (Jacob, 2026-10-12: "Save

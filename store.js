@@ -1130,11 +1130,18 @@ async function fetchFlaggedAccounts(){
   if(error){ console.error('fetchFlaggedAccounts', error); return []; }
   return data || [];
 }
-/* staff: the bot score for every account, keyed by user id, company slug and handle (tools/jail-review.sql) */
+/* staff: the safety score for every account, keyed by user id, company slug and handle (tools/jail-review.sql) */
 async function fetchBotScores(){
   if(!sb) return [];
   const { data, error } = await sb.rpc('admin_bot_scores');
   if(error){ console.error('fetchBotScores', error); return []; }
+  return data || [];
+}
+/* staff: pages with no account that the safety checks flagged (tools/safety-checks.sql) */
+async function fetchFlaggedPages(){
+  if(!sb) return [];
+  const { data, error } = await sb.rpc('admin_flagged_pages');
+  if(error){ console.error('fetchFlaggedPages', error); return []; }
   return data || [];
 }
 async function keepJailed(userId){

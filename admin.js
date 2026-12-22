@@ -109,16 +109,17 @@ const whoCell = (name, nameHtml, sub, keys, pic) =>
   `<td><span class="prof-cell">${avatarHtml(name, keys, pic)}<span>${nameHtml}${sub ? '<br>' + sub : ''}</span></span></td>`;
 const coCell = (name, handle) =>
   whoCell(name, esc(name) || 'none', `<span class="cell-muted">${handle ? 'circuits.com/' + esc(handle) : 'no username yet'}</span>`, [handle]);
-/* the bot score beside every row in To Review (2026-12-22), looked up by
+/* the safety score beside every row in To Review (2026-12-22), looked up by
    user id, company slug or handle; a page nobody signed up for has none */
 const BOT = new Map();
 async function loadBotScores(){ BOT.clear(); for(const r of await fetchBotScores()) BOT.set(String(r.key).toLowerCase(), r); }
 function botTag(...keys){
   const r = keys.filter(Boolean).map(k => BOT.get(String(k).toLowerCase())).find(Boolean);
-  if(!r) return '<span class="bot-tag none" title="No account behind this page, so no bot score">No account</span>';
+  if(!r) return '<span class="bot-tag none" title="Not checked yet. The nightly rescan checks it">Not checked</span>';
   if(r.score == null) return '<span class="bot-tag none" title="This account has not been scored yet. The nightly rescan scores it">Not scored</span>';
   const lvl = r.score >= 70 ? 'bad' : r.score >= 40 ? 'warn' : 'ok';
-  return `<span class="bot-tag ${lvl}" title="Bot score ${r.score} out of 100, jail at 70">Bot ${r.score}</span>`;
+  const who = r.status === 'page' ? 'Safety score for a page with no account' : 'Safety score';
+  return `<span class="bot-tag ${lvl}" title="${who}: ${r.score} out of 100, 0 is clean, jail at 70">Safety ${r.score}</span>`;
 }
 const withBot = (cell, ...keys) => cell.replace(/<\/span><\/span><\/td>$/, ' ' + botTag(...keys) + '</span></span></td>');
 
@@ -2120,12 +2121,12 @@ function renderDirHiring(){
 }
 
 /* ---- Jail (Jacob, 2026-12-21) ----
-   Every account the bot score or the sanctions check flagged, as a pick list
+   Every account the safety score or the sanctions check flagged, as a pick list
    in Directory like Accounts. Jailed means suspended and hidden until staff
    release it. Buttons use data-jail so nothing here needs a window export. */
 const JAIL = { list: [], wired: false };
 const JAIL_STATUS = { jailed: ['Jailed', 'bad'], watch: ['Watch', 'warn'], flagged: ['Low flags', ''], released: ['Released', 'ok'] };
-/* accounts staff suspended by hand (not jailed by the bot score) */
+/* accounts staff suspended by hand (not jailed by the safety score) */
 function suspendedItems(){
   const jailed = new Set(JAIL.list.filter(r => r.status === 'jailed').map(r => r.user_id));
   return ACC.list.filter(a => a.suspended_at && !jailed.has(a.user_id)).map(a => ({ key: 'sus:' + a.user_id, a, origin: originOf(a.user_id, a.company_slug, a.page), at: a.created_at, name: accName(a),
@@ -2139,7 +2140,7 @@ const suspendedDetail = i => mdHead(i, i.a.handle ? '/' + i.a.handle : '', `<but
       <p class="cell-muted">Hidden from the site. The reason is in the Log.</p></section>`;
 async function reloadJail(){
   const host = $('md-jail'); if(!host) return;
-  JAIL.list = await fetchFlaggedAccounts();
+  [JAIL.list, JAIL.pages] = await Promise.all([fetchFlaggedAccounts(), fetchFlaggedPages()]);
   if(!JAIL.wired){
     JAIL.wired = true;
     host.addEventListener('click', e => { const b = e.target.closest('[data-jail]'); if(b) jailAction(b.dataset.jail, b.dataset.user); });
@@ -2155,18 +2156,26 @@ async function reloadJail(){
       return { key: r.user_id, r, origin: originOf(r.user_id), at: r.created_at, name: r.company_name || r.display_name || r.handle || 'No name', sub: r.email || '', picKeys: [r.handle],
         tags: tag('Score ' + r.score, r.score >= 70 ? 'bad' : r.score >= 40 ? 'warn' : '') + tag(label, cls) + (r.sanctions ? tag('Sanctions', 'bad') : ''),
         text: [r.company_name, r.display_name, r.handle, r.email, ...(r.reasons || []), r.sanctions].join(' ') };
-    }).concat(suspendedItems()),
-    sorts: [['score', 'Highest score first', (a, b) => (b.r ? b.r.score : -1) - (a.r ? a.r.score : -1)]],
-    filters: [['jailed', 'Jailed', i => i.r && i.r.status === 'jailed'], ['suspended', 'Suspended', i => !!i.a], ['sanctions', 'Sanctions', i => i.r && !!i.r.sanctions],
+    }).concat(suspendedItems(), (JAIL.pages || []).map(pg => ({ key: 'page:' + pg.slug, pg, origin: originForSlug(pg.slug), at: pg.created_at, name: pg.name || pg.slug, sub: 'circuits.com/' + (pg.handle || pg.slug), picKeys: [pg.handle, pg.slug],
+      tags: tag('Safety ' + pg.score, pg.score >= 40 ? 'warn' : '') + tag('No account') + (pg.sanctions ? tag(pg.sanctions_hold ? 'Sanctions hold' : 'Sanctions', 'bad') : '') + (pg.suspended ? tag('Hidden', 'bad') : ''),
+      text: [pg.name, pg.slug, pg.handle, ...(pg.reasons || []), pg.sanctions].join(' ') }))),
+    sorts: [['score', 'Highest score first', (a, b) => (b.r ? b.r.score : b.pg ? b.pg.score : -1) - (a.r ? a.r.score : a.pg ? a.pg.score : -1)]],
+    filters: [['jailed', 'Jailed', i => i.r && i.r.status === 'jailed'], ['suspended', 'Suspended', i => !!i.a], ['sanctions', 'Sanctions', i => (i.r && !!i.r.sanctions) || (i.pg && !!i.pg.sanctions)], ['pages', 'Pages', i => !!i.pg],
       ['watch', 'Watch', i => i.r && i.r.status === 'watch'], ['low', 'Low flags', i => i.r && i.r.status === 'flagged'], ['all', 'All', () => true]],
     detail: i => {
       if(i.a) return suspendedDetail(i);
+      if(i.pg){ const pg = i.pg, hold = /^hold:/.test(pg.sanctions || '');
+        return mdHead(i, '/' + (pg.handle || pg.slug), '')
+          + `<section class="acc-card"><h4>Safety score ${pg.score} <span class="cell-muted">page with no account, checked ${new Date(pg.checked_at).toLocaleDateString()}</span></h4>
+              ${(pg.reasons || []).length ? `<ul class="jail-reasons">${pg.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="cell-muted">No website warnings.</p>'}
+              ${pg.sanctions ? `<p class="jail-sanc${hold ? ' hold' : ''}"><b>Sanctions ${hold ? 'hold' : 'review'}:</b> ${esc(pg.sanctions.replace(/^(hold|review): /, ''))}</p>` : ''}
+              <p class="cell-muted">${pg.suspended ? 'Hidden from the site. Reinstate it from the Suspended filter.' : 'Live on the site. To hide it, suspend it in Directory, Accounts.'}</p></section>`; }
       const r = i.r, hold = /^hold:/.test(r.sanctions || ''), u = esc(r.user_id);
       const acts = r.status === 'jailed'
         ? `<button type="button" class="mini-btn green" data-jail="release" data-user="${u}">Release</button><button type="button" class="mini-btn danger" data-jail="delete" data-user="${u}">Delete</button>`
         : `<button type="button" class="mini-btn" data-jail="jail" data-user="${u}">Jail</button>`;
       return mdHead(i, r.handle ? '/' + r.handle : '', acts)
-        + `<section class="acc-card"><h4>Bot score ${r.score} <span class="cell-muted">out of 100, jail at 70</span></h4>
+        + `<section class="acc-card"><h4>Safety score ${r.score} <span class="cell-muted">out of 100, 0 is clean, jail at 70</span></h4>
             ${(r.reasons || []).length ? `<ul class="jail-reasons">${r.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="cell-muted">No bot signals.</p>'}
             ${r.sanctions ? `<p class="jail-sanc${hold ? ' hold' : ''}"><b>Sanctions ${hold ? 'hold' : 'review'}:</b> ${esc(r.sanctions.replace(/^(hold|review): /, ''))}</p>` : ''}</section>
           <section class="acc-card"><h4>Account</h4><dl class="acc-facts">
