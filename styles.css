@@ -3398,3 +3398,10 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 /* Reduce Motion: no sliding, but a row that moved or joined fades in, which is not movement (2026-12-21) */
 @media(prefers-reduced-motion:reduce){.listings-table tbody tr.rv-new{animation:rvFade .7s ease-out}}
 @keyframes rvFade{from{opacity:.15}to{opacity:1}}
+
+/* bot score beside To Review rows (2026-12-22) */
+.bot-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:.7rem;font-weight:700;line-height:1.5;white-space:nowrap;vertical-align:middle;border:1px solid var(--line,#e2e8f0);background:#f3f5f7;color:#4a5568}
+.bot-tag.ok{background:#eef7e2;border-color:#cfe6a8;color:#3f6300}
+.bot-tag.warn{background:#fff6e0;border-color:#f3d28a;color:#8a5a00}
+.bot-tag.bad{background:#fde8e6;border-color:#f4b7b1;color:#b3261e}
+.bot-tag.none{color:#6b7280}

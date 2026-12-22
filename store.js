@@ -1130,6 +1130,18 @@ async function fetchFlaggedAccounts(){
   if(error){ console.error('fetchFlaggedAccounts', error); return []; }
   return data || [];
 }
+/* staff: the bot score for every account, keyed by user id, company slug and handle (tools/jail-review.sql) */
+async function fetchBotScores(){
+  if(!sb) return [];
+  const { data, error } = await sb.rpc('admin_bot_scores');
+  if(error){ console.error('fetchBotScores', error); return []; }
+  return data || [];
+}
+async function keepJailed(userId){
+  if(!sb) return 'No connection';
+  const { error } = await sb.rpc('admin_keep_jailed', { p_user: userId });
+  return error ? error.message : '';
+}
 async function setJailed(userId, jail, reason){
   if(!sb) return 'No connection';
   const { error } = await sb.rpc('admin_set_jailed', { p_user: userId, p_jail: !!jail, p_reason: reason || null });
