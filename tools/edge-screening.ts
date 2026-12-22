@@ -16,6 +16,10 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
        IP-to-country table, so no IP leaves for an outside lookup service.
        Runs on every call, before the 6-hour guard; it is a no-op when every
        IP already has a country.
+    4. Whether each company website loads (V.6 collection rule; SAFETY.md),
+       for site_checks and the safety score. Also before the 6-hour guard;
+       a site checked in the last 20 hours is skipped. A site counts as down
+       only after two failed nights (save_site_checks).
 
     verify_jwt is off: it takes no input and only refreshes public lists, and
     it refuses to run again within 6 hours of the last load. */
@@ -108,6 +112,30 @@ Deno.serve(async () => {
       ipOut.ips_located = found.size; ipOut.ips_saved = data;
     }
   } catch (e) { ipOut.ip_error = String((e as Error).message || e); }
+
+  try {
+    const { data: hosts, error } = await db.rpc("sites_to_check");
+    if (error) throw error;
+    const list = ((hosts as string[]) || []).slice(0, 200);
+    const probe = async (host: string) => {
+      for (const url of [`https://${host}/`, `http://${host}/`]) {
+        try {
+          const r = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(10000), headers: { "User-Agent": "Mozilla/5.0 (compatible; SiteCheck/1.0)" } });
+          r.body?.cancel().catch(() => {});
+          // a site that answers at all is up, even if it turns robots away
+          return { host, ok: r.status < 400 || [401, 403, 405, 429].includes(r.status), status: r.status };
+        } catch { /* try plain http, then give up */ }
+      }
+      return { host, ok: false, status: null };
+    };
+    const rows: { host: string; ok: boolean; status: number | null }[] = [];
+    for (let i = 0; i < list.length; i += 10) rows.push(...await Promise.all(list.slice(i, i + 10).map(probe)));
+    if (rows.length) {
+      const { data, error: e2 } = await db.rpc("save_site_checks", { p_rows: rows });
+      if (e2) throw e2;
+      ipOut.sites_checked = data; ipOut.sites_failing = rows.filter(r => !r.ok).map(r => r.host);
+    }
+  } catch (e) { ipOut.site_error = String((e as Error).message || e); }
 
   const { data: last } = await db.from("restricted_names").select("loaded_at").order("loaded_at", { ascending: false }).limit(1).maybeSingle();
   if (last && Date.now() - new Date(last.loaded_at).getTime() < 6 * 3600e3) {
