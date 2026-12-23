@@ -22,6 +22,7 @@
   <url><loc>https://circuits.com/circuit-design</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/gighz</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/rjs-electronics</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://circuits.com/shortageic</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://circuits.com/pcbiot</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/itechfpcb</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/diptrace</loc><lastmod>2026-12-15</lastmod></url>
@@ -55,6 +56,7 @@
   <url><loc>https://circuits.com/precision-assembly-technologies</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/veswin</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/axonode</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://circuits.com/sytc</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://circuits.com/pcb</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/cet</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/scj-associates</loc><lastmod>2026-12-21</lastmod></url>
@@ -102,6 +104,7 @@
   <url><loc>https://circuits.com/results?q=analog%20ic%20design</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=analog%20switch</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=android%20smartwatch</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://circuits.com/results?q=anti%20counterfeit%20testing</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=aoi%20inspection</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=attenuators</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://circuits.com/results?q=automated%20test%20equipment</loc><lastmod>2026-12-21</lastmod></url>
@@ -116,6 +119,7 @@
   <url><loc>https://circuits.com/results?q=bga%2Fqfn%20packages</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=bluetooth%20smartwatch</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=bom%20procurement</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://circuits.com/results?q=bom%20sourcing</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=box%20build</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=box%20build%20assembly</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=built%20in%20cable%20power%20bank</loc><lastmod>2026-11-27</lastmod></url>
@@ -148,6 +152,7 @@
   <url><loc>https://circuits.com/results?q=component%20sourcing</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=conformal%20coating</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=connector</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://circuits.com/results?q=connector%20housing</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=consigned%20assembly</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=consignment%20pcb%20assembly</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=consultant</loc><lastmod>2026-11-27</lastmod></url>
@@ -157,6 +162,7 @@
   <url><loc>https://circuits.com/results?q=controller</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=counterfeit%20parts%20management</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=cpld</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://circuits.com/results?q=crimp%20terminal</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=crps%20power%20supply</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=custom%20cable%20assembly</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=custom%20pcb%20design%20service</loc><lastmod>2026-11-27</lastmod></url>
@@ -201,6 +207,7 @@
   <url><loc>https://circuits.com/results?q=electronic%20circuit%20design</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=electronic%20component</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=electronic%20component%20sourcing</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://circuits.com/results?q=electronic%20component%20testing</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=electronic%20component%20trading%20company</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://circuits.com/results?q=electronic%20components%20distributor</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=electronic%20contract%20manufacturing</loc><lastmod>2026-12-21</lastmod></url>
@@ -223,11 +230,13 @@
   <url><loc>https://circuits.com/results?q=enterprise%20%26%20campus%20networking</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=enterprise%20ssds%20storage</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://circuits.com/results?q=environmental%20testing</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://circuits.com/results?q=eol%20component</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=esd%20control</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=excess%20inventory</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=fast%20track%20prototypes</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=fast%20turn%20pcb%20assembly</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=fiberglass%20omni%20antenna</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://circuits.com/results?q=fine%20pitch%20connector</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=firmware%20development</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://circuits.com/results?q=first%20article%20inspection</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=flex%20assembly</loc><lastmod>2026-12-21</lastmod></url>
@@ -263,6 +272,7 @@
   <url><loc>https://circuits.com/results?q=hong%20kong</loc><lastmod>2026-12-03</lastmod></url>
   <url><loc>https://circuits.com/results?q=hot%20stamping</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=ics</loc><lastmod>2026-12-04</lastmod></url>
+  <url><loc>https://circuits.com/results?q=idc%20ribbon%20cable</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=independent%20distributor</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=indicator%20light</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=industrial</loc><lastmod>2026-12-01</lastmod></url>
@@ -292,6 +302,7 @@
   <url><loc>https://circuits.com/results?q=led%20displays</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=led%20light%20engines</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=led%20lighting</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://circuits.com/results?q=legacy%20ics</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=lighting%20products</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=lightning%20arrester</loc><lastmod>2026-12-17</lastmod></url>
   <url><loc>https://circuits.com/results?q=long%20flex%20pcb</loc><lastmod>2026-12-01</lastmod></url>
@@ -333,6 +344,7 @@
   <url><loc>https://circuits.com/results?q=obsolete%20component</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=obsolete%20electronic%20component</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=obsolete%20hard%20to%20find%20semiconductor</loc><lastmod>2026-12-13</lastmod></url>
+  <url><loc>https://circuits.com/results?q=obsolete%20ic%20sourcing</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=oem%2Fodm</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=offshore%20manufacturing</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=open%20frame%20power%20supply</loc><lastmod>2026-11-27</lastmod></url>
@@ -359,6 +371,7 @@
   <url><loc>https://circuits.com/results?q=pcb%20designer</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=pcb%20fabrication</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=pcb%20footprint%20library</loc><lastmod>2026-12-16</lastmod></url>
+  <url><loc>https://circuits.com/results?q=pcb%20header</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=pcb%20layout</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=pcb%20layout%20design</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=pcb%20layout%20service</loc><lastmod>2026-11-27</lastmod></url>
@@ -372,6 +385,7 @@
   <url><loc>https://circuits.com/results?q=power%20adapter</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=power%20assemblies</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=power%20bank</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://circuits.com/results?q=power%20connector</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=power%20conversion%20systems</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=power%20distribution</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=power%20distribution%20board</loc><lastmod>2026-11-27</lastmod></url>
@@ -435,9 +449,11 @@
   <url><loc>https://circuits.com/results?q=semiconductor%20component</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=semiconductor%20consulting</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=semiconductor%20distribution</loc><lastmod>2026-12-04</lastmod></url>
+  <url><loc>https://circuits.com/results?q=semiconductor%20sourcing</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=sensor</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://circuits.com/results?q=server%20power%20supply</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=servovalve%20drivers</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://circuits.com/results?q=shortage%20ic</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=si%2Fpi%20review</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=signal%20integrity%20analysis</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=single-sided%20flex%20circuit</loc><lastmod>2026-12-01</lastmod></url>
@@ -490,7 +506,10 @@
   <url><loc>https://circuits.com/results?q=wearable%20electronic</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=wire%20harness%20and%20cable%20assembly</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=wire%20marking</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://circuits.com/results?q=wire%20to%20board%20connector</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://circuits.com/results?q=wire%20to%20wire%20connector</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=wireless%20power%20bank</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=x-ray%20inspection</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://circuits.com/results?q=xilinx%20cpld</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=yagi%20antenna</loc><lastmod>2026-12-17</lastmod></url>
 </urlset>
