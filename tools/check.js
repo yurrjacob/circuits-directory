@@ -1734,7 +1734,7 @@ const joinHtml = fs.readFileSync(path.join(ROOT, 'join.html'), 'utf8');
        anonymous MVP1 form is in backups/join-2026-09-03/. */
 assert.ok(!/id="f-company"|id="f-email"/.test(joinHtml), 'the Get Listed page asks for company details again, they come from the account');
 assert.ok(/if\(!user\)\{ location\.replace\('\/register'\); return; \}/.test(joinHtml), '/join no longer asks a signed-out visitor to register');
-for (const id of ['kw-input', 'kw-check', 'kw-add', 'kw-tags', 'promo-check', 'badge-check', 'lock-check', 'lock-pos', 'badge-opts', 'badge-custom', 'swatches',
+for (const id of ['kw-input', 'kw-add', 'kw-tags', 'promo-check', 'badge-check', 'lock-check', 'lock-pos', 'badge-opts', 'badge-custom', 'swatches',
                   'bp-logo', 'bp-company', 'bp-contact', 'badge-preview', 'preview-contact', 'preview-phone',
                   'pick-banner', 'pick-badge', 'pick-lock', 'quote-lines', 'quote-total', 'j-save', 'p-banner', 'p-badge', 'p-lock', 'msg', 'f-terms']) {
   assert.ok(joinHtml.includes(`id="${id}"`), `the Get Listed page lost ${id}`);
@@ -2235,14 +2235,14 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
 {
   const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
   const tabs = [...ph.matchAll(/class="adm-tab[^"]*" data-adm="([a-z]+)" data-group="[a-z]+">(?:<svg[\s\S]*?<\/svg>)?([^<]+)</g)].map(m => m[1] + ':' + m[2]);
-  assert.deepStrictEqual(tabs, ['stats:Stats', 'map:Map', 'companies:Accounts', 'listings:Keywords', 'dparts:Parts', 'applications:New listings',
+  assert.deepStrictEqual(tabs, ['stats:Stats', 'map:Map', 'companies:Accounts', 'listings:Keywords', 'dparts:Parts', 'applications:New listings', 'rkw:Keywords',
     'upgrades:Upgrades', 'parts:Parts', 'employment:Hiring', 'clubs:Projects', 'djobs:Hiring', 'jail:Jail', 'clubapps:Projects', 'rjail:Jail', 'searches:Searches', 'activity:Log'],
     'the admin sub-tabs are out of order or renamed: ' + tabs.join(', '));
   /* Profiles Admin / Club Admin (Jacob, 2026-10-19): a switch, and the five
      club sub-tabs marked adm-club so they show only under Club Admin */
   /* four groups since 2026-12-01: each sub-tab names its group */
   { const g = Object.fromEntries([...ph.matchAll(/data-adm="([a-z]+)" data-group="([a-z]+)"/g)].map(m => [m[1], m[2]]));
-    assert.deepStrictEqual(g, { map: 'activity', stats: 'activity', searches: 'activity', companies: 'profiles', listings: 'profiles', dparts: 'profiles', djobs: 'profiles', jail: 'profiles', rjail: 'review', applications: 'review', upgrades: 'review', parts: 'review', employment: 'review',
+    assert.deepStrictEqual(g, { map: 'activity', stats: 'activity', searches: 'activity', companies: 'profiles', listings: 'profiles', dparts: 'profiles', djobs: 'profiles', jail: 'profiles', rjail: 'review', applications: 'review', rkw: 'review', upgrades: 'review', parts: 'review', employment: 'review',
       clubs: 'profiles', clubapps: 'review', activity: 'activity' }, 'an admin sub-tab sits in the wrong group'); }
   assert.deepStrictEqual([...ph.matchAll(/class="adm-tab adm-club" data-adm="([a-z]+)"/g)].map(m => m[1]), ['clubs', 'clubapps'], 'the project sub-tabs are not Projects (Directory) and Projects (To Review)');
   /* 3-tab layout (2026-12-21): the panels of the old sub-tabs sit in the tab that replaced them */
@@ -2646,4 +2646,12 @@ for (const f of ['profile.js', 'app.js', 'admin.js', 'portal.js']) {
   assert.deepStrictEqual(['new', 'old', 'az', 'za'].map(order), ['abc', 'cba', 'abc', 'cba'], 'sortItems orders wrongly');
   assert.ok(/pickersHtml\('', st\.sort, cfg\.sorts\)/.test(aj) && /i => !st\.origin \|\| i\.origin === st\.origin/.test(aj) && (aj.match(/origin: origin(Of|ForSlug)\(/g) || []).length >= 6
     && fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8').includes('id="acc-picks"'), 'a Directory list lost its Added by or Sort dropdown');
+}
+
+/* a keyword and a part in one request must both say is_part (2026-12-23):
+   a mixed insert sends every key on every row, and a missing one is null */
+{
+  const st = require('fs').readFileSync(require('path').join(__dirname, '..', 'store.js'), 'utf8');
+  const fn = st.slice(st.indexOf('async function addApplicationRows'), st.indexOf('async function updateAppStatus'));
+  assert.ok(/is_part:\s*!!r\.is_part/.test(fn), 'addApplicationRows no longer sets is_part on every row, so keywords and parts together fail');
 }
