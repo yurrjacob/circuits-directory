@@ -1381,12 +1381,14 @@ function drawCrop(){
   ctx.drawImage(CROP.img, CROP.x, CROP.y, w, h);
 }
 
-/* Keep the picture covering the box, so a crop can never contain blank edges. */
+/* Each way, the picture either covers the box or, zoomed out to fit
+   (2026-12-23), sits wholly inside it on white: never half off an edge with a
+   blank strip on the other side. */
 function clampCrop(){
   const w = CROP.img.naturalWidth * CROP.scale;
   const h = CROP.img.naturalHeight * CROP.scale;
-  CROP.x = Math.min(0, Math.max(CROP_BOX - w, CROP.x));
-  CROP.y = Math.min(0, Math.max(CROP_BOX - h, CROP.y));
+  CROP.x = Math.min(Math.max(0, CROP_BOX - w), Math.max(Math.min(0, CROP_BOX - w), CROP.x));
+  CROP.y = Math.min(Math.max(0, CROP_BOX - h), Math.max(Math.min(0, CROP_BOX - h), CROP.y));
 }
 
 function openCropper(file){
@@ -1405,13 +1407,15 @@ function openCropper(file){
       if(inp) inp.value = '';
       return;
     }
-    /* start zoomed just enough to cover the square, centred */
-    const min = Math.max(CROP_BOX / img.naturalWidth, CROP_BOX / img.naturalHeight);
-    CROP = { img, min, scale: min, x: 0, y: 0 };
-    CROP.x = (CROP_BOX - img.naturalWidth * min) / 2;
-    CROP.y = (CROP_BOX - img.naturalHeight * min) / 2;
+    /* start zoomed just enough to cover the square, centred; the slider goes
+       down to the whole picture fitting inside it (2026-12-23) */
+    const cover = Math.max(CROP_BOX / img.naturalWidth, CROP_BOX / img.naturalHeight);
+    const min = Math.min(CROP_BOX / img.naturalWidth, CROP_BOX / img.naturalHeight);
+    CROP = { img, min, scale: cover, x: 0, y: 0 };
+    CROP.x = (CROP_BOX - img.naturalWidth * cover) / 2;
+    CROP.y = (CROP_BOX - img.naturalHeight * cover) / 2;
     const z = el('pt-crop-z');
-    if(z){ z.min = String(min); z.max = String(min * 4); z.step = String(min / 100); z.value = String(min); }
+    if(z){ z.min = String(min); z.max = String(cover * 4); z.step = String((cover * 4 - min) / 400); z.value = String(cover); }
     el('pt-crop').style.display = '';
     drawCrop();
   };
