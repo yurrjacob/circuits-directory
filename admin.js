@@ -273,10 +273,17 @@ function renderBadges(){
    has its own tick and cross; Approve all and Deny all act on the whole card.
    Buttons carry data-rq, so nothing here needs a window export. The full
    sheet is still at /applications, linked from Directory, Listings. */
+/* New listings vs Keywords (2026-12-23): a company with no live keyword yet
+   is a new listing; one already live asking for more is under Keywords. */
+const liveCos = () => new Set(approved().filter(a => !a.is_part && !isClubApp(a)).map(a => a.company_slug));
+const pendingNew = () => { const live = liveCos(); return pending().filter(a => !live.has(a.company_slug)); };
+const pendingMore = () => { const live = liveCos(); return pending().filter(a => live.has(a.company_slug)); };
 function renderPending(){
-  const n = renderQueue($('rq-list'), pending(), false);
-  $('rq-empty').style.display = n ? 'none' : 'block';
-  const h = $('rq-hint'); if(h) h.textContent = n ? pending().length + ' keyword' + (pending().length === 1 ? '' : 's') + ' from ' + n + ' compan' + (n === 1 ? 'y' : 'ies') + ', oldest first' : 'Nothing waiting';
+  for(const [box, rows, hint, empty] of [['rq-list', pendingNew(), 'rq-hint', 'rq-empty'], ['rk-list', pendingMore(), 'rk-hint', 'rk-empty']]){
+    const n = renderQueue($(box), rows, false);
+    if($(empty)) $(empty).style.display = n ? 'none' : 'block';
+    const h = $(hint); if(h) h.textContent = n ? rows.length + ' keyword' + (rows.length === 1 ? '' : 's') + ' from ' + n + ' compan' + (n === 1 ? 'y' : 'ies') + ', oldest first' : 'Nothing waiting';
+  }
 }
 /* the card queue New listings and Parts share: one card per company, oldest
    first. Returns the number of cards. */
@@ -1919,7 +1926,8 @@ let started = false;
    any of the data behind them reloads, so approving one takes it off. */
 function reviewCounts(){
   return {
-    applications: pending().length,
+    applications: pendingNew().length,
+    rkw: pendingMore().length,
     upgrades: openUpgrades.filter(r => !clubSlugs.has(r.company_slug)).length,
     parts: partsPending().length,
     employment: allJobs.filter(j => jobState(j) === 'Awaiting approval').length
@@ -1952,7 +1960,7 @@ function updateReviewBadges(){
 /* To Review shows only what waits (2026-12-21): a panel with no rows hides,
    and a tab with nothing at all says so once */
 function tidyReview(){
-  for(const g of ['applications', 'upgrades', 'parts', 'employment', 'clubapps', 'rjail']){
+  for(const g of ['applications', 'rkw', 'upgrades', 'parts', 'employment', 'clubapps', 'rjail']){
     const ps = [...document.querySelectorAll(`#tab-admin .panel[data-adm="${g}"]`)];
     if(!ps.length) continue;
     ps.forEach(p => { p.classList.toggle('adm-idle', !p.querySelector('tbody tr, .rq-card')); });
