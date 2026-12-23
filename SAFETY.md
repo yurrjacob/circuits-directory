@@ -4,7 +4,7 @@ How Circuits.com keeps the directory to real, lawful companies: how companies
 are collected and vetted, and what the site checks on its own. Database
 security (who can read and write what) is in SECURITY.md.
 
-Last updated December 22, 2026.
+Last updated December 23, 2026.
 
 ## 1. Collecting companies: PCB Assembly Collection Prompt V.6
 
@@ -92,11 +92,14 @@ Directory > Jail.
 
 ### 2.1 Safety score
 
-Points for warning signs, 0 to 100. **0 is clean; 70 or more puts the account
-in jail.** 40 to 69 is Watch, 1 to 39 is Low flags. Staff accounts are not
-scored. Rules: `bot_signals` in tools/bot-jail.sql and tools/safety-checks.sql.
+**100 is clean; 30 or below puts the account in jail.** 31 to 60 is Watch, 61
+to 99 is Low flags. Staff accounts are not scored.
 
-| Sign | Points |
+Each warning sign below takes points off 100. (The database stores the points
+taken off, 0 to 100, and the admin shows 100 minus that.) Rules: `bot_signals`
+in tools/bot-jail.sql and tools/safety-checks.sql.
+
+| Sign | Points off |
 |---|---|
 | Throwaway email domain, or several auto-generated addresses at one domain | 70 |
 | Filled the hidden honeypot field on the sign-up form | 70 |
@@ -115,15 +118,15 @@ scored. Rules: `bot_signals` in tools/bot-jail.sql and tools/safety-checks.sql.
 
 **V.6 checks** (section 1.2, applied by the site to every account and page):
 
-| Sign | Points |
+| Sign | Points off |
 |---|---|
 | Website does not load on two nights in a row | 20 |
 | Same website as another company's page | 15 |
 | No company website | 10 |
 | Signs in only from outside the U.S. (accounts only) | 10 |
 
-The V.6 checks raise the score but **never jail on their own**: an account they
-would push past 69 stops at 69. Only the signs in the first table, or a
+The V.6 checks lower the score but **never jail on their own**: an account they
+would push below 31 stops at 31. Only the signs in the first table, or a
 sanctions hold, can jail an account. This keeps real overseas companies on
 Watch instead of hidden.
 
