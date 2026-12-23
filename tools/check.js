@@ -2655,3 +2655,17 @@ for (const f of ['profile.js', 'app.js', 'admin.js', 'portal.js']) {
   const fn = st.slice(st.indexOf('async function addApplicationRows'), st.indexOf('async function updateAppStatus'));
   assert.ok(/is_part:\s*!!r\.is_part/.test(fn), 'addApplicationRows no longer sets is_part on every row, so keywords and parts together fail');
 }
+
+/* lists that can pass the database's 1000-row cap read in pages (2026-12-23):
+   at 1020 listing rows, To Review lost the 20 newest requests */
+{
+  const st = require('fs').readFileSync(require('path').join(__dirname, '..', 'store.js'), 'utf8');
+  const fnOf = n => st.slice(st.indexOf('async function ' + n), st.indexOf('\n}', st.indexOf('async function ' + n)));
+  for (const n of ['fetchApplications', 'fetchApproved', 'fetchGlobalDirectory', 'fetchGlobalParts'])
+    assert.ok(/allRows\(/.test(fnOf(n)), n + ' reads one request only, so rows past 1000 go missing');
+  const src = st.slice(st.indexOf('async function allRows'), st.indexOf('\n}', st.indexOf('async function allRows')) + 2);
+  const allRows = (0, eval)('(' + src.replace('async function allRows', 'async function') + ')');
+  const rows = Array.from({ length: 2345 }, (_, i) => i);
+  const build = () => ({ range: (a, b) => Promise.resolve({ data: rows.slice(a, b + 1), error: null }) });
+  allRows(build).then(r => assert.strictEqual(r.data.length, 2345, 'allRows lost rows past a page'));
+}

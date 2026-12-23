@@ -54,21 +54,34 @@ function appPriceYear(a){
 function appPriceLabel(a){ return (a && a.fee) ? a.fee : (appPrice(a) ? '$' + appPrice(a) + '/mo' : 'Free'); }
 
 /* ---- read ---- */
+/* The database hands back at most 1000 rows per request (PostgREST
+   max-rows), so a list that can pass that reads in pages. Applications passed
+   1000 on 2026-12-23 and the newest requests went missing from To Review.
+   build() must return a fresh query, ordered so the pages do not overlap. */
+async function allRows(build){
+  const out = [];
+  for(let from = 0; ; from += 1000){
+    const { data, error } = await build().range(from, from + 999);
+    if(error) return { data: out, error };
+    out.push(...(data || []));
+    if(!data || data.length < 1000) return { data: out, error: null };
+  }
+}
 async function fetchApplications(){
   if(!sb) return [];
   // oldest first, new listings join at the BOTTOM of the list
   // (earlier claims keep the higher permanent position)
   // secondary sort by id keeps rows from jumping when timestamps tie
-  const { data, error } = await sb.from('applications').select('*')
-    .order('created_at', { ascending:true }).order('id', { ascending:true });
-  if(error){ console.error('fetchApplications', error); return []; }
+  const { data, error } = await allRows(() => sb.from('applications').select('*')
+    .order('created_at', { ascending:true }).order('id', { ascending:true }));
+  if(error){ console.error('fetchApplications', error); return data || []; }
   return data || [];
 }
 async function fetchApproved(){
   if(!sb) return [];
   /* club keywords live in Search Clubs, never in the Directory (2026-10-28) */
-  const { data, error } = await sb.from('applications').select('*').eq('status','Approved').eq('is_club', false).eq('is_part', false)
-    .order('created_at', { ascending:true }).order('id', { ascending:true });
+  const { data, error } = await allRows(() => sb.from('applications').select('*').eq('status','Approved').eq('is_club', false).eq('is_part', false)
+    .order('created_at', { ascending:true }).order('id', { ascending:true }));
   if(error){ console.error('fetchApproved', error); return []; }
   return data || [];
 }
@@ -985,8 +998,8 @@ function forgetInvite(){ try{ localStorage.removeItem(INVITE_KEY); }catch(e){} }
    club keywords. */
 async function fetchGlobalDirectory(){
   if(!sb) throw new Error('no connection');
-  const { data, error } = await sb.from('applications').select('company, company_slug, company_handle, logo, keyword')
-    .eq('status', 'Approved').eq('paused', false).eq('is_club', false).eq('is_part', false).limit(3000);
+  const { data, error } = await allRows(() => sb.from('applications').select('company, company_slug, company_handle, logo, keyword')
+    .eq('status', 'Approved').eq('paused', false).eq('is_club', false).eq('is_part', false).order('id'));
   if(error) throw error;
   return (data || []).filter(r => r.keyword);
 }
@@ -995,8 +1008,8 @@ async function fetchGlobalDirectory(){
    Public columns only. */
 async function fetchGlobalParts(){
   if(!sb) throw new Error('no connection');
-  const { data, error } = await sb.from('applications').select('id, company, company_slug, company_handle, logo, keyword, website, phone, email, contact, description, badge, docs')
-    .eq('status', 'Approved').eq('paused', false).eq('is_part', true).limit(5000);
+  const { data, error } = await allRows(() => sb.from('applications').select('id, company, company_slug, company_handle, logo, keyword, website, phone, email, contact, description, badge, docs')
+    .eq('status', 'Approved').eq('paused', false).eq('is_part', true).order('id'));
   if(error) throw error;
   return (data || []).filter(r => r.keyword);
 }
@@ -1865,9 +1878,9 @@ async function fetchKeywordIndex(){
   if(KW_INDEX) return KW_INDEX;
   if(!sb) return [];
   try{
-    const { data, error } = await sb.from('applications')
+    const { data, error } = await allRows(() => sb.from('applications')
       .select('keyword, keyword_norm, company_slug, company')
-      .eq('status', 'Approved').eq('paused', false).eq('is_club', false).eq('is_part', false).limit(2000);
+      .eq('status', 'Approved').eq('paused', false).eq('is_club', false).eq('is_part', false).order('id'));
     if(error) throw error;
     const byNorm = new Map();
     for(const r of (data || [])){
