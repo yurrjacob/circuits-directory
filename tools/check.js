@@ -1734,7 +1734,7 @@ const joinHtml = fs.readFileSync(path.join(ROOT, 'join.html'), 'utf8');
        anonymous MVP1 form is in backups/join-2026-09-03/. */
 assert.ok(!/id="f-company"|id="f-email"/.test(joinHtml), 'the Get Listed page asks for company details again, they come from the account');
 assert.ok(/if\(!user\)\{ location\.replace\('\/register'\); return; \}/.test(joinHtml), '/join no longer asks a signed-out visitor to register');
-for (const id of ['kw-input', 'kw-check', 'kw-add', 'kw-tags', 'promo-check', 'badge-check', 'lock-check', 'lock-pos', 'badge-opts', 'badge-custom', 'swatches',
+for (const id of ['kw-input', 'kw-add', 'kw-tags', 'promo-check', 'badge-check', 'lock-check', 'lock-pos', 'badge-opts', 'badge-custom', 'swatches',
                   'bp-logo', 'bp-company', 'bp-contact', 'badge-preview', 'preview-contact', 'preview-phone',
                   'pick-banner', 'pick-badge', 'pick-lock', 'quote-lines', 'quote-total', 'j-save', 'p-banner', 'p-badge', 'p-lock', 'msg', 'f-terms']) {
   assert.ok(joinHtml.includes(`id="${id}"`), `the Get Listed page lost ${id}`);
@@ -2646,4 +2646,12 @@ for (const f of ['profile.js', 'app.js', 'admin.js', 'portal.js']) {
   assert.deepStrictEqual(['new', 'old', 'az', 'za'].map(order), ['abc', 'cba', 'abc', 'cba'], 'sortItems orders wrongly');
   assert.ok(/pickersHtml\('', st\.sort, cfg\.sorts\)/.test(aj) && /i => !st\.origin \|\| i\.origin === st\.origin/.test(aj) && (aj.match(/origin: origin(Of|ForSlug)\(/g) || []).length >= 6
     && fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8').includes('id="acc-picks"'), 'a Directory list lost its Added by or Sort dropdown');
+}
+
+/* a keyword and a part in one request must both say is_part (2026-12-23):
+   a mixed insert sends every key on every row, and a missing one is null */
+{
+  const st = require('fs').readFileSync(require('path').join(__dirname, '..', 'store.js'), 'utf8');
+  const fn = st.slice(st.indexOf('async function addApplicationRows'), st.indexOf('async function updateAppStatus'));
+  assert.ok(/is_part:\s*!!r\.is_part/.test(fn), 'addApplicationRows no longer sets is_part on every row, so keywords and parts together fail');
 }

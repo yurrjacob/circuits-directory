@@ -3338,7 +3338,6 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 .rq-kw i{font-style:normal;font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .rq-kw.warn{border-color:#f0c4bf;background:#fff7f6}
 .rq-kw button{width:24px;height:24px;border-radius:50%;border:0;cursor:pointer;font-size:.8rem;line-height:1;display:inline-flex;align-items:center;justify-content:center}
-.rq-yes{background:#e8f3d6;color:#3d6b00}.rq-yes:hover{background:#cde6a6}
 .rq-no{background:#f6f6f6;color:#8a1c12}.rq-no:hover{background:#fbe1de}
 .rq-kw button:disabled{opacity:.35;cursor:not-allowed}
 .rq-acts{display:flex;flex-direction:column;gap:6px;align-items:stretch}

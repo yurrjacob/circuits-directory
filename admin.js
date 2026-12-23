@@ -291,14 +291,14 @@ function renderQueue(box, rows, parts){
       const conflict = !parts && bannerConflict(k);
       const label = parts ? `<a class="part-no" href="/parts?q=${encodeURIComponent(k.keyword || '')}" target="_blank" rel="noopener" title="See who else lists it">${esc(k.keyword || 'none')}</a>` : esc(k.keyword || 'none');
       return `<span class="rq-kw${conflict ? ' warn' : ''}"${conflict ? ' title="This keyword already has a live sponsor banner"' : ''}>${label}${k.banner ? ' <i>banner</i>' : ''}${k.badge ? ' <i>badge</i>' : ''}
-        <button type="button" class="rq-yes" data-rq="yes" data-id="${esc(k.id)}" aria-label="Approve ${esc(k.keyword)}"${conflict ? ' disabled' : ''}>&#10003;</button><button type="button" class="rq-no" data-rq="no" data-id="${esc(k.id)}" aria-label="Deny ${esc(k.keyword)}">&#10005;</button></span>`;
+        <button type="button" class="rq-no" data-rq="no" data-id="${esc(k.id)}" aria-label="Deny ${esc(k.keyword)}">&#10005;</button></span>`;
     }).join('');
     const ids = list.map(k => k.id).join(',');
     return `<div class="rq-card">
       <span class="acc-av">${pic}</span>
       <div class="rq-main"><div class="rq-who"><b>${esc(name)}</b>${link}<span class="cell-muted">${esc(p.email || '')}</span>${botTag(p.company_slug, p.company_handle)}${sanctionHit(p) ? `<span class="sanc-flag" title="${esc('Terms section 7a: ' + sanctionHit(p) + '. Confirm the company is not in a sanctioned country or on a U.S. restricted-party list before approving.')}">Check sanctions</span>` : ''}</div>
         <div class="rq-kws">${chips}</div></div>
-      <div class="rq-acts"><button type="button" class="mini-btn green" data-rq="yes-all" data-ids="${esc(ids)}">Approve all ${list.length}</button>
+      <div class="rq-acts"><button type="button" class="mini-btn green" data-rq="yes-all" data-ids="${esc(ids)}" title="Puts every ${parts ? 'part' : 'keyword'} shown live. Remove one first with its &#10005;">Approve</button>
         <button type="button" class="mini-btn danger" data-rq="no-all" data-ids="${esc(ids)}">Deny all</button></div>
     </div>`;
   }).join('');
@@ -307,7 +307,6 @@ function renderQueue(box, rows, parts){
     box.addEventListener('click', async e => {
       const b = e.target.closest('[data-rq]'); if(!b || deciding) return;
       const act = b.dataset.rq, ids = act.endsWith('-all') ? b.dataset.ids.split(',') : [b.dataset.id];
-      if(act === 'yes') return approveApp(ids[0]);
       if(act === 'no') return rejectApp(ids[0]);
       if(act === 'yes-all'){
         deciding = true; b.disabled = true;
@@ -998,22 +997,26 @@ if(typeof document !== 'undefined' && document.addEventListener) document.addEve
 const ACC = { list: [], filter: 'all', q: '', origin: '', sort: 'new', sel: null, co: null, kws: [], parts: [], wired: false, busy: false };
 const KW_FREE = 10;
 const PART_FREE = 10;   // free part numbers per account, as on the parts form
-/* suspended and jailed accounts are listed in Jail, not here (2026-12-21) */
+/* every account, jailed and suspended included, with its safety score (2026-12-23) */
 const ACC_FILTERS = [
   ['all', 'All', () => true],
   ['unconfirmed', 'Unconfirmed', a => a.confirmed === false],
   ['nokw', 'No keywords', a => !a.kw_live],
   ['under10', 'Under 10 keywords', a => (a.kw_live || 0) < KW_FREE],
   ['new', 'New this week', a => isNew(a.created_at)],
-  ['pages', 'No account', a => !!a.page]];
+  ['pages', 'No account', a => !!a.page],
+  ['jailed', 'Jailed', a => accJailed(a)],
+  ['suspended', 'Suspended', a => !!a.suspended_at && !accJailed(a)]];
+const accJailed = a => { const r = BOT.get(a.user_id); return !!(r && r.status === 'jailed'); };
 /* "Added by": signed up, scraped or made by staff, as a dropdown beside the filters */
-const accLive = () => ACC.list.filter(a => !a.suspended_at && (!ACC.origin || originOf(a.user_id, a.company_slug, a.page) === ACC.origin));
+const accLive = () => ACC.list.filter(a => (!ACC.origin || originOf(a.user_id, a.company_slug, a.page) === ACC.origin));
 const accName = a => a.company_name || a.display_name || a.handle || 'No name';
 const accAvatar = a => isLogoUrl(a.logo) ? `<img src="${esc(a.logo)}" alt="">` : esc(accName(a).trim().slice(0, 1).toUpperCase() || '?');
 const accCur = () => ACC.list.find(x => x.user_id === ACC.sel);
 const accVal = id => { const i = $('acc-' + id); return i ? String(i.value || '').trim() : ''; };
 function accTags(a){
-  return [a.suspended_at ? '<span class="acc-tag bad">Suspended</span>' : '',
+  return [botTag(...(a.page ? [a.company_slug, a.handle] : [a.user_id])),
+    accJailed(a) ? '<span class="acc-tag bad">Jailed</span>' : a.suspended_at ? '<span class="acc-tag bad">Suspended</span>' : '',
     a.page ? '<span class="acc-tag">No account</span>' : a.confirmed === false ? '<span class="acc-tag warn">Unconfirmed</span>' : '',
     isNew(a.created_at) ? '<span class="acc-tag new">New</span>' : '',
     `<span class="acc-tag${a.kw_live ? ' ok' : ''}">${a.kw_live || 0} of ${KW_FREE} keywords</span>`].join('');
@@ -1055,7 +1058,7 @@ function renderAccountList(){
       <span class="acc-who"><b>${originIcon(originOf(a.user_id, a.company_slug, a.page))}${esc(accName(a))}</b><span>circuits.com/${esc(a.handle || '')}</span><span class="acc-tags">${accTags(a)}</span></span></button>`).join('')
     : '<div class="acc-empty">No account matches.</div>';
   $('acc-hint').textContent = live.length + ' accounts, ' + unconf.length + ' unconfirmed, '
-    + live.filter(a => !a.kw_live).length + ' with no keywords. Suspended ones are in Jail';
+    + live.filter(a => !a.kw_live).length + ' with no keywords, ' + live.filter(accJailed).length + ' jailed';
   Object.keys(MD).forEach(mdRender);   // origins are known now
 }
 async function openAccount(uid){

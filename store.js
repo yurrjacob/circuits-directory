@@ -294,7 +294,9 @@ async function addApplicationRows(rows){
   if(!sb) throw new Error('No connection');
   const out = rows.map(r => {
     const kw = r.is_part ? cleanPart(r.keyword) : cleanKw(r.keyword);   // a part number keeps its dashes and case
-    return Object.assign({}, r, { keyword: kw, keywords: kw ? [kw] : [], status: r.status || 'Pending' });
+    /* is_part on every row: a mixed insert sends every key on every row, and
+       a keyword row without it hit is_part's not-null as null (2026-12-23) */
+    return Object.assign({}, r, { keyword: kw, keywords: kw ? [kw] : [], status: r.status || 'Pending', is_part: !!r.is_part });
   });
   const { error } = await sb.from('applications').insert(out);
   if(error){ console.error('addApplicationRows', error); throw error; }
