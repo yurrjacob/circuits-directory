@@ -64,3 +64,8 @@ revoke execute on function public.save_site_checks(jsonb) from public, anon, aut
 --   admin_bot_scores adds page scores (status 'page'); admin_flagged_pages
 --   feeds Directory > Jail.
 -- First run: 94 accounts and 31 pages rescored, nobody newly jailed or held.
+
+-- Flipped 2026-12-23 as safety_score_flip: staff now see the safety score as
+-- 100 minus the warning points (100 clean, 30 or below jailed). The rules and
+-- the stored score stay in points; rescore_account's jail reason now reads
+-- "Safety score N of 100" with N = 100 - points. admin.js safe() flips the rest.
