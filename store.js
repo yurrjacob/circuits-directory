@@ -1153,6 +1153,13 @@ async function fetchBotScores(){
   return data || [];
 }
 /* staff: pages with no account that the safety checks flagged (tools/safety-checks.sql) */
+/* staff: an account's sign-in IPs with their countries (tools/staff-emails.sql) */
+async function fetchAccountIps(userId){
+  if(!sb) return [];
+  const { data, error } = await sb.rpc('admin_account_ips', { p_user: userId });
+  if(error){ console.error('fetchAccountIps', error); return []; }
+  return data || [];
+}
 async function fetchFlaggedPages(){
   if(!sb) return [];
   const { data, error } = await sb.rpc('admin_flagged_pages');
