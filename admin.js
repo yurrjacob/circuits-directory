@@ -117,7 +117,16 @@ const safeLvl = pts => pts >= 70 ? 'bad' : pts >= 40 ? 'warn' : '';
 /* the safety score beside every row in To Review (2026-12-22), looked up by
    user id, company slug or handle; a page nobody signed up for has none */
 const BOT = new Map();
-async function loadBotScores(){ BOT.clear(); for(const r of await fetchBotScores()) BOT.set(String(r.key).toLowerCase(), r); }
+async function loadBotScores(){
+  const [scores, geo] = await Promise.all([fetchBotScores(), fetchAccountGeo()]);
+  BOT.clear(); for(const r of scores) BOT.set(String(r.key).toLowerCase(), r);
+  GEO.clear(); for(const g of geo) GEO.set(g.user_id, g);
+}
+/* each account's sign-in countries (most used first) and IPs it shares with
+   other accounts, by user id (2026-12-25) */
+const GEO = new Map();
+const geoCc = uid => ((GEO.get(uid) || {}).countries || [])[0] || '';
+const geoShared = uid => (GEO.get(uid) || {}).shared || [];
 function botTag(...keys){
   const r = keys.filter(Boolean).map(k => BOT.get(String(k).toLowerCase())).find(Boolean);
   if(!r) return '<span class="bot-tag none" title="Not checked yet. The nightly rescan checks it">Not checked</span>';
@@ -1062,7 +1071,7 @@ function renderAccountList(){
   const rows = accShown();
   $('acc-list').innerHTML = rows.length ? rows.map(a => `<button type="button" class="acc-item${a.user_id === ACC.sel ? ' on' : ''}${a.suspended_at ? ' off' : ''}" data-acc-open="${esc(a.user_id)}" role="option" aria-selected="${a.user_id === ACC.sel}">
       <span class="acc-av">${accAvatar(a)}</span>
-      <span class="acc-who"><b>${originIcon(originOf(a.user_id, a.company_slug, a.page))}${esc(accName(a))}</b><span>circuits.com/${esc(a.handle || '')}</span><span class="acc-tags">${accTags(a)}</span></span></button>`).join('')
+      <span class="acc-who"><b>${originIcon(originOf(a.user_id, a.company_slug, a.page))}${flag(geoCc(a.user_id))}${esc(accName(a))}</b><span>circuits.com/${esc(a.handle || '')}</span><span class="acc-tags">${accTags(a)}</span></span></button>`).join('')
     : '<div class="acc-empty">No account matches.</div>';
   $('acc-hint').textContent = live.length + ' accounts, ' + unconf.length + ' unconfirmed, '
     + live.filter(a => !a.kw_live).length + ' with no keywords, ' + live.filter(accJailed).length + ' jailed';
@@ -2022,7 +2031,7 @@ function mdRender(id){
   host.querySelector('[data-md-filters]').innerHTML = st.filters.map(([k, label, fn]) =>
     `<button type="button" class="acc-chip${f[0] === k ? ' on' : ''}" data-md-f="${k}" aria-pressed="${f[0] === k}">${label} <b>${items.filter(fn).length}</b></button>`).join('');
   host.querySelector('[data-md-list]').innerHTML = shown.length ? shown.map(i => `<button type="button" class="acc-item${i.key === st.sel ? ' on' : ''}${i.off ? ' off' : ''}" data-md-open="${esc(i.key)}" role="option" aria-selected="${i.key === st.sel}">
-      ${avatarHtml(i.name, i.picKeys, i.pic)}<span class="acc-who"><b>${esc(i.name)}</b><span>${esc(i.sub || '')}</span><span class="acc-tags">${i.tags || ''}</span></span></button>`).join('')
+      ${avatarHtml(i.name, i.picKeys, i.pic)}<span class="acc-who"><b>${flag(i.cc)}${esc(i.name)}</b><span>${esc(i.sub || '')}</span><span class="acc-tags">${i.tags || ''}</span></span></button>`).join('')
     : '<div class="acc-empty">Nothing matches.</div>';
   const cur = items.find(i => i.key === st.sel);
   host.querySelector('[data-md-ed]').innerHTML = cur ? st.detail(cur) : `<div class="acc-empty">${esc(st.pick)}</div>`;
@@ -2030,7 +2039,7 @@ function mdRender(id){
 }
 /* the right side: a header, then titled tables */
 const mdHead = (i, href, acts) => `<div class="acc-head">${avatarHtml(i.name, i.picKeys, i.pic).replace('acc-av', 'acc-av acc-av-lg')}
-    <div class="acc-head-t"><h3>${esc(i.name)}</h3>${href ? `<p><a class="web-link" href="${esc(href)}" target="_blank" rel="noopener">circuits.com${esc(href)} &#8599;</a></p>` : ''}<div class="acc-tags">${i.tags || ''}</div></div>
+    <div class="acc-head-t"><h3>${flag(i.cc)}${esc(i.name)}</h3>${href ? `<p><a class="web-link" href="${esc(href)}" target="_blank" rel="noopener">circuits.com${esc(href)} &#8599;</a></p>` : ''}<div class="acc-tags">${i.tags || ''}</div></div>
     <div class="acc-head-acts">${acts || ''}</div></div>`;
 const mdTable = (title, note, heads, rows, empty) => `<section class="acc-card"><h4>${title}${note ? ' <span class="cell-muted">' + note + '</span>' : ''}</h4>
     ${rows.length ? `<div class="table-scroll"><table class="dash-table"><thead><tr>${heads.map(h => '<th>' + h + '</th>').join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>` : `<p class="cell-muted">${empty}</p>`}</section>`;
@@ -2166,13 +2175,17 @@ function suspendedItems(){
   const jailed = new Set(JAIL.list.filter(r => r.status === 'jailed').map(r => r.user_id));
   return ACC.list.filter(a => a.suspended_at && !jailed.has(a.user_id)).map(a => ({ key: 'sus:' + a.user_id, a, origin: originOf(a.user_id, a.company_slug, a.page), at: a.created_at, name: accName(a),
     sub: a.signin_email || 'circuits.com/' + (a.handle || ''), picKeys: [a.handle, a.company_slug], pic: a.logo,
-    tags: tag('Suspended', 'bad') + (a.page ? tag('No account') : ''), text: [accName(a), a.handle, a.signin_email].join(' ') }));
+    cc: geoCc(a.user_id), shared: geoShared(a.user_id),
+    tags: tag('Suspended', 'bad') + (a.page ? tag('No account') : '') + (geoShared(a.user_id).length ? tag('Shared IP', 'warn') : ''), text: [accName(a), a.handle, a.signin_email].join(' ') }));
 }
 const suspendedDetail = i => mdHead(i, i.a.handle ? '/' + i.a.handle : '', `<button type="button" class="mini-btn green" data-jail="reinstate" data-user="${esc(i.a.user_id)}">Reinstate</button>`)
   + `<section class="acc-card"><h4>Suspended by staff</h4><dl class="acc-facts">
       <div><dt>Since</dt><dd>${new Date(i.a.suspended_at).toLocaleDateString()}</dd></div><div><dt>Email</dt><dd>${esc(i.a.signin_email || 'none')}</dd></div>
       <div><dt>Joined</dt><dd>${new Date(i.a.created_at).toLocaleDateString()}</dd></div></dl>
-      <p class="cell-muted">Hidden from the site. The reason is in the Log.</p></section>`;
+      <p class="cell-muted">Hidden from the site. The reason is in the Log.</p></section>` + sharedIpCard(i.shared);
+/* sign-in IPs this account shares with other accounts, and who (2026-12-25) */
+const sharedIpCard = sh => !(sh && sh.length) ? '' : `<section class="acc-card"><h4>Shared sign-in IPs <span class="cell-muted">used by more than one account</span></h4>
+    <ul class="acc-ips">${sh.map(x => `<li><code>${esc(x.ip)}</code> ${x.country ? flag(x.country) + esc(ccName(x.country)) : 'not placed yet'}: also ${(x.others || []).map(h => `<a href="/${esc(h)}" target="_blank" rel="noopener">${esc(h)}</a>`).join(', ')}</li>`).join('')}</ul></section>`;
 async function reloadJail(){
   const host = $('md-jail'); if(!host) return;
   [JAIL.list, JAIL.pages] = await Promise.all([fetchFlaggedAccounts(), fetchFlaggedPages()]);
@@ -2188,14 +2201,15 @@ async function reloadJail(){
     start: 'jailed', placeholder: 'Search name, email or reason', pick: 'Pick an account on the left to see why it was flagged.',
     items: () => JAIL.list.filter(r => r.status !== 'clear').map(r => {
       const [label, cls] = JAIL_STATUS[r.status] || [r.status, ''];
-      return { key: r.user_id, r, origin: originOf(r.user_id), at: r.created_at, name: r.company_name || r.display_name || r.handle || 'No name', sub: r.email || '', picKeys: [r.handle],
-        tags: tag('Safety ' + safe(r.score), safeLvl(r.score)) + tag(label, cls) + (r.sanctions ? tag('Sanctions', 'bad') : ''),
+      const shared = geoShared(r.user_id);
+      return { key: r.user_id, r, shared, cc: geoCc(r.user_id), origin: originOf(r.user_id), at: r.created_at, name: r.company_name || r.display_name || r.handle || 'No name', sub: r.email || '', picKeys: [r.handle],
+        tags: tag('Safety ' + safe(r.score), safeLvl(r.score)) + tag(label, cls) + (r.sanctions ? tag('Sanctions', 'bad') : '') + (shared.length ? tag('Shared IP', 'warn') : ''),
         text: [r.company_name, r.display_name, r.handle, r.email, ...(r.reasons || []), r.sanctions].join(' ') };
     }).concat(suspendedItems(), (JAIL.pages || []).map(pg => ({ key: 'page:' + pg.slug, pg, origin: originForSlug(pg.slug), at: pg.created_at, name: pg.name || pg.slug, sub: 'circuits.com/' + (pg.handle || pg.slug), picKeys: [pg.handle, pg.slug],
       tags: tag('Safety ' + safe(pg.score), safeLvl(pg.score)) + tag('No account') + (pg.sanctions ? tag(pg.sanctions_hold ? 'Sanctions hold' : 'Sanctions', 'bad') : '') + (pg.suspended ? tag('Hidden', 'bad') : ''),
       text: [pg.name, pg.slug, pg.handle, ...(pg.reasons || []), pg.sanctions].join(' ') }))),
     sorts: [['score', 'Lowest safety first', (a, b) => (b.r ? b.r.score : b.pg ? b.pg.score : -1) - (a.r ? a.r.score : a.pg ? a.pg.score : -1)]],
-    filters: [['jailed', 'Jailed', i => i.r && i.r.status === 'jailed'], ['suspended', 'Suspended', i => !!i.a], ['sanctions', 'Sanctions', i => (i.r && !!i.r.sanctions) || (i.pg && !!i.pg.sanctions)], ['pages', 'Pages', i => !!i.pg],
+    filters: [['jailed', 'Jailed', i => i.r && i.r.status === 'jailed'], ['suspended', 'Suspended', i => !!i.a], ['sanctions', 'Sanctions', i => (i.r && !!i.r.sanctions) || (i.pg && !!i.pg.sanctions)], ['pages', 'Pages', i => !!i.pg], ['sharedip', 'Shared IP', i => !!(i.shared && i.shared.length)],
       ['watch', 'Watch', i => i.r && i.r.status === 'watch'], ['low', 'Low flags', i => i.r && i.r.status === 'flagged'], ['all', 'All', () => true]],
     detail: i => {
       if(i.a) return suspendedDetail(i);
@@ -2212,7 +2226,7 @@ async function reloadJail(){
       return mdHead(i, r.handle ? '/' + r.handle : '', acts)
         + `<section class="acc-card"><h4>Safety score ${safe(r.score)} <span class="cell-muted">out of 100, 100 is clean, jail at 30 or below</span></h4>
             ${(r.reasons || []).length ? `<ul class="jail-reasons">${r.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="cell-muted">No bot signals.</p>'}
-            ${r.sanctions ? `<p class="jail-sanc${hold ? ' hold' : ''}"><b>Sanctions ${hold ? 'hold' : 'review'}:</b> ${esc(r.sanctions.replace(/^(hold|review): /, ''))}</p>` : ''}</section>
+            ${r.sanctions ? `<p class="jail-sanc${hold ? ' hold' : ''}"><b>Sanctions ${hold ? 'hold' : 'review'}:</b> ${esc(r.sanctions.replace(/^(hold|review): /, ''))}</p>` : ''}</section>${sharedIpCard(i.shared)}
           <section class="acc-card"><h4>Account</h4><dl class="acc-facts">
             <div><dt>Email</dt><dd>${esc(r.email || 'none')}</dd></div><div><dt>Joined</dt><dd>${new Date(r.created_at).toLocaleDateString()}</dd></div>
             <div><dt>Confirmed</dt><dd>${r.confirmed === false ? 'No' : 'Yes'}</dd></div><div><dt>Status</dt><dd>${(JAIL_STATUS[r.status] || [r.status])[0]}</dd></div></dl></section>`;
