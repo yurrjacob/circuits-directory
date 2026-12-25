@@ -125,3 +125,29 @@ begin
 end $$;
 revoke execute on function public.admin_account_ips(uuid) from public, anon;
 grant execute on function public.admin_account_ips(uuid) to authenticated;
+
+-- Directory lists (2026-12-25): each account's sign-in countries, most used
+-- first, for a flag beside its name; and every sign-in IP it shares with
+-- another account, with who else uses it, for Jail. Staff only.
+create or replace function public.admin_account_geo()
+returns table(user_id uuid, countries text[], shared jsonb)
+language plpgsql stable security definer set search_path to 'public' as $$
+begin
+  if not is_staff() then raise exception 'staff only'; end if;
+  return query
+  with ips as (select distinct a.user_id, a.ip from account_ips() a),
+  geo as (select i.user_id, i.ip, g.country from ips i left join ip_geo g on g.ip = i.ip),
+  multi as (select ip from ips group by ip having count(distinct ips.user_id) > 1),
+  sh as (
+    select g.user_id, jsonb_agg(jsonb_build_object('ip', g.ip, 'country', g.country,
+             'others', (select jsonb_agg(coalesce(p.handle, o.user_id::text) order by p.handle)
+                          from ips o left join profiles p on p.user_id = o.user_id
+                         where o.ip = g.ip and o.user_id <> g.user_id)) order by g.ip) shared
+      from geo g where g.ip in (select ip from multi) group by g.user_id),
+  cc as (select g.user_id, array_agg(g.country order by n desc, g.country) countries
+           from (select geo.user_id, geo.country, count(*) n from geo where geo.country is not null group by 1, 2) g group by g.user_id)
+  select coalesce(cc.user_id, sh.user_id), coalesce(cc.countries, '{}'), coalesce(sh.shared, '[]'::jsonb)
+    from cc full join sh on sh.user_id = cc.user_id;
+end $$;
+revoke execute on function public.admin_account_geo() from public, anon;
+grant execute on function public.admin_account_geo() to authenticated;
