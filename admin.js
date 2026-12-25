@@ -1068,6 +1068,17 @@ function renderAccountList(){
     + live.filter(a => !a.kw_live).length + ' with no keywords, ' + live.filter(accJailed).length + ' jailed';
   Object.keys(MD).forEach(mdRender);   // origins are known now
 }
+/* sign-in IPs and their countries, under Login (2026-12-25). Countries come
+   from the nightly IP table, so a brand new IP says "not placed yet". */
+async function paintAccountIps(){
+  const dd = $('acc-ips'); if(!dd) return;
+  const uid = dd.dataset.uid, rows = await fetchAccountIps(uid);
+  if(!$('acc-ips') || $('acc-ips').dataset.uid !== uid) return;   // another account was opened meanwhile
+  if(!rows.length){ dd.textContent = 'No sign-ins recorded'; return; }
+  const by = {}; rows.forEach(r => { const c = r.country || 'not placed yet'; by[c] = (by[c] || 0) + 1; });
+  dd.innerHTML = '<b>' + Object.entries(by).sort((x, y) => y[1] - x[1]).map(([c, n]) => esc(c) + (n > 1 ? ' (' + n + ')' : '')).join(', ') + '</b>'
+    + '<ul class="acc-ips">' + rows.map(r => `<li><code>${esc(r.ip)}</code> ${esc(r.country || 'not placed yet')} <span class="cell-muted">${r.seen ? new Date(r.seen).toLocaleDateString() : ''}</span></li>`).join('') + '</ul>';
+}
 async function openAccount(uid){
   const a = ACC.list.find(x => x.user_id === uid); if(!a) return;
   ACC.sel = uid; ACC.co = null; ACC.kws = []; ACC.parts = [];
@@ -1080,6 +1091,7 @@ async function openAccount(uid){
     ACC.parts = (kws || []).filter(k => k.keyword && !k.is_club && k.is_part);
   }
   renderAccountEditor(a);
+  paintAccountIps();
 }
 function renderAccountEditor(a){
   const co = ACC.co || {}, ed = $('acc-editor');
@@ -1126,6 +1138,7 @@ ${a.page ? `
       <div><dt>Joined</dt><dd>${new Date(a.created_at).toLocaleDateString()}</dd></div>
       <div><dt>Last sign-in</dt><dd>${a.last_sign_in ? new Date(a.last_sign_in).toLocaleString() : 'Never'}</dd></div>
       <div><dt>Password</dt><dd>Hidden. Only the owner can set it.</dd></div>
+      <div class="acc-ips-row"><dt>Signs in from</dt><dd id="acc-ips" data-uid="${esc(a.user_id)}">Loading…</dd></div>
     </dl>
     <div class="acc-grid acc-grid-2">
       <label class="acc-f"><span>Username (circuits.com address)</span><span class="acc-handle"><i>circuits.com/</i><input id="acc-handle" type="text" value="${esc(a.handle || '')}" spellcheck="false" autocomplete="off"></span></label>

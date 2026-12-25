@@ -3404,3 +3404,7 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 .bot-tag.warn{background:#fff6e0;border-color:#f3d28a;color:#8a5a00}
 .bot-tag.bad{background:#fde8e6;border-color:#f4b7b1;color:#b3261e}
 .bot-tag.none{color:#6b7280}
+/* Manage Accounts, Login: sign-in IPs and countries (2026-12-25) */
+.acc-ips{list-style:none;margin:6px 0 0;padding:0;font-size:.8rem;line-height:1.6}
+.acc-ips code{font-size:.78rem;background:#f2f4f7;border-radius:4px;padding:0 5px;margin-right:4px}
+.acc-ips-row{grid-column:1/-1}
