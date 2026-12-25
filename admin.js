@@ -1068,6 +1068,11 @@ function renderAccountList(){
     + live.filter(a => !a.kw_live).length + ' with no keywords, ' + live.filter(accJailed).length + ' jailed';
   Object.keys(MD).forEach(mdRender);   // origins are known now
 }
+/* a country's flag from assets/flags (flag-icons, MIT), as images because
+   Windows shows flag emoji as two letters (2026-12-25) */
+const flag = cc => /^[A-Za-z]{2}$/.test(cc || '') ? `<img class="flag" src="/assets/flags/${cc.toLowerCase()}.svg" alt="" width="18" height="14" loading="lazy" onerror="this.remove()">` : '';
+let ccNames = null;
+const ccName = cc => { try{ ccNames = ccNames || new Intl.DisplayNames(['en'], { type: 'region' }); return ccNames.of(String(cc).toUpperCase()) || cc; }catch(e){ return cc; } };
 /* sign-in IPs and their countries, under Login (2026-12-25). Countries come
    from the nightly IP table, so a brand new IP says "not placed yet". */
 async function paintAccountIps(){
@@ -1075,9 +1080,10 @@ async function paintAccountIps(){
   const uid = dd.dataset.uid, rows = await fetchAccountIps(uid);
   if(!$('acc-ips') || $('acc-ips').dataset.uid !== uid) return;   // another account was opened meanwhile
   if(!rows.length){ dd.textContent = 'No sign-ins recorded'; return; }
-  const by = {}; rows.forEach(r => { const c = r.country || 'not placed yet'; by[c] = (by[c] || 0) + 1; });
-  dd.innerHTML = '<b>' + Object.entries(by).sort((x, y) => y[1] - x[1]).map(([c, n]) => esc(c) + (n > 1 ? ' (' + n + ')' : '')).join(', ') + '</b>'
-    + '<ul class="acc-ips">' + rows.map(r => `<li><code>${esc(r.ip)}</code> ${esc(r.country || 'not placed yet')} <span class="cell-muted">${r.seen ? new Date(r.seen).toLocaleDateString() : ''}</span></li>`).join('') + '</ul>';
+  const by = {}; rows.forEach(r => { const c = r.country || ''; by[c] = (by[c] || 0) + 1; });
+  const place = c => c ? flag(c) + esc(ccName(c)) : 'not placed yet';
+  dd.innerHTML = '<b>' + Object.entries(by).sort((x, y) => y[1] - x[1]).map(([c, n]) => place(c) + (n > 1 ? ' (' + n + ')' : '')).join(', ') + '</b>'
+    + '<ul class="acc-ips">' + rows.map(r => `<li><code>${esc(r.ip)}</code> ${place(r.country)} <span class="cell-muted">${r.seen ? new Date(r.seen).toLocaleDateString() : ''}</span></li>`).join('') + '</ul>';
 }
 async function openAccount(uid){
   const a = ACC.list.find(x => x.user_id === uid); if(!a) return;
@@ -1837,7 +1843,7 @@ function drawAccountMap(){
   <div class="amap-legend"><span>1</span><i style="background:linear-gradient(90deg,${RAMP.join(',')})"></i><span>${max}</span><span class="cell-muted">accounts</span></div>`;
   const ranked = Object.entries(count).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   list.innerHTML = ranked.map(([c, n]) => `<button type="button" class="amap-row${MAP.pick === c ? ' on' : ''}" data-cc="${c}">
-      <span class="amap-name">${esc(d.names[c] || c)}</span><span class="amap-bar"><i style="width:${Math.max(4, n / max * 100)}%"></i></span><b>${n}</b></button>`).join('')
+      <span class="amap-name">${flag(c)}${esc(d.names[c] || c)}</span><span class="amap-bar"><i style="width:${Math.max(4, n / max * 100)}%"></i></span><b>${n}</b></button>`).join('')
     + (how.unknown ? `<div class="amap-row amap-unknown"><span class="amap-name">Unknown</span><span class="amap-bar"></span><b>${how.unknown}</b></div>` : '');
   const who = MAP.pick ? rows.filter(r => r.code === MAP.pick) : [];
   note.innerHTML = `${rows.length} accounts${MAP.jailed ? '' : ' (jailed left out)'}. Placed by address ${how.address || 0}, sign-in IP ${how.IP || 0}, phone ${how.phone || 0}, web domain ${how.domain || 0}; unknown ${how.unknown || 0}.`
