@@ -514,18 +514,16 @@ function personRow(r, pending){
   return `<tr class="${pending ? 'row-waiting' : ''}">
       <td><a href="/${esc(r.c.handle || r.c.slug)}" target="_blank" rel="noopener">${esc(r.c.name)}</a><br><span class="cell-muted">${esc(r.c.college_name || '')}</span>${pending ? ' ' + botTag(r.c.slug, r.c.handle) : ''}</td>
       ${whoCell(p.name || p.handle, '<b>' + esc(p.name || p.handle) + '</b>', '', [p.handle])}
-      <td>Team Member</td>
+      <td>${esc(p.role || 'Team Member')}</td>
       <td class="cell-muted">${clubEmails[r.c.slug + ':' + p.id] ? `<a href="mailto:${esc(clubEmails[r.c.slug + ':' + p.id])}">${esc(clubEmails[r.c.slug + ':' + p.id])}</a>` : 'none'}</td>
-      <td>${p.handle ? `<a href="/${esc(p.handle)}" target="_blank" rel="noopener">circuits.com/${esc(p.handle)}</a>` : '<span class="cell-muted">none, named only</span>'}</td>
-      <td>${p.confirmed ? '<b>Yes</b>' : '<span class="cell-muted">No</span>'}</td>
-      <td class="row-actions">
-        ${pending ? `<button class="mini-btn green" onclick="approvePersonUI('${k}')">Approve</button><button class="mini-btn" onclick="denyPersonUI('${k}')">Deny</button>`
-          : `<button class="mini-btn" onclick="denyPersonUI('${k}')">Unapprove</button>`}
-        <button class="mini-btn danger" onclick="removePersonUI('${k}')">Remove</button></td></tr>`;
+      <td>${p.confirmed ? '<b>Yes</b>' : p.handle && p.confirmed === false ? '<span class="cell-muted">Invite sent</span>' : '<span class="cell-muted">Added by owner</span>'}</td>
+      <td class="row-actions"><button class="mini-btn danger" onclick="removePersonUI('${k}')">Remove</button></td></tr>`;
 }
+/* no approval for team members (Jacob, 2026-12-26): the panel went; the
+   emails still load for each project's Team members table */
 async function renderClubPeople(){
-  const body = $('cp-body'), pend = $('cp-pending-body'); if(!pend) return;
   try{ clubEmails = await fetchClubEmails(allClubs.map(c => c.slug)); }catch(e){ clubEmails = {}; }
+  const body = $('cp-body'), pend = $('cp-pending-body'); if(!pend) return;
   const rows = clubPeopleRows();
   const waiting = rows.filter(r => r.p.status === 'Pending' || r.p.status === 'Denied');
   const live = rows.filter(r => !r.p.status || r.p.status === 'Approved');
@@ -1975,7 +1973,7 @@ function reviewCounts(){
     parts: partsPending().length,
     employment: allJobs.filter(j => jobState(j) === 'Awaiting approval').length
       + allRecruits.filter(r => r.talent_listed && r.talent_status === 'Pending').length,
-    clubapps: allClubs.filter(c => c.club_status === 'Pending').length,
+    clubapps: allClubs.filter(c => c.club_status === 'Pending').length + allClubs.filter(c => c.program && !c.program_ok).length,
     rjail: jailWaiting().length
   };
 }
@@ -2132,7 +2130,7 @@ function projectDetail(i){
     + (c.club_status === 'Approved' ? mdTable('Edit details', '', ['Organization', 'Circuits URL', 'Contact', 'Email', 'Phone', 'Website', 'Applied', 'Project Badge', 'State', 'Actions'], [clubAppRow(c, false)], '') : '')
     + mdTable('Badge', '', ['Project', 'Badge', 'Preview', 'Status', 'Actions'], [projectBadgeRow(c)], '')
     + mdTable('Keywords', kws.length + ' live', ['Project', 'Keyword', 'Banner', 'Badge', 'Lock', 'Actions'], sortRows(kws, 'keyword').map(extrasRow), 'No live keywords.')
-    + mdTable('Team members', team.length + '', ['Organization', 'Name', 'Role', 'Email', 'Profile URL', 'Confirmed', 'Actions'], team.map(r => personRow(r, r.p.status === 'Pending' || r.p.status === 'Denied')), 'No team members yet.')
+    + mdTable('Team members', team.length + '', ['Organization', 'Name', 'Role', 'Email', 'Confirmed', 'Actions'], team.map(r => personRow(r, false)), 'No team members yet.')
     + mdTable('Showcase', builds.length + ' build' + (builds.length === 1 ? '' : 's'), ['Build', '# of Parts', 'Shown', 'Actions'], builds.map(showcaseRow), 'No showcase builds yet.');
 }
 function renderDirProjects(){

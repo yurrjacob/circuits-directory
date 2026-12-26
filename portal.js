@@ -1787,7 +1787,8 @@ function wireClubFields(c){
   renderInvites(c);
 }
 /* ---- Members & Officers (Jacob, 2026-10-28) ----
-   Name, Email Address, Profile URL (and Officer Title), Confirmed. Each
+   Name, Email Address, Role, Confirmed (Jacob, 2026-12-26: no Profile URL,
+   no approval; a team member is listed as soon as the project saves). Each
    person carries an id; their email lives in club_emails under that id,
    never on the public club page. Confirmed and the approval status are set
    by the invite link and by Circuits.com, and the database keeps them. */
@@ -1799,9 +1800,11 @@ async function loadPeople(c){
 }
 function peopleState(p){
   /* confirmed false is an invite still waiting on the person (2026-12-01) */
-  const conf = p.confirmed ? '<span class="pp-pill pp-yes">Yes</span>' : p.confirmed === false && p.handle ? '<span class="pp-pill pp-no">Invite sent</span>' : '<span class="pp-pill pp-no">No</span>';
-  const st = !p.id || !p.saved ? '' : p.status === 'Pending' ? '<span class="pp-st">Awaiting approval</span>' : p.status === 'Denied' ? '<span class="pp-st pp-st-bad">Not approved</span>' : '<span class="pp-st pp-st-ok">Approved</span>';
-  return conf + st;
+  /* Yes: they joined through the invite link. Invite sent: waiting on them.
+     Otherwise you added them by name, which needs nothing more. */
+  return p.confirmed ? '<span class="pp-pill pp-yes">Yes</span>'
+    : p.confirmed === false && p.handle ? '<span class="pp-pill pp-no">Invite sent</span>'
+    : '<span class="cell-muted">Added by you</span>';
 }
 function renderPeople(key, items, slug){
   const box = el('f-' + key); if(!box) return;
@@ -1810,11 +1813,11 @@ function renderPeople(key, items, slug){
     .map(x => Object.assign({}, x, { saved: true, email: (x.id && PEOPLE.emails[slug + ':' + x.id]) || '' }));
   box.__list = list;
   const draw = () => {
-    box.innerHTML = (list.length ? `<div class="pp-wrap"><table class="pp-table"><thead><tr><th>${L} Name</th><th>${L} Email Address</th><th>${L} Profile URL</th><th>Confirmed</th><th><span class="sr-only">Remove</span></th></tr></thead><tbody>`
+    box.innerHTML = (list.length ? `<div class="pp-wrap"><table class="pp-table"><thead><tr><th>${L} Name</th><th>${L} Email Address</th><th>${L} Role</th><th>Confirmed</th><th><span class="sr-only">Remove</span></th></tr></thead><tbody>`
       + list.map((p, i) => `<tr>
         <td><input type="text" data-i="${i}" data-f="name" maxlength="120" value="${escapeHtml(p.name || '')}" placeholder="Jane Doe" aria-label="${L} name ${i + 1}" autocomplete="off"></td>
         <td><input type="email" data-i="${i}" data-f="email" maxlength="200" value="${escapeHtml(p.email || '')}" placeholder="jane@college.edu" aria-label="${L} email address ${i + 1}" autocomplete="off"></td>
-        <td><span class="pp-url"><span>circuits.com/</span><input type="text" data-i="${i}" data-f="handle" maxlength="40" value="${escapeHtml(p.handle || '')}" placeholder="jane" aria-label="${L} profile URL ${i + 1}" autocomplete="off" spellcheck="false"></span></td>
+        <td><input type="text" data-i="${i}" data-f="role" maxlength="80" value="${escapeHtml(p.role || '')}" placeholder="Firmware lead" aria-label="${L} role ${i + 1}" autocomplete="off"></td>
         <td class="pp-state">${peopleState(p)}</td>
         <td><button type="button" class="mini-btn" data-del="${i}">Remove</button></td></tr>`).join('') + '</tbody></table></div>'
       : `<p class="cb-empty">No ${L.toLowerCase()}s yet. Add one here, or send the ${L} Invite Link.</p>`)
@@ -1832,7 +1835,7 @@ function renderPeople(key, items, slug){
 function collectPeople(key){
   return ((el('f-' + key) && el('f-' + key).__list) || []).map(p => {
     if(!p.id) p.id = newPersonId();
-    const out = { id: p.id, handle: cleanHandle(p.handle), name: String(p.name || '').trim(), email: String(p.email || '').trim() };
+    const out = { id: p.id, handle: cleanHandle(p.handle), name: String(p.name || '').trim(), role: String(p.role || '').trim().slice(0, 80), email: String(p.email || '').trim() };
     return out;
   }).filter(p => p.handle || p.name || p.email);
 }

@@ -333,7 +333,8 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     assert.ok(/if\(isClub\) html \+= projectBuildHtml\(\(projects \|\| \[\]\)[^;]*\) \+ officersHtml\(co\);/.test(pf) && /section\('Pictures and videos', media/.test(pf) && /section\('Parts used', partsTableHtml/.test(pf), 'the project page is not About, then the build (pictures and videos, documents, parts), then Team Members');
     assert.ok(/isClub \? projectHeroHtml\(co[,)]/.test(pf) && /Share this project<\/h2>/.test(pf) && /<h2 class="pf-sec-h">Get in touch<\/h2>\s*\$\{emailCta\}/.test(pf) && !/isClub \? `<h2 class="pf-sec-h">Share this project/.test(pf), 'the project page lost its Get in touch box (the company one) or its Share this project box');
     assert.ok(/section\(`Team Members \\u00b7 \$\{members\.length\}`/.test(pf) && !/<details class="pf-members-dd"/.test(pf) && !/<a class="web-link" href="\$\{handleLink\(m\.handle\)\}">/.test(pf) && !/function membersHtml/.test(pf) && !/founder-role[^\n]*Officer/.test(pf), 'the project page does not list Team Members as linked names, or officer cards are back');
-    assert.ok(/function livePeople\(list\)[\s\S]{0,200}!t\.status \|\| t\.status === 'Approved'/.test(pf), 'people waiting for approval show on the club page');
+    /* no approval for team members (Jacob, 2026-12-26): only a pending account invite stays off */
+    assert.ok(/function livePeople\(list\)[\s\S]{0,400}!\(t\.handle && t\.confirmed === false\)/.test(pf) && /pf-member-role/.test(pf), 'the project page shows unaccepted invites, or lost team member roles');
   }
   /* follow-up emails (Jacob, 2026-10-30): the confirm reminder mails only the account behind a nudge row */
   {
@@ -440,13 +441,14 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   {
     const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8'), pj = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8'), aj = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
     const st = fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8'), wc = fs.readFileSync(path.join(ROOT, 'welcome.html'), 'utf8'), pf = fs.readFileSync(path.join(ROOT, 'profile.js'), 'utf8');
-    assert.ok(/<th>\$\{L\} Name<\/th><th>\$\{L\} Email Address<\/th><th>\$\{L\} Profile URL<\/th><th>Confirmed<\/th>/.test(pj) && /const L = 'Team Member';/.test(pj), 'the Team Members box lost Name, Email Address, Profile URL or Confirmed');
+    assert.ok(/<th>\$\{L\} Name<\/th><th>\$\{L\} Email Address<\/th><th>\$\{L\} Role<\/th><th>Confirmed<\/th>/.test(pj) && /const L = 'Team Member';/.test(pj), 'the Team Members box lost Name, Email Address, Role or Confirmed');
     /* emails are private: never in the public team or members lists */
     assert.ok(!/fields\.team =/.test(pj) && /fields\.members = members\.map\(\(\{ email, \.\.\.p \}\) => p\);/.test(pj) && /if\(clubPage && fields\.members && PT\.peopleEmails\)\{\s*const e3 = await saveClubEmails\(PT\.slug, PT\.peopleEmails\);/.test(pj), 'team member emails would be written onto the public project page, or are not saved with the project (2026-12-01 fix)');
     assert.ok(/from\('club_emails'\)/.test(st) && !/club_emails'\)\.select\('\*'\)/.test(st), 'club emails are not read from club_emails, or with select(*)');
     assert.ok(/id="wc-pill-t"/.test(wc) && /textContent = 'Team Membership Confirmed';/.test(wc) && !/Officer/.test(wc.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '')) && /'Welcome ' \+ info\.name/.test(wc) && /class="wc-club-go wc-club-link" href=[^>]*>View Project Page</.test(wc), 'the invite landing is not Team Membership Confirmed, Welcome <project>, View Project Page');
     assert.ok(/if\(t\)\{ sub\.hidden = true; await acceptPendingInvite\(user, t, info\); return; \}/.test(wc) && /body\.wc-invite \.wc-lede,body\.wc-invite \.wc-wrap-cards\{display:none\}/.test(fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')), 'the invite landing still shows the address line, the free line or the start cards');
-    assert.ok(/id="cp-pending-body"/.test(ph) && (ph.match(/<th>Organization<\/th><th>Name<\/th><th>Role<\/th><th>Email<\/th><th>Profile URL<\/th><th>Confirmed<\/th><th>Actions<\/th>/g) || []).length === 1 && /\['Organization', 'Name', 'Role', 'Email', 'Profile URL', 'Confirmed', 'Actions'\], team\.map\(/.test(aj), 'Project Admin Team Members is not waiting and live boxes (no Badge column since 2026-12-18)');
+    /* no approval and no Profile URL for team members (Jacob, 2026-12-26) */
+    assert.ok(!/id="cp-pending-body"/.test(ph) && /\['Organization', 'Name', 'Role', 'Email', 'Confirmed', 'Actions'\], team\.map\(/.test(aj) && !/onclick="approvePersonUI/.test(aj), 'Project Admin still asks staff to approve team members, or shows a Profile URL column');
     assert.ok(/function personBadgeDefault\(r\)\{ return r\.c\.name \|\| 'Team Member'; \}/.test(aj), 'a team member badge no longer falls back to the project name');
     assert.ok(/const live = p => p && \(!p\.status \|\| p\.status === 'Approved'\) && p\.confirmed !== false;/.test(st), 'a person waiting for approval, or who has not accepted the invite, would carry a badge');
     assert.ok(/r\.badge \|\| r\.role \|\| 'Officer'/.test(pf), 'the officer badge ignores the badge staff set');
@@ -2279,7 +2281,7 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
       clubs: 'profiles', clubapps: 'review', activity: 'activity' }, 'an admin sub-tab sits in the wrong group'); }
   assert.deepStrictEqual([...ph.matchAll(/class="adm-tab adm-club" data-adm="([a-z]+)"/g)].map(m => m[1]), ['clubs', 'clubapps'], 'the project sub-tabs are not Projects (Directory) and Projects (To Review)');
   /* 3-tab layout (2026-12-21): the panels of the old sub-tabs sit in the tab that replaced them */
-  for(const [panel, tab] of [['Manage Accounts', 'companies'], ['Project Keywords', 'clubapps'], ['Team Members To Approve', 'clubapps'], ['Project Upgrades', 'clubapps'], ['Projects', 'clubs'], ['Live Parts', 'dparts'], ['Hiring', 'djobs'], ['Jail', 'jail'], ['Talent Board', 'employment'], ['Jobs', 'employment'], ['Send a Notification', 'messages'], ['Where Accounts Are', 'map'], ['What People Search For', 'searches']]){
+  for(const [panel, tab] of [['Manage Accounts', 'companies'], ['Project Keywords', 'clubapps'], ['Project Upgrades', 'clubapps'], ['Projects', 'clubs'], ['Live Parts', 'dparts'], ['Hiring', 'djobs'], ['Jail', 'jail'], ['Talent Board', 'employment'], ['Jobs', 'employment'], ['Send a Notification', 'messages'], ['Where Accounts Are', 'map'], ['What People Search For', 'searches']]){
     const at = ph.indexOf('<h2>' + panel + '</h2>', ph.indexOf('class="adm-tabs"')), open = ph.lastIndexOf(' data-adm="', at);
     assert.ok(at > 0 && ph.startsWith(' data-adm="' + tab + '"', open), panel + ' is not inside the ' + tab + ' tab');
   }

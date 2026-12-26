@@ -353,7 +353,9 @@ function projectBuildHtml(p){
 /* who shows on the club page: approved people, and everyone listed before
    approvals existed (no status). Pending and denied stay off. */
 function livePeople(list){
-  return (Array.isArray(list) ? list : []).filter(t => t && ((t.name || '').trim() || (t.handle || '').trim()) && (!t.status || t.status === 'Approved') && t.confirmed !== false);   // an invite not yet accepted stays off (2026-12-01)
+  /* no approval (2026-12-26): everyone the project lists shows, except an
+     invite to an account not yet accepted (2026-12-01) and anyone staff denied before */
+  return (Array.isArray(list) ? list : []).filter(t => t && ((t.name || '').trim() || (t.handle || '').trim()) && t.status !== 'Denied' && !(t.handle && t.confirmed === false));
 }
 /* Team Members (2026-11-27; it was Officers & Members): every approved team
    member by name. Officers are gone. */
@@ -363,7 +365,7 @@ function officersHtml(co){
   /* a plain list, no dropdown (2026-12-01); names only, no links: team
      members do not get pages of their own (Jacob, 2026-12-18) */
   return section(`Team Members \u00b7 ${members.length}`, `<ul class="pf-members-list">${members.map(m =>
-        `<li>${escapeHtml((m.name || m.handle || '').trim())}</li>`).join('')}</ul>`, ' id="officers"');
+        `<li>${escapeHtml((m.name || m.handle || '').trim())}${(m.role || '').trim() ? ` <span class="pf-member-role">${escapeHtml(m.role.trim())}</span>` : ''}</li>`).join('')}</ul>`, ' id="officers"');
 }
 /* the student's side: skills they typed, badges they earned, projects they are on */
 function badgeIcon(kind){

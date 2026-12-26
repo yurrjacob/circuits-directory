@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="/styles.css?v=8d4a5edb9d">
+<link rel="stylesheet" href="/styles.css?v=0b3f8d0496">
 <!-- A confirmation link is meant for /welcome, the on-boarding page. If the
      project's redirect allow list sends it here instead, forward it before
      supabase-js reads the tokens out of the address bar, hash and all, so the
@@ -518,7 +518,6 @@
     <div class="cb-grid cb-people">
           <section class="cb-card cb-span">
             <h3 class="cb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4.5-6.2"/></svg>Team Members <span class="pf-note" id="fold-members-n"></span></h3>
-            <p class="pf-note" style="margin:0 0 12px">A Team Member with a Circuits.com Profile URL gets a badge with the Project&rsquo;s name on their own profile, once approved.</p>
             <div class="pt-people" id="f-members"></div>
           </section>
           <section class="cb-card cb-span">
@@ -839,24 +838,6 @@
     </div>
   </div>
 
-  <!-- Club Admin: Members & Officers, across every club page (Jacob,
-       2026-10-28): the Club Keywords layout, waiting and live, with Approve
-       and Deny and a badge whose text and colour staff set. The badge starts
-       as the club's name for a member, the officer's title for an officer. -->
-  <div class="panel" data-adm="clubapps">
-    <div class="panel-head"><h2>Team Members To Approve</h2><span class="hint" id="cp-hint">Everyone Listed On A Project Page</span></div>
-    <div class="panel-body">
-      <h3 class="adm-sub">Waiting For Approval</h3>
-      <div class="table-scroll">
-        <table class="dash-table">
-          <thead><tr><th>Organization</th><th>Name</th><th>Role</th><th>Email</th><th>Profile URL</th><th>Confirmed</th><th>Actions</th></tr></thead>
-          <tbody id="cp-pending-body"></tbody>
-        </table>
-      </div>
-      <div id="cp-pending-empty" class="empty-line" style="display:none">No Team Members Waiting.</div>
-      
-    </div>
-  </div>
 
   <!-- Club Admin: Projects, every club's showcase -->
   
@@ -958,8 +939,8 @@
 <script src="/vendor/qrcode-generator-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
 <script src="/store.js?v=ded517af50"></script>
 <script src="/app.js?v=e1d88b93ad"></script>
-<script src="/portal.js?v=3b27a0ed63"></script>
-<script src="/admin.js?v=7e3aa151cc"></script>
+<script src="/portal.js?v=24eb8f6482"></script>
+<script src="/admin.js?v=d65f3dd3b4"></script>
 <script>
 /* Save profile, Save club and Save members all run the one save. Save club
    was never wired, so pressing it did nothing (Jacob, 2026-10-12: "Save

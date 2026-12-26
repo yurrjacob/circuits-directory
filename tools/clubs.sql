@@ -767,3 +767,12 @@ create policy companies_read on public.companies for select
 drop policy if exists projects_read on public.projects;
 create policy projects_read on public.projects for select
   using ((published and company_public(company_slug)) or owns_company(company_slug) or is_staff());
+
+-- Team members need no approval (Jacob, 2026-12-26). A person the owner adds
+-- is listed at once (status 'Approved'); only an invite to an account waits on
+-- that person (confirmed false). Joining by the invite link no longer asks
+-- staff to approve. Applied as migration team_members_no_approval; in
+-- club_people_guard() the new-person branch now reads:
+--   e := e || jsonb_build_object('status', 'Approved', 'confirmed', false);
+-- and accept_club_invite() writes 'status', 'Approved' and no longer calls
+-- notify_staff. Anyone left Pending was moved to Approved.
