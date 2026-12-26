@@ -199,19 +199,18 @@ function revolveRows(tbody, opts){
        (zero size) just appears in place. */
     const at = r => { const b = r.getBoundingClientRect(); return b.width ? b : null; };
     const before = new Map(rows.map(r => [r, at(r)]));
-    /* o.more() gives the next row from the whole list: it comes in at the
-       top and the bottom row leaves, so the box walks the directory (the
-       homepage, 2026-12-21). Without it, the rows on screen reshuffle. */
+    /* o.more() gives the next row from the whole list: it takes the place of
+       a random row, so the box walks the directory (the homepage,
+       2026-12-21). Then every row reshuffles (Jacob, 2026-12-26: it only
+       ever slid down). */
     const html = o.more ? o.more() : '';
     if(html){
       const t = document.createElement('tbody'); t.innerHTML = html;
       const nr = t.firstElementChild;
-      if(nr){ nr.classList.add('rv-new'); tbody.insertBefore(nr, tbody.firstChild); tbody.lastElementChild.remove(); }
-      rows.length = 0; rows.push(...tbody.children);
-    } else {
-      for(let i = rows.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [rows[i], rows[j]] = [rows[j], rows[i]]; }
-      rows.forEach(r => tbody.appendChild(r));
+      if(nr){ const out = rows.splice(Math.floor(Math.random() * rows.length), 1)[0]; out.remove(); nr.classList.add('rv-new'); rows.push(nr); }
     }
+    for(let i = rows.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [rows[i], rows[j]] = [rows[j], rows[i]]; }
+    rows.forEach(r => tbody.appendChild(r));
     renumber();
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     rows.forEach(r => {

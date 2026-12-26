@@ -488,6 +488,14 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   { const ap = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
     const rv = ap.slice(ap.indexOf('function revolveRows('), ap.indexOf('function revolveRows(') + 2500);
     assert.ok(/Math\.floor\(Math\.random\(\) \* \(i \+ 1\)\)/.test(rv) && /rows\.forEach\(r => tbody\.appendChild\(r\)\)/.test(rv), 'the Global lists no longer reshuffle every row'); }
+  /* Manage Accounts bulk upload reads CSV with quotes, commas and newlines (2026-12-26) */
+  { const ad = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
+    const parseCsv = new Function(ad.slice(ad.indexOf('function parseCsv'), ad.indexOf('function bulkTemplate')) + '; return parseCsv;')();
+    const r = parseCsv('\uFEFFname,keywords\r\nAcme,"PCB Assembly, Box Build"\r\n,\r\n"Be ""B""\nInc",x');
+    assert.deepStrictEqual(r, [['name', 'keywords'], ['Acme', 'PCB Assembly, Box Build'], ['Be "B"\nInc', 'x']], 'the account CSV reader misreads a file');
+    assert.ok(/id="acc-bulk-file"/.test(ad) && /addOneAccount\(fields, more/.test(ad), 'Add an account lost its CSV upload'); }
+  /* the homepage box: a Featured badge now and then, homepage only (2026-12-26) */
+  assert.ok(/hd-feat/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')) && !/hd-feat/.test(fs.readFileSync(path.join(ROOT, 'global.html'), 'utf8')), 'the homepage Featured badge is gone, or shows off the homepage');
   /* Jakes button removed (2026-11-27): Mike always shows on Contact */
   { const ct = fs.readFileSync(path.join(ROOT, 'contact.html'), 'utf8'), pj = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
     assert.ok(/id="founder-mike"/.test(ct) && !/founder-pending|contact_hide_mike/.test(ct), 'the Contact page can hide Mike again');

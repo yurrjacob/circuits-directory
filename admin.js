@@ -1242,6 +1242,94 @@ ${club ? '' : `
    company claims later. "More details" fills the page in the same step. */
 const NEW_MORE = [['contact', 'Contact person'], ['email', 'Public email', 'email'], ['phone', 'Public phone', 'tel'], ['website', 'Website', 'url'],
   ['address', 'City, state, country'], ['tagline', 'Tagline'], ['founded', 'Founded (year)'], ['employees', 'Employees']];
+/* one account from the form or a spreadsheet row: makes it, then puts the
+   optional details, keywords and parts on its page. Returns { id, error, problems }. */
+async function addOneAccount(fields, more, kws, parts){
+  const bad = !fields.display_name || !fields.handle ? 'Fill in the name and address.'
+    : !handleFormatOk(fields.handle) ? 'Use 3 to 32 letters, numbers, dashes or underscores for the address.'
+    : fields.email && !isValidEmail(fields.email) ? 'The sign-in email is not an email address.'
+    : more.email && !isValidEmail(more.email) ? 'Public email is not an email address.'
+    : more.phone && !isValidPhone(more.phone) ? 'Public phone needs at least 10 digits.'
+    : more.website && !isValidWebsite(more.website) ? 'Website needs to be a web address.'
+    : more.founded && !isValidYear(more.founded) ? 'Founded needs to be a 4-digit year.' : '';
+  if(bad) return { error: bad };
+  let uid = null, slug = null;
+  if(fields.email){
+    const out = await adminCreateAccount(fields);
+    if(out.error) return { error: out.error };
+    uid = out.user_id;
+  } else {
+    const pg = await adminCreatePage(fields.display_name, fields.handle);
+    if(pg.error) return { error: pg.error };
+    slug = pg.slug;
+  }
+  const problems = [];
+  const filled = Object.fromEntries(Object.entries(more).filter(([, v]) => v));
+  if(Object.keys(filled).length || kws.length || parts.length){
+    if(!slug){ const r = await adminEnsurePage(uid); if(r.error) problems.push('page: ' + r.error); else slug = r.slug; }
+    if(slug && Object.keys(filled).length){ const err = await updateCompany(slug, filled); if(err) problems.push('details: ' + err); }
+    if(slug && kws.length){ const r = await adminAddKeywords(uid, kws, uid ? null : slug); if(r.error) problems.push('keywords: ' + r.error); }
+    if(slug && parts.length){ const r = await adminAddParts(uid, parts, uid ? null : slug); if(r.error) problems.push('parts: ' + r.error); }
+  }
+  return { id: uid || 'page:' + slug, problems };
+}
+const splitList = (s, min) => String(s || '').split(/[,;\n]+/).map(k => k.trim()).filter(k => k.length >= (min || 1));
+/* Upload many (Jacob, 2026-12-26): a CSV with a header row; Excel saves one
+   with File, Save As, CSV. ponytail: CSV only, no .xlsx reader; add SheetJS if
+   saving as CSV turns out to be a real hurdle */
+const BULK_COLS = [['name', 'Name *'], ['address', 'Circuits.com address (blank: made from the name)'], ['signin_email', 'Sign-in email (blank: a page they claim later)'],
+  ['contact', 'Contact person'], ['email', 'Public email'], ['phone', 'Public phone'], ['website', 'Website'], ['location', 'City, state, country'],
+  ['tagline', 'Tagline'], ['founded', 'Founded (year)'], ['employees', 'Employees'], ['about', 'About'],
+  ['keywords', 'Keywords, separated by commas'], ['parts', 'Part numbers, separated by commas']];
+function parseCsv(text){
+  const rows = []; let row = [], f = '', q = false;
+  text = String(text).replace(/^\uFEFF/, '');
+  for(let i = 0; i < text.length; i++){
+    const c = text[i];
+    if(q){ if(c === '"'){ if(text[i + 1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if(c === '"') q = true;
+    else if(c === ',' || c === ';' && !text.slice(0, text.indexOf('\n')).includes(',')){ row.push(f); f = ''; }
+    else if(c === '\n' || c === '\r'){ if(c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if(f || row.length){ row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(v => v.trim()));
+}
+function bulkTemplate(){
+  const csv = BULK_COLS.map(c => c[0]).join(',') + '\n'
+    + 'Acme Circuits,acme-circuits,,Jane Doe,sales@acme.example,+1 555 010 0100,https://acme.example,"Austin, TX, USA",Quick-turn PCB assembly,2009,50,"We build prototypes and small runs.","PCB Assembly, Box Build",LM7805CT\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'circuits-accounts-template.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+async function bulkUpload(input){
+  const f = input.files && input.files[0]; input.value = '';
+  const out = $('acc-bulk-out'); if(!f) return;
+  if(!/\.(csv|txt)$/i.test(f.name)){ out.innerHTML = '<p class="acc-msg bad">That is not a CSV file. In Excel use File, Save As, and pick CSV.</p>'; return; }
+  const rows = parseCsv(await f.text());
+  const head = (rows.shift() || []).map(h => h.trim().toLowerCase().replace(/[^a-z_]/g, ''));
+  if(!head.includes('name')){ out.innerHTML = '<p class="acc-msg bad">The first row must be the column names, with at least <b>name</b>. Download the template to see them.</p>'; return; }
+  if(!rows.length){ out.innerHTML = '<p class="acc-msg bad">No accounts under the header row.</p>'; return; }
+  if(rows.length > 200){ out.innerHTML = '<p class="acc-msg bad">' + rows.length + ' rows. Upload 200 or fewer at a time.</p>'; return; }
+  if(!await askConfirm('Add ' + rows.length + ' account' + (rows.length === 1 ? '' : 's') + ' from ' + f.name + '? Keywords and parts in it go live at once. Rows with a sign-in email get an invite email.', { danger: false })) return;
+  const res = [];
+  for(const [i, r] of rows.entries()){
+    const g = k => { const j = head.indexOf(k); return j < 0 ? '' : String(r[j] || '').trim(); };
+    out.innerHTML = '<p class="acc-msg">Adding ' + (i + 1) + ' of ' + rows.length + '…</p>';
+    const name = g('name');
+    const fields = { email: g('signin_email').toLowerCase(), display_name: name, handle: (g('address') || slugify(name).slice(0, 32)).toLowerCase() };
+    const more = { contact: g('contact') || null, email: g('email') || null, phone: g('phone') || null, website: g('website') || null,
+      address: g('location') || null, tagline: g('tagline') || null, founded: g('founded') || null, employees: g('employees') || null, description: g('about') || null };
+    const x = await addOneAccount(fields, more, splitList(g('keywords'), 2), splitList(g('parts')));
+    res.push({ line: i + 2, name: name || '(no name)', ...x });
+    if(fields.email && i < rows.length - 1) await new Promise(ok => setTimeout(ok, 1200));   // invite emails, a little apart
+  }
+  const made = res.filter(x => !x.error);
+  out.innerHTML = `<p class="acc-msg ${made.length === res.length ? 'ok' : 'bad'}">Added ${made.length} of ${res.length}.</p>`
+    + '<ul class="acc-bulk-res">' + res.map(x => `<li class="${x.error ? 'bad' : x.problems.length ? 'warn' : 'ok'}">Row ${x.line}, ${esc(x.name)}: `
+      + (x.error ? 'not added. ' + esc(x.error) : x.problems.length ? 'added, but ' + esc(x.problems.join('; ')) : 'added') + '</li>').join('') + '</ul>';
+  await loadAccounts();
+}
 function openAddAccount(){
   ACC.sel = null; renderAccountList();
   const ed = $('acc-editor');
@@ -1262,7 +1350,24 @@ function openAddAccount(){
     </details>
     <p class="acc-note" id="acc-new-note">No email: the page goes live with no account, and the company claims it later with its claim link.</p>
     <div class="acc-save"><button type="button" class="btn btn-primary" id="acc-new-go">Make page</button><span class="acc-msg" id="acc-new-msg" role="status"></span></div>
+  </section>
+  <section class="acc-card">
+    <details class="acc-more acc-bulk"><summary>Upload many accounts <span class="cell-muted">CSV from Excel or Google Sheets</span></summary>
+      <ol class="acc-bulk-how">
+        <li><button type="button" class="mini-btn" id="acc-bulk-tpl">Download the template</button> and open it in Excel or Google Sheets.</li>
+        <li>One account per row. Keep the first row (the column names) as it is. Only <b>name</b> is required.</li>
+        <li>Save it as CSV: in Excel, File, Save As, then pick <b>CSV UTF-8</b>. In Google Sheets, File, Download, <b>Comma-separated values</b>.</li>
+        <li>Upload it below. Each row is added like the form above, and you get a line for each row saying what happened.</li>
+      </ol>
+      <table class="acc-bulk-cols"><thead><tr><th>Column</th><th>What goes in it</th></tr></thead>
+        <tbody>${BULK_COLS.map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</tbody></table>
+      <p class="acc-note">A row with a sign-in email gets an invite to set a password. A row without one becomes a page the company claims later. Keywords and part numbers go live at once. Up to 200 rows per file.</p>
+      <label class="btn btn-primary acc-bulk-pick">Choose CSV file<input type="file" id="acc-bulk-file" accept=".csv,text/csv" hidden></label>
+      <div id="acc-bulk-out" role="status"></div>
+    </details>
   </section>`;
+  $('acc-bulk-tpl').addEventListener('click', bulkTemplate);
+  $('acc-bulk-file').addEventListener('change', e => bulkUpload(e.target));
   const name = $('acc-new-name'), handle = $('acc-new-handle'), mail = $('acc-new-email');
   const val = k => { const i = $('acc-new-' + k); return i ? i.value.trim() : ''; };
   name.addEventListener('input', () => { if(!handle.dataset.touched) handle.value = slugify(name.value).slice(0, 32); });
@@ -1278,39 +1383,13 @@ function openAddAccount(){
     const fields = { email: mail.value.trim(), display_name: name.value.trim(), handle: handle.value.trim().toLowerCase() };
     const more = { contact: val('contact') || null, email: val('email') || null, phone: val('phone') || null, website: val('website') || null,
       address: val('address') || null, tagline: val('tagline') || null, founded: val('founded') || null, employees: val('employees') || null, description: val('description') || null };
-    const kws = val('kws').split(/[,;\n]+/).map(k => k.trim()).filter(k => k.length >= 2);
-    const parts = val('parts').split(/[,;\n]+/).map(k => k.trim()).filter(Boolean);
-    const bad = !fields.display_name || !fields.handle ? 'Fill in the name and address.'
-      : !handleFormatOk(fields.handle) ? 'Use 3 to 32 letters, numbers, dashes or underscores for the address.'
-      : fields.email && !isValidEmail(fields.email) ? 'The sign-in email is not an email address.'
-      : more.email && !isValidEmail(more.email) ? 'Public email is not an email address.'
-      : more.phone && !isValidPhone(more.phone) ? 'Public phone needs at least 10 digits.'
-      : more.website && !isValidWebsite(more.website) ? 'Website needs to be a web address.'
-      : more.founded && !isValidYear(more.founded) ? 'Founded needs to be a 4-digit year.' : '';
-    if(bad){ msg.textContent = bad; return; }
     go.disabled = true; msg.textContent = fields.email ? 'Sending...' : 'Making the page...';
-    let uid = null, slug = null;
-    if(fields.email){
-      const out = await adminCreateAccount(fields);
-      if(out.error){ go.disabled = false; msg.textContent = out.error; return; }
-      uid = out.user_id;
-    } else {
-      const pg = await adminCreatePage(fields.display_name, fields.handle);
-      if(pg.error){ go.disabled = false; msg.textContent = pg.error; return; }
-      slug = pg.slug;
-    }
-    /* the optional details, keywords and parts go on the page it just made */
-    const problems = [];
-    const filled = Object.fromEntries(Object.entries(more).filter(([, v]) => v));
-    if(Object.keys(filled).length || kws.length || parts.length){
-      if(!slug){ const r = await adminEnsurePage(uid); if(r.error) problems.push('page: ' + r.error); else slug = r.slug; }
-      if(slug && Object.keys(filled).length){ const err = await updateCompany(slug, filled); if(err) problems.push('details: ' + err); }
-      if(slug && kws.length){ const r = await adminAddKeywords(uid, kws, uid ? null : slug); if(r.error) problems.push('keywords: ' + r.error); }
-      if(slug && parts.length){ const r = await adminAddParts(uid, parts, uid ? null : slug); if(r.error) problems.push('parts: ' + r.error); }
-    }
+    const x = await addOneAccount(fields, more, splitList(val('kws'), 2), splitList(val('parts')));
     go.disabled = false;
+    if(x.error){ msg.textContent = x.error; return; }
+    const problems = x.problems;
     await loadAccounts();
-    await openAccount(uid || 'page:' + slug);
+    await openAccount(x.id);
     if(problems.length) tell('Made, but some of it did not save: ' + problems.join('; '));
     else accToast(fields.email ? 'Invite sent to ' + fields.email + '.' : fields.display_name + ' is live.');
   });

@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Search the circuits and electronics industry: suppliers, distributors, design engineers, semiconductors, PCB assembly and test. Claim your Circuits-Keyword™.">
 <meta name="twitter:image" content="https://circuits.com/assets/og-card.png">
 <link rel="icon" href="assets/favicon.png">
-<link rel="stylesheet" href="styles.css?v=052dbc685e">
+<link rel="stylesheet" href="styles.css?v=bc398485df">
 <script src="/nav.js?v=7fde409f33"></script>
 <script type="application/ld+json">
 {
@@ -207,7 +207,7 @@
 </div>
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
 <script src="store.js?v=ded517af50"></script>
-<script src="app.js?v=e1d88b93ad"></script>
+<script src="app.js?v=482b4802b1"></script>
 <script>
 initHome();
 /* The box under the search follows its tab (2026-12-13): Parts shows ten
@@ -331,8 +331,23 @@ fetchGlobalDirectory().then(list => {
   const sec = document.getElementById('home-dir');
   sec.removeAttribute('aria-busy');
   if(!list.length){ sec.hidden = true; popReady(); return; }
+  /* a Featured badge on one random row, homepage only, about one turn in
+     three, never the same row twice running (Jacob, 2026-12-26) */
+  const feature = () => {
+    const was = body.querySelector('.hd-featured');
+    body.querySelectorAll('.hd-feat').forEach(b => b.remove());
+    body.querySelectorAll('.hd-featured').forEach(r => r.classList.remove('hd-featured'));
+    if(Math.random() > 0.35) return;
+    const rows = [...body.children].filter(r => r !== was);
+    const r = rows[Math.floor(Math.random() * rows.length)], b = r && r.querySelector('td[data-label="Company Name"] b');
+    if(!b) return;
+    r.classList.add('hd-featured');
+    b.insertAdjacentHTML('afterend', ' <span class="hd-feat">Featured</span>');
+  };
   revolveRows(body, { every: 3500, more: () => {
-    if(HOME_DIR.showing !== 'directory' || list.length <= 10) return '';
+    if(HOME_DIR.showing !== 'directory') return '';
+    feature();
+    if(list.length <= 10) return '';
     const row = dirRowHtml(list[nextAt % list.length], 0); nextAt++;
     return row;
   } });
