@@ -269,36 +269,43 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   const minFor = { directory: 8, recruits: 9, jobs: 6, clubs: 5, parts: 5 };
   assert.ok(!/RF Transceivers|IC Packaging|Clock Generators|Motion Control ICs/.test(pops[0][3]), 'a removed Directory Popular term is back');
   /* Search Clubs: Global Club List in the centre of five (Jacob, 2026-10-12) */
-  /* plus the programme link at the end (Jacob, 2026-12-26): the ALVEXIS Edge AI Challenge showcase page */
-  assert.deepStrictEqual((pops[2][3].match(/>([^<]+)<\/a>/g) || []).map(x => x.slice(1, -4)), ['Electronics Projects', 'Robotics Projects', 'Global Project Directory', 'Aerospace Projects', 'AI Projects', 'ALVEXIS Edge AI Challenge'], 'the Projects Popular line is not the five project terms with the Global Project Directory in the middle, then the ALVEXIS Edge AI Challenge');
-  assert.ok(/<a class="pop-program" href="\/alvexis-edge-ai-challenge">/.test(pops[2][3]), 'the Projects Popular line lost the ALVEXIS Edge AI Challenge programme link');
-  /* the programme page itself: ALVEXIS copy, their pre-application as the one
-     primary button, the showcase fed by the project keyword, no form of ours */
+  /* the terms are live project keywords, the Global Project Directory in the
+     middle and the ALVEXIS Challenge Showcase last, blue (Jacob, 2026-12-26) */
+  assert.deepStrictEqual((pops[2][3].match(/>([^<]+)<\/a>/g) || []).map(x => x.slice(1, -4)), ['PCB Design', 'Prototype', 'Global Project Directory', 'Sensor', 'Thermal Design', 'ALVEXIS Challenge Showcase'], 'the Projects Popular line is not four project keywords with the Global Project Directory in the middle, then the ALVEXIS Challenge Showcase');
+  assert.ok(/<a class="pop-list-link pop-program" href="\/clubs\?showcase=alvexis">/.test(pops[2][3]), 'the Projects Popular line lost the blue ALVEXIS Challenge Showcase link');
+  /* the programme page: their wording, their pre-application as the one
+     primary button, About ALVEXIS in blue to their Circuits.com page, the
+     showcase link, no form and no lists of ours */
   const col = fs.readFileSync(path.join(ROOT, 'alvexis-edge-ai-challenge.html'), 'utf8');
-  assert.ok(/<a class="btn btn-primary col-cta" href="https:\/\/www\.alvexis\.ai\/challenge\/" target="_blank" rel="noopener">Pre-apply at ALVEXIS<\/a>/.test(col), 'the Challenge page lost its Pre-apply at ALVEXIS button');
+  assert.ok(/<a class="btn btn-primary col-cta" href="https:\/\/www\.alvexis\.ai\/challenge\/#on-basvuru" target="_blank" rel="noopener">Pre-apply now<\/a>/.test(col), 'the Challenge page lost its Pre-apply now button to ALVEXIS');
   assert.strictEqual((col.match(/btn-primary/g) || []).length, 1, 'the Challenge page should have exactly one primary button, the ALVEXIS pre-application');
-  assert.ok(/const COLLECTION_KW = 'alvexisedgeaichallenge'/.test(col) && /\.eq\('is_club', true\)\.eq\('status', 'Approved'\)\.eq\('paused', false\)\.eq\('keyword_norm', COLLECTION_KW\)/.test(col), 'the Challenge showcase no longer reads live, approved project keywords');
+  assert.ok(/<a class="btn btn-blue" href="\/alvexistech"><b>About ALVEXIS<\/b><\/a>/.test(col), 'the Challenge page lost its blue About ALVEXIS button to their Circuits.com page');
+  assert.ok(/href="\/clubs\?showcase=alvexis"/.test(col) && !/About the organizer|Student projects|id="col-grid"/.test(col), 'the Challenge page should link the showcase, without its own project list or organizer section');
   assert.ok(!/<form/.test(col), 'the Challenge page must not collect applications; those go to ALVEXIS');
-  /* joining is one button, not a typed keyword (2026-12-26): the project's
-     Keywords tab offers Join the showcase, /join?program= fills the keyword,
-     a member's page says it is an entry, and Admin marks it in review */
+  /* membership is a badge, not a keyword (Jacob, 2026-12-26): the owner asks
+     from the project dashboard, staff approve, the badge shows in the lists
+     and on the page, and /clubs?showcase=alvexis is the showcase */
   {
     const st = fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8'), pj = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
-    const jn = fs.readFileSync(path.join(ROOT, 'join.html'), 'utf8'), pfj = fs.readFileSync(path.join(ROOT, 'profile.js'), 'utf8'), adj = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
-    assert.ok(/const PROGRAMS = \[\{ norm: 'alvexisedgeaichallenge', name: 'ALVEXIS Edge AI Challenge', href: '\/alvexis-edge-ai-challenge' \}\]/.test(st), 'store.js lost the programme list');
-    assert.ok(/program=\$\{encodeURIComponent\(p\.href\.slice\(1\)\)\}">.*Join the showcase/.test(pj), 'a project Keywords tab no longer offers Join the showcase');
-    assert.ok(/get\('program'\)/.test(jn) && /input\.value = prog\.name; add\(\);/.test(jn), 'the listing form no longer fills the programme keyword from ?program=');
-    assert.ok(/class="pf-program"/.test(pfj) && /!\(isClub && programFor\(k\.keyword\)\)/.test(pfj), 'a member project page no longer says it is a showcase entry');
-    assert.ok(/class="prog-tag"/.test(adj), 'Admin no longer marks a showcase keyword in review');
-    assert.ok(/Join the showcase/.test(col) && /No teams have joined yet/.test(col), 'the Challenge page lost its Join the showcase steps or its empty-state invitation');
+    const pfj = fs.readFileSync(path.join(ROOT, 'profile.js'), 'utf8'), adj = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
+    const cl = fs.readFileSync(path.join(ROOT, 'clubs.html'), 'utf8'), ix = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const sql = fs.readFileSync(path.join(ROOT, 'tools', 'collections.sql'), 'utf8');
+    assert.ok(/const PROGRAMS = \{ alvexis: \{ badge: 'ALVEXIS AI Challenge'/.test(st) && /const programOf = co => co && co\.program_ok && PROGRAMS\[co\.program\]/.test(st), 'store.js lost the programme badge');
+    assert.ok(/college_logo, tagline, description, team, members, program, program_ok'\)/.test(st), 'the Global Project Directory no longer reads the badge columns');
+    assert.ok(/data-prog="alvexis"><b>Join the showcase<\/b>/.test(pj) && /renderProgram\(\);/.test(pj), 'a project dashboard no longer offers Join the showcase');
+    assert.ok(/\$\{badge\}\$\{programBadgeHtml\(co\)\}/.test(pfj), 'a member project page lost its ALVEXIS AI Challenge badge');
+    assert.ok(/onclick="setProgramUI\(/.test(adj) && /setProgramUI, saveClubAppUI/.test(adj), 'Admin can no longer approve or set the ALVEXIS badge');
+    assert.ok(/PROGRAMS\[params\.get\('showcase'\)\]/.test(cl) && /\$\{programBadgeHtml\(c\)\}/.test(cl) && /\$\{programBadgeHtml\(c\)\}/.test(ix), 'the showcase filter or the directory badge is gone');
+    assert.ok(/new\.program_ok := false/.test(sql) && /new\.program_ok := old\.program_ok/.test(sql), 'collections.sql lost the guard that keeps owners from approving their own badge');
+    assert.ok(!/programFor\(|keyword_norm', COLLECTION_KW|get\('program'\)/.test(st + pj + pfj + adj + col + fs.readFileSync(path.join(ROOT, 'join.html'), 'utf8')), 'the old keyword-based showcase is back');
   }
   /* the artwork is served from the public logos bucket, like every company logo */
-  for (const a of ['alvexis-banner-1200x300.jpg', 'alvexis-social-1200x630.jpg', 'alvexis-square.png']) assert.ok(col.includes('/storage/v1/object/public/logos/collections/' + a), `the Challenge page lost its ${a}`);
+  for (const a of ['alvexis-banner-1200x300.jpg', 'alvexis-social-1200x630.jpg']) assert.ok(col.includes('/storage/v1/object/public/logos/collections/' + a), `the Challenge page lost its ${a}`);
   assert.ok(fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8').includes('https://circuits.com/alvexis-edge-ai-challenge'), 'the Challenge page is not in the sitemap');
   for (const [, index, , strip] of pops) {
     const links = strip.match(/href="([^"]+)"/g) || [];
     assert.ok(links.length >= minFor[index], `the ${index} Popular line lost some of its suggestions (${links.length})`);
-    for (const l of links) assert.ok(new RegExp(`href="/${pagesFor[index]}\\?q=`).test(l) || (index === 'clubs' && (l === 'href="/clubs"' || l === 'href="/alvexis-edge-ai-challenge"')) || (index === 'parts' && l === 'href="/parts"') || (index === 'directory' && l === 'href="/global"'), `the ${index} Popular line links to ${l}, every item must search /${pagesFor[index]}`);
+    for (const l of links) assert.ok(new RegExp(`href="/${pagesFor[index]}\\?q=`).test(l) || (index === 'clubs' && (l === 'href="/clubs"' || l === 'href="/clubs?showcase=alvexis"')) || (index === 'parts' && l === 'href="/parts"') || (index === 'directory' && l === 'href="/global"'), `the ${index} Popular line links to ${l}, every item must search /${pagesFor[index]}`);
     assert.ok(!/All Categories/.test(strip), 'a Popular line still offers All Categories, and there is no category page');
   }
   for (const f of fs.readdirSync(ROOT).filter(x => x.endsWith('.html'))) {

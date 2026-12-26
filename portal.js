@@ -2226,6 +2226,30 @@ function listingStatusChip(l){
    Clubs (Jacob, 2026-10-28). The keyword form is /join?club=<slug>. */
 /* A project's keywords (2026-12-01): one list with each keyword's status,
    and + Add keywords, in place of the pending and live tables */
+/* The ALVEXIS AI Challenge badge (Jacob, 2026-12-26): above a project's
+   tabs, ask to join the showcase, see the request waiting, or leave it */
+function renderProgram(){
+  const host = el('pt-prog'); if(!host) return;
+  const co = PT.co;
+  if(!(co && co.kind === 'club')){ host.innerHTML = ''; return; }
+  const p = PROGRAMS.alvexis;
+  host.innerHTML = co.program_ok && co.program === 'alvexis'
+    ? `<div class="pt-prog"><span class="prog-badge">${escapeHtml(p.badge)}</span> This project is in the <a href="${p.list}" target="_blank" rel="noopener">${escapeHtml(p.showcase)}</a>.
+        <button type="button" class="mini-btn" data-prog="">Leave</button></div>`
+    : co.program === 'alvexis'
+    ? `<div class="pt-prog">Request sent: Circuits.com adds the <b>${escapeHtml(p.badge)}</b> badge once it checks your project.
+        <button type="button" class="mini-btn" data-prog="">Cancel</button></div>`
+    : `<div class="pt-prog">Entering the <a href="${p.page}" target="_blank" rel="noopener">Edge AI Challenge</a>? Get the <b>${escapeHtml(p.badge)}</b> badge and a place in the showcase.
+        <button type="button" class="btn" data-prog="alvexis"><b>Join the showcase</b></button></div>`;
+  const b = host.querySelector('[data-prog]');
+  if(b) b.onclick = async () => {
+    b.disabled = true;
+    const program = b.dataset.prog || null;
+    const err = await requestProgram(co.slug, program);
+    if(err){ b.disabled = false; if(typeof toast === 'function') toast(err); return; }
+    co.program = program; co.program_ok = false; renderProgram();
+  };
+}
 function renderClubKeywords(){
   const host = el('pt-club-kw'); if(!host) return;
   if(!(PT.co && PT.co.kind === 'club')){ host.innerHTML = ''; return; }
@@ -2237,11 +2261,8 @@ function renderClubKeywords(){
         <p class="pt-lsec-sub">How people find this project on Global Projects.</p></div>
         ${addButton('+ Add keywords', '/join?club=' + encodeURIComponent(PT.co.slug), n, 'keywords')}</div>
       ${PT.listings.length ? `<ul class="pt-ckw-list">${PT.listings.map(l => `<li><b>${l.status === 'Approved'
-          ? `<a href="${programFor(l.keyword) ? programFor(l.keyword).href : '/clubs?q=' + encodeURIComponent(l.keyword || '')}" target="_blank" rel="noopener">${escapeHtml(programFor(l.keyword) ? programFor(l.keyword).name : l.keyword || '')}</a>` : escapeHtml(programFor(l.keyword) ? programFor(l.keyword).name : l.keyword || '')}</b>${status(l)}</li>`).join('')}</ul>`
+          ? `<a href="/clubs?q=${encodeURIComponent(l.keyword || '')}" target="_blank" rel="noopener">${escapeHtml(l.keyword || '')}</a>` : escapeHtml(l.keyword || '')}</b>${status(l)}</li>`).join('')}</ul>`
         : '<p class="pf-note pt-ckw-empty" style="margin:0">No keywords yet. Add up to 10, free; each goes live once Circuits.com approves it.</p>'}
-      ${n < FREE_CAP ? PROGRAMS.filter(p => !PT.listings.some(l => normKw(l.keyword) === p.norm && l.status !== 'Denied')).map(p =>
-        `<p class="pt-prog">Entering the <a href="${p.href}" target="_blank" rel="noopener">${escapeHtml(p.name)}</a>? Join its showcase and this project is listed on that page once approved.
-          <a class="btn" href="/join?club=${encodeURIComponent(PT.co.slug)}&amp;program=${encodeURIComponent(p.href.slice(1))}"><b>Join the showcase</b></a></p>`).join('') : ''}
     </section>`;
 }
 
@@ -2345,6 +2366,7 @@ function renderHead(){
 }
 function renderListings(){
   renderClubKeywords();
+  renderProgram();
   renderHead();
   const root = el('pt-listings'); if(!root) return;
   if(PT.listingsFailed){

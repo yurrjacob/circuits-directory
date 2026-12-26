@@ -402,14 +402,19 @@ const extrasRow = l => `<tr class="${l.paused ? 'row-paused' : ''}">${clubCell(l
 function renderClubKeywords(){
   const pb = $('ck-pending-body'), lb = $('ck-live-body'); if(!pb) return;
   const pend = clubPending(), live = sortRows(clubApproved(), 'company');
-  pb.innerHTML = pend.map(p => `<tr class="row-waiting">${withBot(clubCell(p), p.company_slug)}<td class="kw">${esc(p.keyword) || 'none'}${programFor(p.keyword)
-        ? ` <span class="prog-tag" title="${esc('Approving lists this project on circuits.com' + programFor(p.keyword).href + '. Check it is a university student project entered in the ' + programFor(p.keyword).name + '.')}">Showcase entry</span>` : ''}</td>
+  pb.innerHTML = pend.map(p => `<tr class="row-waiting">${withBot(clubCell(p), p.company_slug)}<td class="kw">${esc(p.keyword) || 'none'}</td>
       <td class="cell-muted">${esc(p.email) || 'none'}</td><td class="cell-muted">${p.created_at ? new Date(p.created_at).toLocaleDateString() : ''}</td>
       <td class="row-actions"><button class="mini-btn green" onclick="approveApp('${p.id}')">Approve</button>
         <button class="mini-btn danger" onclick="rejectApp('${p.id}')">Reject</button></td></tr>`).join('');
-  $('ck-pending-empty').style.display = pend.length ? 'none' : 'block';
+  /* ALVEXIS AI Challenge badge requests (2026-12-26) wait here too */
+  const asks = allClubs.filter(c => c.program && !c.program_ok);
+  pb.innerHTML += asks.map(c => `<tr class="row-waiting">${withBot(coCell(c.name, c.handle), c.slug)}<td class="kw"><span class="prog-badge">${esc((PROGRAMS[c.program] || {}).badge || c.program)}</span> badge request</td>
+      <td class="cell-muted">${esc(c.email) || 'none'}</td><td class="cell-muted">${c.club_status === 'Approved' ? 'project live' : 'project ' + esc(c.club_status || 'Pending')}</td>
+      <td class="row-actions"><button class="mini-btn green" onclick="setProgramUI('${esc(c.slug)}', true)">Approve</button>
+        <button class="mini-btn danger" onclick="setProgramUI('${esc(c.slug)}', false)">Reject</button></td></tr>`).join('');
+  $('ck-pending-empty').style.display = pend.length + asks.length ? 'none' : 'block';
   if(lb){ lb.innerHTML = live.map(extrasRow).join(''); $('ck-live-empty').style.display = live.length ? 'none' : 'block'; }
-  $('ck-hint').textContent = pend.length ? pend.length + (pend.length === 1 ? ' project keyword waiting for approval' : ' project keywords waiting for approval') : 'Nothing waiting';
+  $('ck-hint').textContent = pend.length + asks.length ? [pend.length ? pend.length + (pend.length === 1 ? ' project keyword' : ' project keywords') : '', asks.length ? asks.length + (asks.length === 1 ? ' badge request' : ' badge requests') : ''].filter(Boolean).join(' and ') + ' waiting for approval' : 'Nothing waiting';
 }
 /* Project badges (Jacob, 2026-12-18): one row per project, the badge its
    page shows beside the title. Text typed by staff; Gold, Silver and Bronze
@@ -431,7 +436,8 @@ function projectBadgeRow(c){
       <td><span class="pf-club-badge pbadge-prev" id="pjb-p-${s}" style="background:${esc(color)}"${text ? '' : ' hidden'}>${esc(text)}</span>${text ? '' : `<span class="cell-muted" id="pjb-none-${s}">No badge</span>`}</td>
       <td>${c.club_status === 'Approved' ? 'Live' : esc(c.club_status || 'Pending')}</td>
       <td class="row-actions"><button class="mini-btn green" onclick="saveProjectBadgeUI('${s}')">Save Badge</button>
-        <button class="mini-btn" onclick="removeProjectBadgeUI('${s}')"${text ? '' : ' disabled'}>Remove Badge</button></td></tr>`;
+        <button class="mini-btn" onclick="removeProjectBadgeUI('${s}')"${text ? '' : ' disabled'}>Remove Badge</button>
+        <button class="mini-btn" onclick="setProgramUI('${s}', ${c.program_ok ? 'false' : 'true'})">${c.program_ok ? 'Remove' : 'Add'} ALVEXIS badge</button></td></tr>`;
 }
 function projectBadgePreview(slug){
   const t = document.getElementById('pjb-t-' + slug), c = document.getElementById('pjb-c-' + slug), pv = document.getElementById('pjb-p-' + slug), none = document.getElementById('pjb-none-' + slug);
@@ -446,6 +452,14 @@ function pickProjectBadgeColor(slug, hex){
   const row = c.closest('td');
   row.querySelectorAll('.pbadge-sw').forEach(b => { const on = b.dataset.hex === hex; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
   projectBadgePreview(slug);
+}
+/* the ALVEXIS AI Challenge badge: approve a request, add it outright, or
+   take it off (the project leaves the showcase) */
+async function setProgramUI(slug, on){
+  const err = await updateClubPeople(slug, on ? { program: 'alvexis', program_ok: true } : { program: null, program_ok: false });
+  if(err){ tell('Could not save: ' + err); return; }
+  if(typeof toast === 'function') toast(on ? 'ALVEXIS AI Challenge badge added.' : 'ALVEXIS AI Challenge badge removed.', true);
+  await reloadClubs();
 }
 async function saveProjectBadgeUI(slug){
   const c = allClubs.find(x => x.slug === slug); if(!c) return;
@@ -2317,6 +2331,6 @@ Object.assign(window, {
   badgePreview,
   editListing, editBadge, removeListing, togglePause, lockListing,
   approveApp, rejectApp, setSuspended, approveJob, closeJob, approveUpgrade, denyUpgrade, sendNotificationUI, notifyAudienceUI, setRecruitStatus, deleteCompanyUI, setClubStatusUI, toggleProjectUI, deleteProjectUI, setProfileSuspendedUI,
-  approvePersonUI, denyPersonUI, removePersonUI, projectBadgePreview, pickProjectBadgeColor, saveProjectBadgeUI, removeProjectBadgeUI, saveClubAppUI, approveClubAppUI
+  approvePersonUI, denyPersonUI, removePersonUI, projectBadgePreview, pickProjectBadgeColor, saveProjectBadgeUI, removeProjectBadgeUI, setProgramUI, saveClubAppUI, approveClubAppUI
 });
 })();

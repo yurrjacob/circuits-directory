@@ -125,12 +125,24 @@ function normKw(s){
   if(v.length>3 && v.endsWith('s') && !v.endsWith('ss') && u.endsWith('se')) v = v.slice(0,-1);
   return v;
 }
-/* Programme showcases (2026-12-26): a project joins one by holding its
-   keyword live, and leaves by pausing or removing it. The page at href lists
-   the members, the project's own page wears the name, and Admin marks the
-   keyword in review. ponytail: one programme; the next is one more row. */
-const PROGRAMS = [{ norm: 'alvexisedgeaichallenge', name: 'ALVEXIS Edge AI Challenge', href: '/alvexis-edge-ai-challenge' }];
-const programFor = kw => PROGRAMS.find(p => p.norm === normKw(kw)) || null;
+/* Programme showcases (Jacob, 2026-12-26): membership is a badge, not a
+   keyword. The owner asks (companies.program), staff approve
+   (companies.program_ok, tools/collections.sql), and an approved project
+   wears the blue badge everywhere it is listed and appears in the showcase,
+   the Global Project Directory narrowed to it. ponytail: one programme; the
+   next is one more row here and one more value in the SQL check. */
+const PROGRAMS = { alvexis: { badge: 'ALVEXIS AI Challenge', showcase: 'ALVEXIS Challenge Showcase',
+  page: '/alvexis-edge-ai-challenge', list: '/clubs?showcase=alvexis' } };
+const programOf = co => co && co.program_ok && PROGRAMS[co.program] || null;
+const programBadgeHtml = co => { const p = programOf(co); return p ? `<a class="prog-badge" href="${p.list}" title="${escapeHtml(p.showcase)}">${escapeHtml(p.badge)}</a>` : ''; };
+/* the owner asks to join (or, with null, leaves); the database drops any
+   approval when this changes, so asking again waits for staff */
+async function requestProgram(slug, program){
+  if(!sb) return 'No connection';
+  const { data, error } = await sb.from('companies').update({ program }).eq('slug', slug).select('slug');
+  if(error) return error.message;
+  return data && data.length ? '' : 'That change was refused.';
+}
 /* Approval-level cleanup for stored keywords: lowercase, no hyphens, no plurals. */
 function cleanKw(s){
   let v = (s||'').toLowerCase().replace(/-+/g,' ').replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
@@ -1025,7 +1037,7 @@ async function fetchGlobalParts(){
    club carries its approved Club Keywords so the list can be searched. */
 async function fetchClubs(){
   if(!sb) return [];
-  const { data, error } = await sb.from('companies').select('slug, name, handle, logo, email, college_name, college_logo, tagline, description, team, members')
+  const { data, error } = await sb.from('companies').select('slug, name, handle, logo, email, college_name, college_logo, tagline, description, team, members, program, program_ok')
     .eq('kind', 'club').eq('club_status', 'Approved').eq('published', true).is('suspended_at', null).order('name');
   if(error){ console.warn('fetchClubs', error.message); return []; }
   const rows = data || [];
@@ -1626,7 +1638,7 @@ async function notifyFunction(kind, payload){
 async function fetchAdminClubs(){
   if(!sb) return [];
   const { data, error } = await sb.from('companies')
-    .select('slug, name, handle, email, contact, phone, website, logo, college_name, club_status, club_badge, created_at, suspended_at, team, members')
+    .select('slug, name, handle, email, contact, phone, website, logo, college_name, club_status, club_badge, program, program_ok, created_at, suspended_at, team, members')
     .eq('kind', 'club').order('created_at', { ascending: false });
   if(error){ console.error('fetchAdminClubs', error); return []; }
   const rows = data || [];

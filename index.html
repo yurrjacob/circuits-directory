@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Search the circuits and electronics industry: suppliers, distributors, design engineers, semiconductors, PCB assembly and test. Claim your Circuits-Keyword™.">
 <meta name="twitter:image" content="https://circuits.com/assets/og-card.png">
 <link rel="icon" href="assets/favicon.png">
-<link rel="stylesheet" href="styles.css?v=ac383799da">
+<link rel="stylesheet" href="styles.css?v=8d4a5edb9d">
 <script src="/nav.js?v=7fde409f33"></script>
 <script type="application/ld+json">
 {
@@ -133,17 +133,18 @@
     </div>
     <!-- Projects, formerly Search Clubs (Jacob, 2026-10-12; renamed
          2026-11-26): the Global Club List sits in the
-         centre of its line. The last item is a programme page, not a
-         search: the ALVEXIS Edge AI Challenge showcase (Jacob, 2026-12-26,
-         "they want a popular link too for the program"). -->
+         centre of its line. The terms are keywords live projects use
+         (Jacob, 2026-12-26: the old ones were not), redrawn from the live
+         list once it loads; the last item is the ALVEXIS Challenge
+         Showcase, blue like the directory link. -->
     <div class="popular" data-for="clubs" hidden>
       Popular:
-      <a href="/clubs?q=electronics">Electronics Projects</a>&middot;
-      <a href="/clubs?q=robotics">Robotics Projects</a>&middot;
+      <a href="/clubs?q=pcb%20design">PCB Design</a>&middot;
+      <a href="/clubs?q=prototype">Prototype</a>&middot;
       <a class="pop-list-link" href="/clubs">Global Project Directory</a>&middot;
-      <a href="/clubs?q=aerospace">Aerospace Projects</a>&middot;
-      <a href="/clubs?q=ai">AI Projects</a>&middot;
-      <a class="pop-program" href="/alvexis-edge-ai-challenge">ALVEXIS Edge AI Challenge</a>
+      <a href="/clubs?q=sensor">Sensor</a>&middot;
+      <a href="/clubs?q=thermal%20design">Thermal Design</a>&middot;
+      <a class="pop-list-link pop-program" href="/clubs?showcase=alvexis">ALVEXIS Challenge Showcase</a>
     </div>
     </div>
 
@@ -205,8 +206,8 @@
 
 </div>
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
-<script src="store.js?v=947e5e2df1"></script>
-<script src="app.js?v=c63b44c2af"></script>
+<script src="store.js?v=ded517af50"></script>
+<script src="app.js?v=e1d88b93ad"></script>
 <script>
 initHome();
 /* The box under the search follows its tab (2026-12-13): Parts shows ten
@@ -227,7 +228,7 @@ function homeClubRowHtml(c, i){
   return `<tr>
     <td class="rank" data-label="#">${i + 1}</td>
     <td class="logo-col"><a class="co-logo-link" href="/${encodeURIComponent(h)}" aria-label="${escapeHtml(c.name)} page">${logo}</a></td>
-    <td data-label="Project Name"><b><a href="/${encodeURIComponent(h)}">${escapeHtml(c.name)}</a></b></td>
+    <td data-label="Project Name"><b><a href="/${encodeURIComponent(h)}">${escapeHtml(c.name)}</a></b>${programBadgeHtml(c)}</td>
     <td data-label="Organization Name">${escapeHtml(c.college_name || '')}</td>
     <td data-label="Circuits URL"><a class="web-link" href="/${encodeURIComponent(h)}">circuits.com/${escapeHtml(h)}</a></td>
   </tr>`;
@@ -240,6 +241,18 @@ function loadHomeClubs(){
       const list = await fetchClubs();
       for(let i = list.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
       HOME_DIR.clubs = list.length ? list.slice(0, 10).map(homeClubRowHtml).join('') : '';
+      /* the Projects Popular line: the four keywords most live projects use */
+      const n = {}, label = {};
+      list.forEach(c => (c.keywords || []).forEach(k => { const t = normKw(k); if(!t) return; n[t] = (n[t] || 0) + 1; label[t] = label[t] || k; }));
+      const top = Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b)).slice(0, 4);
+      const pop = document.querySelector('.popular[data-for=clubs]');
+      if(pop && top.length >= 4 && pop.hidden){
+        const title = s => String(s).replace(/\b[a-z]/g, m => m.toUpperCase()).replace(/\bPcb\b/g, 'PCB');
+        const a = top.map(t => '<a href="/clubs?q=' + encodeURIComponent(label[t]) + '">' + escapeHtml(title(label[t])) + '</a>');
+        a.splice(2, 0, '<a class="pop-list-link" href="/clubs">Global Project Directory</a>');
+        a.push('<a class="pop-list-link pop-program" href="/clubs?showcase=alvexis">ALVEXIS Challenge Showcase</a>');
+        pop.innerHTML = 'Popular: ' + a.join('&middot; ');
+      }
     }catch(e){ HOME_DIR.clubs = ''; }
   })();
 }
