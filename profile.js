@@ -318,7 +318,7 @@ function openProjectCard(p, co){
    name, organization and summary, and the build (pictures, videos,
    documents, parts) sits on the page itself, not behind a thumbnail.
    clubHeroHtml, promoHubHtml and the showcase above stay dormant. */
-function projectHeroHtml(co){
+function projectHeroHtml(co, prog){
   const org = (co.college_name || '').trim();
   const sum = (co.tagline || '').trim();
   const cb = co.club_badge && typeof co.club_badge === 'object' ? co.club_badge : {};
@@ -332,6 +332,7 @@ function projectHeroHtml(co){
       <h1>${escapeHtml(co.name)}</h1>
       ${badge}
       ${org ? `<p class="pf-club-college">${escapeHtml(org)}</p>` : ''}
+      ${prog ? `<a class="pf-program" href="${prog.href}">Entry in the <b>${escapeHtml(prog.name)}</b> showcase</a>` : ''}
       ${sum ? `<p class="pf-tagline">${escapeHtml(sum)}</p>` : ''}
       ${m ? `<div class="pf-meta"><a class="pf-chip pf-chip-link" href="#officers">${iconHtml('Contact')}${m} team member${m === 1 ? '' : 's'}</a></div>` : ''}
     </div>
@@ -511,7 +512,7 @@ async function initProfile(){
   const cover = isLogoUrl(co.cover_url) ? co.cover_url : '';
   CLUB_PROJECTS = isClub ? (projects || []) : [];
   /* a project has a banner too (2026-12-18) */
-  let html = coverHtml(cover, co.name) + (isClub ? projectHeroHtml(co) : `
+  let html = coverHtml(cover, co.name) + (isClub ? projectHeroHtml(co, kws.map(k => programFor(k.keyword)).find(Boolean)) : `
   <div class="pf-head pf-head-covered">
     <div class="pf-logo">${logo}</div>
     <div class="pf-id">
@@ -560,7 +561,7 @@ async function initProfile(){
   const kwHref = k => isClub ? '/clubs?q=' + encodeURIComponent(k.keyword) : `/results?q=${encodeURIComponent(k.keyword)}&hl=${encodeURIComponent(slug)}`;
   /* Parts Keywords (2026-12-13) are their own platform: their own section,
      searched on the Global Parts Directory */
-  const dirKws = kws.filter(k => !k.is_part), partKws = kws.filter(k => k.is_part);
+  const dirKws = kws.filter(k => !k.is_part && !(isClub && programFor(k.keyword))), partKws = kws.filter(k => k.is_part);
   html += section(isClub ? 'Keywords' : 'Keyword Listings', dirKws.length
     ? `<div class="kw-tags pf-kws">${dirKws.map(k =>
         `<a class="kw-tag${k.banner ? ' kw-sponsored' : ''}" href="${kwHref(k)}"${k.banner ? ` title="${SPONSOR_TITLE}"` : ''}>${escapeHtml(k.keyword)}${k.banner ? starHtml() : ''}`

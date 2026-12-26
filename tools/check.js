@@ -279,6 +279,19 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   assert.strictEqual((col.match(/btn-primary/g) || []).length, 1, 'the Challenge page should have exactly one primary button, the ALVEXIS pre-application');
   assert.ok(/const COLLECTION_KW = 'alvexisedgeaichallenge'/.test(col) && /\.eq\('is_club', true\)\.eq\('status', 'Approved'\)\.eq\('paused', false\)\.eq\('keyword_norm', COLLECTION_KW\)/.test(col), 'the Challenge showcase no longer reads live, approved project keywords');
   assert.ok(!/<form/.test(col), 'the Challenge page must not collect applications; those go to ALVEXIS');
+  /* joining is one button, not a typed keyword (2026-12-26): the project's
+     Keywords tab offers Join the showcase, /join?program= fills the keyword,
+     a member's page says it is an entry, and Admin marks it in review */
+  {
+    const st = fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8'), pj = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
+    const jn = fs.readFileSync(path.join(ROOT, 'join.html'), 'utf8'), pfj = fs.readFileSync(path.join(ROOT, 'profile.js'), 'utf8'), adj = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
+    assert.ok(/const PROGRAMS = \[\{ norm: 'alvexisedgeaichallenge', name: 'ALVEXIS Edge AI Challenge', href: '\/alvexis-edge-ai-challenge' \}\]/.test(st), 'store.js lost the programme list');
+    assert.ok(/program=\$\{encodeURIComponent\(p\.href\.slice\(1\)\)\}">.*Join the showcase/.test(pj), 'a project Keywords tab no longer offers Join the showcase');
+    assert.ok(/get\('program'\)/.test(jn) && /input\.value = prog\.name; add\(\);/.test(jn), 'the listing form no longer fills the programme keyword from ?program=');
+    assert.ok(/class="pf-program"/.test(pfj) && /!\(isClub && programFor\(k\.keyword\)\)/.test(pfj), 'a member project page no longer says it is a showcase entry');
+    assert.ok(/class="prog-tag"/.test(adj), 'Admin no longer marks a showcase keyword in review');
+    assert.ok(/Join the showcase/.test(col) && /No teams have joined yet/.test(col), 'the Challenge page lost its Join the showcase steps or its empty-state invitation');
+  }
   /* the artwork is served from the public logos bucket, like every company logo */
   for (const a of ['alvexis-banner-1200x300.jpg', 'alvexis-social-1200x630.jpg', 'alvexis-square.png']) assert.ok(col.includes('/storage/v1/object/public/logos/collections/' + a), `the Challenge page lost its ${a}`);
   assert.ok(fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8').includes('https://circuits.com/alvexis-edge-ai-challenge'), 'the Challenge page is not in the sitemap');
@@ -311,7 +324,7 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     const pf = fs.readFileSync(path.join(ROOT, 'profile.js'), 'utf8');
     /* one build per project page (2026-12-01): About, the build, Team Members; no showcase, no promo hub, no contact block */
     assert.ok(/if\(isClub\) html \+= projectBuildHtml\(\(projects \|\| \[\]\)[^;]*\) \+ officersHtml\(co\);/.test(pf) && /section\('Pictures and videos', media/.test(pf) && /section\('Parts used', partsTableHtml/.test(pf), 'the project page is not About, then the build (pictures and videos, documents, parts), then Team Members');
-    assert.ok(/isClub \? projectHeroHtml\(co\)/.test(pf) && /Share this project<\/h2>/.test(pf) && /<h2 class="pf-sec-h">Get in touch<\/h2>\s*\$\{emailCta\}/.test(pf) && !/isClub \? `<h2 class="pf-sec-h">Share this project/.test(pf), 'the project page lost its Get in touch box (the company one) or its Share this project box');
+    assert.ok(/isClub \? projectHeroHtml\(co[,)]/.test(pf) && /Share this project<\/h2>/.test(pf) && /<h2 class="pf-sec-h">Get in touch<\/h2>\s*\$\{emailCta\}/.test(pf) && !/isClub \? `<h2 class="pf-sec-h">Share this project/.test(pf), 'the project page lost its Get in touch box (the company one) or its Share this project box');
     assert.ok(/section\(`Team Members \\u00b7 \$\{members\.length\}`/.test(pf) && !/<details class="pf-members-dd"/.test(pf) && !/<a class="web-link" href="\$\{handleLink\(m\.handle\)\}">/.test(pf) && !/function membersHtml/.test(pf) && !/founder-role[^\n]*Officer/.test(pf), 'the project page does not list Team Members as linked names, or officer cards are back');
     assert.ok(/function livePeople\(list\)[\s\S]{0,200}!t\.status \|\| t\.status === 'Approved'/.test(pf), 'people waiting for approval show on the club page');
   }

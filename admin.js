@@ -402,7 +402,8 @@ const extrasRow = l => `<tr class="${l.paused ? 'row-paused' : ''}">${clubCell(l
 function renderClubKeywords(){
   const pb = $('ck-pending-body'), lb = $('ck-live-body'); if(!pb) return;
   const pend = clubPending(), live = sortRows(clubApproved(), 'company');
-  pb.innerHTML = pend.map(p => `<tr class="row-waiting">${withBot(clubCell(p), p.company_slug)}<td class="kw">${esc(p.keyword) || 'none'}</td>
+  pb.innerHTML = pend.map(p => `<tr class="row-waiting">${withBot(clubCell(p), p.company_slug)}<td class="kw">${esc(p.keyword) || 'none'}${programFor(p.keyword)
+        ? ` <span class="prog-tag" title="${esc('Approving lists this project on circuits.com' + programFor(p.keyword).href + '. Check it is a university student project entered in the ' + programFor(p.keyword).name + '.')}">Showcase entry</span>` : ''}</td>
       <td class="cell-muted">${esc(p.email) || 'none'}</td><td class="cell-muted">${p.created_at ? new Date(p.created_at).toLocaleDateString() : ''}</td>
       <td class="row-actions"><button class="mini-btn green" onclick="approveApp('${p.id}')">Approve</button>
         <button class="mini-btn danger" onclick="rejectApp('${p.id}')">Reject</button></td></tr>`).join('');

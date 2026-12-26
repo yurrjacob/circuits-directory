@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://circuits.com/assets/og-card.png">
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="styles.css?v=a65c472b30">
+<link rel="stylesheet" href="styles.css?v=ac383799da">
 <script src="/nav.js?v=7fde409f33"></script>
 </head>
 <body>
@@ -308,8 +308,8 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
 </footer>
 
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
-<script src="store.js?v=259daa3c02"></script>
-<script src="app.js?v=b9599f3b8a"></script>
+<script src="store.js?v=947e5e2df1"></script>
+<script src="app.js?v=c63b44c2af"></script>
 <script>
 (async function initGetListed(){
   const el = id => document.getElementById(id);
@@ -437,6 +437,11 @@ Each keyword shows as Pending under <a href="/portal#listings">Listings</a> on y
     input.value = ''; say(''); draw(); input.focus();
   };
   el('kw-add').addEventListener('click', add);
+  /* Join its showcase (2026-12-26): /join?club=<slug>&program=<page> files
+     the programme's keyword for that project, so nobody types it by hand */
+  { const want = new URLSearchParams(location.search).get('program');
+    const prog = club && want && PROGRAMS.find(p => p.href === '/' + want);
+    if(prog && !mine.some(l => normKw(l.keyword) === prog.norm && l.status !== 'Denied')){ input.value = prog.name; add(); } }
   if(!KW_ROOM && !PARTS) capMsg(err, 'keywords');
   input.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); add(); } });
   tags.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;

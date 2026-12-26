@@ -125,6 +125,12 @@ function normKw(s){
   if(v.length>3 && v.endsWith('s') && !v.endsWith('ss') && u.endsWith('se')) v = v.slice(0,-1);
   return v;
 }
+/* Programme showcases (2026-12-26): a project joins one by holding its
+   keyword live, and leaves by pausing or removing it. The page at href lists
+   the members, the project's own page wears the name, and Admin marks the
+   keyword in review. ponytail: one programme; the next is one more row. */
+const PROGRAMS = [{ norm: 'alvexisedgeaichallenge', name: 'ALVEXIS Edge AI Challenge', href: '/alvexis-edge-ai-challenge' }];
+const programFor = kw => PROGRAMS.find(p => p.norm === normKw(kw)) || null;
 /* Approval-level cleanup for stored keywords: lowercase, no hyphens, no plurals. */
 function cleanKw(s){
   let v = (s||'').toLowerCase().replace(/-+/g,' ').replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();

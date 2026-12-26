@@ -22,7 +22,7 @@
 <meta name="twitter:image" content="https://ghpruernzhjwsgsezdyn.supabase.co/storage/v1/object/public/logos/collections/alvexis-social-1200x630.jpg">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="/styles.css?v=a65c472b30">
+<link rel="stylesheet" href="/styles.css?v=ac383799da">
 <style>
 /* page-only styles: one programme page, kept out of styles.css so the
    stylesheet stamp (and every page that links it) stays put */
@@ -37,6 +37,7 @@
 .col-steps{max-width:720px;margin:0 0 8px;padding-left:22px;line-height:1.6}
 .col-steps li{margin:0 0 10px}
 .col-kw{display:inline-block;background:#f1fae0;border:1px solid var(--green);color:#2f4a00;border-radius:20px;padding:2px 10px;font-weight:700;white-space:nowrap}
+.col-fine{max-width:720px;font-size:.88rem;color:var(--muted);line-height:1.55;margin:0 0 14px}
 .col-count{font-size:.9rem;color:var(--muted);margin:0 0 14px}
 .col-empty{max-width:720px;padding:22px;border:1px dashed var(--line);border-radius:14px;color:var(--muted);background:var(--bg-soft)}
 .col-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin:0 0 8px}
@@ -119,24 +120,21 @@
   <h2 class="section-title">Share your project on Circuits.com</h2>
   <p>This free showcase is optional and separate from applying to the Challenge. Each team chooses what to share. An authorized account holder aged 18 or older creates the profile and can edit or remove it. Circuits.com reviews projects and keywords before publication.</p>
   <div class="col-callout">Get permission before sharing names, photos or university work. Upload only public material. Anyone with a file link may be able to open it before the profile goes live.</div>
-  <div class="btn-row">
-    <a class="btn" href="/register"><b>Create an account</b></a>
-    <a class="btn" href="/portal#projects"><b>Project dashboard</b></a>
-    <a class="btn" href="/terms"><b>Terms</b></a>
-    <a class="btn" href="/privacy"><b>Privacy</b></a>
-  </div>
-
-  <h3 class="col-h3">How a team joins or leaves this page</h3>
+  <h3 class="col-h3">Three steps to join</h3>
   <ol class="col-steps">
-    <li><b>Create your project page.</b> Register, confirm your email, then open your dashboard, choose <b>Projects</b> and <b>+ New project</b>. The <a href="/portal#projects">Project dashboard</a> is where the page lives from then on.</li>
-    <li><b>Add the keyword.</b> On that project, open <b>Keywords</b>, choose <b>+ Add keywords</b> and add <span class="col-kw">ALVEXIS Edge AI Challenge</span>. Add the keywords that describe your engineering too, up to ten in all.</li>
-    <li><b>Review, then listed here.</b> Circuits.com reviews the project and each keyword. The moment that keyword is approved, your project appears under Student projects below. To leave the showcase, pause or remove the keyword from your dashboard, or <a href="/contact">write to us</a> with your project link. Your project page itself stays up.</li>
+    <li><b>Create a free account</b> and confirm your email. <a href="/register">Register</a></li>
+    <li><b>Create your project page.</b> In your dashboard, open <b>Projects</b>, choose <b>+ New project</b>, and add what your device senses, decides and who it helps. <a href="/portal#projects">Open the Projects tab</a></li>
+    <li><b>Join the showcase.</b> On your project, open <b>Keywords</b> and press <b>Join the showcase</b>. Circuits.com reviews the project, then it appears below, and its page says it is an entry in the ALVEXIS Edge AI Challenge.</li>
   </ol>
+  <p class="col-fine">To leave, pause or remove the <span class="col-kw">ALVEXIS Edge AI Challenge</span> keyword on that tab, or <a href="/contact">write to us</a> with your project link; the project page itself stays up. See the <a href="/terms#profiles">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
+  <div class="btn-row">
+    <a class="btn" href="/portal#projects"><b>Share your project</b></a>
+  </div>
 
   <h2 class="section-title" id="projects">Student projects</h2>
   <p class="col-count" id="col-count" aria-live="polite"></p>
   <div class="col-grid" id="col-grid" aria-busy="true"></div>
-  <p class="col-empty" id="col-empty" hidden>Student projects will appear here as teams opt in and Circuits.com approves their profiles.</p>
+  <div class="col-empty" id="col-empty" hidden><b>No teams have joined yet.</b> Be the first: create your project page and press Join the showcase on its Keywords tab. <a href="/portal#projects">Share your project</a></div>
 
   <h2 class="section-title">About the organizer</h2>
   <div class="col-org">
@@ -168,8 +166,8 @@
 </footer>
 
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
-<script src="/store.js?v=259daa3c02"></script>
-<script src="/app.js?v=b9599f3b8a"></script>
+<script src="/store.js?v=947e5e2df1"></script>
+<script src="/app.js?v=c63b44c2af"></script>
 <script>
 /* The showcase: every approved project page on the Global Project Directory
    whose "ALVEXIS Edge AI Challenge" keyword is live. Same reads as /clubs,

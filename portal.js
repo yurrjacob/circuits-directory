@@ -2237,8 +2237,11 @@ function renderClubKeywords(){
         <p class="pt-lsec-sub">How people find this project on Global Projects.</p></div>
         ${addButton('+ Add keywords', '/join?club=' + encodeURIComponent(PT.co.slug), n, 'keywords')}</div>
       ${PT.listings.length ? `<ul class="pt-ckw-list">${PT.listings.map(l => `<li><b>${l.status === 'Approved'
-          ? `<a href="/clubs?q=${encodeURIComponent(l.keyword || '')}" target="_blank" rel="noopener">${escapeHtml(l.keyword || '')}</a>` : escapeHtml(l.keyword || '')}</b>${status(l)}</li>`).join('')}</ul>`
+          ? `<a href="${programFor(l.keyword) ? programFor(l.keyword).href : '/clubs?q=' + encodeURIComponent(l.keyword || '')}" target="_blank" rel="noopener">${escapeHtml(programFor(l.keyword) ? programFor(l.keyword).name : l.keyword || '')}</a>` : escapeHtml(programFor(l.keyword) ? programFor(l.keyword).name : l.keyword || '')}</b>${status(l)}</li>`).join('')}</ul>`
         : '<p class="pf-note pt-ckw-empty" style="margin:0">No keywords yet. Add up to 10, free; each goes live once Circuits.com approves it.</p>'}
+      ${n < FREE_CAP ? PROGRAMS.filter(p => !PT.listings.some(l => normKw(l.keyword) === p.norm && l.status !== 'Denied')).map(p =>
+        `<p class="pt-prog">Entering the <a href="${p.href}" target="_blank" rel="noopener">${escapeHtml(p.name)}</a>? Join its showcase and this project is listed on that page once approved.
+          <a class="btn" href="/join?club=${encodeURIComponent(PT.co.slug)}&amp;program=${encodeURIComponent(p.href.slice(1))}"><b>Join the showcase</b></a></p>`).join('') : ''}
     </section>`;
 }
 

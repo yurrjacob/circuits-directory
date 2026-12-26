@@ -3410,3 +3410,11 @@ body.club-mode .pt-tab[data-tab="parts"],body.club-mode #tab-parts{display:none}
 .acc-ips-row{grid-column:1/-1}
 /* country flags (2026-12-25) */
 img.flag{width:18px;height:14px;object-fit:cover;border-radius:2px;vertical-align:-2px;margin-right:5px;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+
+/* Programme showcases (2026-12-26): the line under a member project's title,
+   the offer on a project's Keywords tab, and the mark in Admin review */
+.pf-program{display:inline-block;margin:8px 0 8px;padding:4px 12px;border-radius:999px;background:#f1fae0;border:1px solid var(--green);color:#2f4a00;font-size:.85rem;text-decoration:none}
+.pf-program:hover{border-color:var(--green-dark);text-decoration:underline}
+.pt-prog{margin:14px 0 0;padding:12px 14px;border:1px dashed var(--green);border-radius:12px;background:#f8fcf0;font-size:.9rem;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.pt-prog .btn{margin-left:auto}
+.prog-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#e8f0fe;color:#1d4ed8;font-size:.72rem;font-weight:700;vertical-align:middle;cursor:help}
