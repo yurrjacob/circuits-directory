@@ -272,14 +272,14 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   /* the terms are live project keywords, the Global Project Directory in the
      middle; ALVEXIS Edge AI Challenge and ALVEXIS Showcase Directory are added last, blue, for those who may see it (test mode, 2026-12-26) */
   assert.deepStrictEqual((pops[2][3].match(/>([^<]+)<\/a>/g) || []).map(x => x.slice(1, -4)), ['PCB Design', 'Prototype', 'Global Project Directory', 'Sensor', 'Thermal Design'], 'the Projects Popular line is not four project keywords with the Global Project Directory in the middle, then the ALVEXIS Challenge Showcase');
-  assert.ok(/if\(await programPreviewOk\(\)\) a\.push\('<a class="pop-list-link pop-program" href="\/alvexis-edge-ai-challenge">ALVEXIS Edge AI Challenge<\/a>',\s*'<a class="pop-list-link pop-program" href="\/alvexis-edge-ai-challenge#showcase">ALVEXIS Showcase Directory<\/a>'\)/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')) && !/pop-program/.test(pops[2][3]), 'the Projects Popular line should add the blue ALVEXIS Challenge Showcase link only for those who may see it');
+  { const ixs = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    assert.ok(/if\(await programPreviewOk\(\)\)\{\s*a\.unshift\('<a class="pop-list-link pop-program" href="\/alvexis-edge-ai-challenge">ALVEXIS Edge AI Challenge<\/a>'\);\s*a\.push\('<a class="pop-list-link pop-program" href="\/alvexis-edge-ai-challenge#showcase">ALVEXIS Showcase Directory<\/a>'\);/.test(ixs) && !/pop-program/.test(pops[2][3]), 'the Projects Popular line should open with the blue ALVEXIS Edge AI Challenge and close with the blue ALVEXIS Showcase Directory, for those who may see them only'); }
   /* the programme page: their wording, their pre-application as the one
      primary button, About ALVEXIS in blue to their Circuits.com page, the
      showcase link, no form and no lists of ours */
   const col = fs.readFileSync(path.join(ROOT, 'alvexis-edge-ai-challenge.html'), 'utf8');
-  assert.ok(/<a class="btn btn-primary col-cta" href="https:\/\/www\.alvexis\.ai\/challenge\/#on-basvuru" target="_blank" rel="noopener">Pre-apply now<\/a>/.test(col), 'the Challenge page lost its Pre-apply now button to ALVEXIS');
-  assert.strictEqual((col.match(/btn-primary/g) || []).length, 1, 'the Challenge page should have exactly one primary button, the ALVEXIS pre-application');
-  assert.ok(/<a class="btn btn-blue" href="\/alvexistech"><b>About ALVEXIS<\/b><\/a>/.test(col), 'the Challenge page lost its blue About ALVEXIS button to their Circuits.com page');
+  assert.ok(/<a class="btn btn-blue col-cta" href="https:\/\/www\.alvexis\.ai\/challenge\/#on-basvuru" target="_blank" rel="noopener"><b>Pre-apply now<\/b><\/a>/.test(col), 'the Challenge page lost its blue Pre-apply now button to ALVEXIS');
+  assert.ok(!/About ALVEXIS<\/b>|col-ptag/.test(col) && (col.match(/btn-primary/g) || []).length === 1 && /<a class="btn btn-primary" href="\/portal#projects"><b>Share your project<\/b><\/a>/.test(col), 'the Challenge page should have a blue Pre-apply now, a green Share your project, no About ALVEXIS button and no label beside the logos (Jacob, 2026-12-26)');
   assert.ok(/<section class="col-show" id="showcase"[^>]*>\s*<div class="col-partner">/.test(col) && /programOf\(c\) === PROGRAMS\.alvexis/.test(col) && !/About the organizer|Student projects|id="col-grid"|clubs\?showcase/.test(col), 'the Challenge page should list its showcase teams under the Circuits.com x ALVEXIS panel, with no organizer section');
   assert.ok(!/<form/.test(col), 'the Challenge page must not collect applications; those go to ALVEXIS');
   /* membership is a badge, not a keyword (Jacob, 2026-12-26): the owner asks

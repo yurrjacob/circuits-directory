@@ -250,9 +250,12 @@ function loadHomeClubs(){
         const title = s => String(s).replace(/\b[a-z]/g, m => m.toUpperCase()).replace(/\bPcb\b/g, 'PCB');
         const a = top.map(t => '<a href="/clubs?q=' + encodeURIComponent(label[t]) + '">' + escapeHtml(title(label[t])) + '</a>');
         a.splice(2, 0, '<a class="pop-list-link" href="/clubs">Global Project Directory</a>');
-        /* both blue, test mode: staff and ALVEXIS only (Jacob, 2026-12-26) */
-        if(await programPreviewOk()) a.push('<a class="pop-list-link pop-program" href="/alvexis-edge-ai-challenge">ALVEXIS Edge AI Challenge</a>',
-          '<a class="pop-list-link pop-program" href="/alvexis-edge-ai-challenge#showcase">ALVEXIS Showcase Directory</a>');
+        /* the Challenge on the left, the Showcase Directory on the right, both
+           blue; test mode: staff and ALVEXIS only (Jacob, 2026-12-26) */
+        if(await programPreviewOk()){
+          a.unshift('<a class="pop-list-link pop-program" href="/alvexis-edge-ai-challenge">ALVEXIS Edge AI Challenge</a>');
+          a.push('<a class="pop-list-link pop-program" href="/alvexis-edge-ai-challenge#showcase">ALVEXIS Showcase Directory</a>');
+        }
         pop.innerHTML = 'Popular: ' + a.join('&middot; ');
       }
     }catch(e){ HOME_DIR.clubs = ''; }

@@ -40,11 +40,14 @@
 .col-list .co-logo{width:34px;height:34px;flex:0 0 34px;background:#111;border:1px solid var(--line)}
 .col-list .co-logo img{width:100%;height:100%;object-fit:contain;background:#fff}
 .col-list .col-org{color:var(--muted);font-size:.88rem;margin-left:auto;text-align:right}
+.col-dir h1{font-size:1.9rem;margin:0 0 14px}
+.col-dir-none{color:var(--muted);margin:14px 0 0}
+/* the directory view hides the Challenge itself and the short list */
+.col-page.dir-view > :not(.col-show):not(.col-dir):not(.col-test),.col-page.dir-view .col-list{display:none!important}
 .col-pl{display:block;line-height:0}
 .col-pl img{height:34px;width:auto}
 .col-partner .col-pl:first-child img{height:38px}
 .col-x{font-size:1.6rem;font-weight:300;color:#9aa4b2;line-height:1}
-.col-ptag{margin-left:auto;font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#1a5fd0;padding:6px 12px;border:1px solid #c9dafb;border-radius:999px;background:#fff}
 .col-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
 .col-kicker{margin:0;font-size:.74rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--green-dark)}
 .col-open{font-size:.74rem;font-weight:700;padding:3px 10px;border-radius:999px;background:#f1fae0;border:1px solid var(--green);color:#2f4a00}
@@ -77,8 +80,7 @@
   .col-partner{display:grid;grid-template-columns:auto auto auto;justify-content:center;justify-items:center;gap:12px 12px;padding:16px 14px}
   .col-pl img{height:20px}.col-partner .col-pl:first-child img{height:23px}
   .col-x{font-size:1.2rem}
-  .col-ptag{grid-column:1/-1;margin:0}
-  .col-facts{grid-template-columns:1fr}
+    .col-facts{grid-template-columns:1fr}
   .col-grid{grid-template-columns:1fr}
   .col-btns .btn{flex:1 1 auto;text-align:center}
 }
@@ -110,7 +112,7 @@
 <main id="content">
 <!-- ALVEXIS Edge AI Challenge (Jacob, 2026-12-26): their own wording from
      alvexis.ai/challenge, cut to what a student needs; Pre-apply goes to
-     their form, About ALVEXIS to their Circuits.com page. Teams on the
+     their form (a blue button); Share your project is green. Teams on the
      showcase wear the ALVEXIS AI Challenge badge (companies.program,
      tools/collections.sql) and are listed in the showcase block below. -->
 <!-- test mode (Jacob, 2026-12-26): shown to staff and the ALVEXIS account only -->
@@ -123,16 +125,26 @@
       <span class="col-pl"><img src="/assets/logo-home.png" alt="Circuits.com" width="1108" height="185"></span>
       <span class="col-x" aria-hidden="true">&times;</span>
       <a href="/alvexistech" class="col-pl"><img src="/assets/partners/alvexis.webp" alt="ALVEXIS" width="625" height="111"></a>
-      <span class="col-ptag">ALVEXIS Showcase Directory</span>
     </div>
     <ul class="col-list" id="col-list" aria-busy="true"></ul>
   </section>
+  <!-- /alvexis-edge-ai-challenge#showcase is the ALVEXIS Showcase Directory:
+       the projects in the Global Directory's format, and nothing else (Jacob, 2026-12-26) -->
+  <div class="col-dir" id="col-dir" hidden>
+    <h1>ALVEXIS Showcase Directory</h1>
+    <div class="table-wrap">
+      <table class="listings-table club-table">
+        <thead><tr><th class="rank">#</th><th class="logo-col"><span class="sr-only">Logo</span></th><th>Project Name</th><th>Organization Name</th><th>Circuits URL</th></tr></thead>
+        <tbody id="col-dir-rows"></tbody>
+      </table>
+    </div>
+    <p class="col-dir-none" id="col-dir-none" hidden>No projects yet.</p>
+  </div>
   <div class="col-top"><p class="col-kicker">For university students</p><span class="col-open">Pre-applications are open</span></div>
   <h1>ALVEXIS Edge AI Challenge</h1>
   <p class="col-lead">University students can apply individually or as a team with a product idea that uses AI on the device. ALVEXIS supports five finalist projects with hardware design, prototyping and mentoring.</p>
   <div class="col-btns">
-    <a class="btn btn-primary col-cta" href="https://www.alvexis.ai/challenge/#on-basvuru" target="_blank" rel="noopener">Pre-apply now</a>
-    <a class="btn btn-blue" href="/alvexistech"><b>About ALVEXIS</b></a>
+    <a class="btn btn-blue col-cta" href="https://www.alvexis.ai/challenge/#on-basvuru" target="_blank" rel="noopener"><b>Pre-apply now</b></a>
   </div>
   <figure class="col-hero">
     <img src="https://ghpruernzhjwsgsezdyn.supabase.co/storage/v1/object/public/logos/collections/alvexis-banner-1200x300.jpg" width="1200" height="300" alt="ALVEXIS Edge AI Challenge, illustrated by a ForgeEdge embedded computer." fetchpriority="high">
@@ -180,7 +192,7 @@
       <p>Create a free project page, then press <b>Join the ALVEXIS Showcase Directory</b> in your dashboard. Approved projects are listed in the ALVEXIS Showcase Directory and get the blue <span class="prog-badge">ALVEXIS AI Challenge</span> badge on Circuits.com Global Directory.</p>
     </div>
     <div class="col-btns">
-      <a class="btn" href="/portal#projects"><b>Share your project</b></a>
+      <a class="btn btn-primary" href="/portal#projects"><b>Share your project</b></a>
     </div>
   </section>
 </div>
@@ -220,6 +232,26 @@
   }).join('') : '';
   ul.hidden = !list.length;   // no teams yet: just the two logos, no promotion line (Jacob, 2026-12-26)
   ul.removeAttribute('aria-busy');
+  /* #showcase: the directory, in the Global Directory's columns */
+  document.getElementById('col-dir-rows').innerHTML = list.map((c, i) => {
+    const h = encodeURIComponent(String(c.handle || c.slug).toLowerCase()), raw = escapeHtml(String(c.handle || c.slug).toLowerCase());
+    const logo = isLogoUrl(c.logo) ? `<span class="co-logo"><img src="${escapeHtml(c.logo)}" alt="${escapeHtml(c.name)} logo"></span>`
+      : `<span class="co-logo club-logo-ph">${escapeHtml(String(c.name || 'P').slice(0, 1).toUpperCase())}</span>`;
+    return `<tr><td class="rank" data-label="#">${i + 1}</td>
+      <td class="logo-col"><a class="co-logo-link" href="/${h}" aria-label="${escapeHtml(c.name)} page">${logo}</a></td>
+      <td data-label="Project Name"><b><a href="/${h}">${escapeHtml(c.name)}</a></b></td>
+      <td data-label="Organization Name">${escapeHtml(c.college_name || '')}</td>
+      <td data-label="Circuits URL"><a class="web-link" href="/${h}">circuits.com/${raw}</a></td></tr>`;
+  }).join('');
+  document.getElementById('col-dir-none').hidden = !!list.length;
+  const view = () => {
+    const dir = location.hash === '#showcase';
+    main.classList.toggle('dir-view', dir);
+    document.getElementById('col-dir').hidden = !dir;
+    document.title = (dir ? 'ALVEXIS Showcase Directory' : 'ALVEXIS Edge AI Challenge | Student Project Showcase') + ' | Circuits.com';
+    if(dir) window.scrollTo(0, 0);
+  };
+  view(); window.addEventListener('hashchange', view);
 })();
 </script>
 
