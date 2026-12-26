@@ -27,6 +27,13 @@
 /* page-only styles: one programme page, kept out of styles.css so the
    stylesheet stamp (and every page that links it) stays put */
 .col-page{max-width:960px}
+.col-partner{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin:0 0 28px;padding:20px 26px;border:1px solid var(--line);border-radius:18px;
+  background:linear-gradient(110deg,#ffffff 0%,#f6faee 45%,#eef4ff 100%);box-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px -12px rgba(26,95,208,.18)}
+.col-pl{display:block;line-height:0}
+.col-pl img{height:34px;width:auto}
+.col-partner .col-pl:first-child img{height:38px}
+.col-x{font-size:1.6rem;font-weight:300;color:#9aa4b2;line-height:1}
+.col-ptag{margin-left:auto;font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#1a5fd0;padding:6px 12px;border:1px solid #c9dafb;border-radius:999px;background:#fff}
 .col-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
 .col-kicker{margin:0;font-size:.74rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--green-dark)}
 .col-open{font-size:.74rem;font-weight:700;padding:3px 10px;border-radius:999px;background:#f1fae0;border:1px solid var(--green);color:#2f4a00}
@@ -56,6 +63,10 @@
 .col-share .col-btns{margin:0}
 @media (max-width:720px){
   .col-page h1{font-size:1.9rem}
+  .col-partner{display:grid;grid-template-columns:auto auto auto;justify-content:center;justify-items:center;gap:12px 12px;padding:16px 14px}
+  .col-pl img{height:20px}.col-partner .col-pl:first-child img{height:23px}
+  .col-x{font-size:1.2rem}
+  .col-ptag{grid-column:1/-1;margin:0}
   .col-facts{grid-template-columns:1fr}
   .col-grid{grid-template-columns:1fr}
   .col-btns .btn{flex:1 1 auto;text-align:center}
@@ -92,6 +103,12 @@
      showcase wear the ALVEXIS AI Challenge badge (companies.program,
      tools/collections.sql) and are listed at /clubs?showcase=alvexis. -->
 <div class="page col-page">
+  <div class="col-partner" aria-label="Circuits.com in partnership with ALVEXIS">
+    <a href="/" class="col-pl"><img src="/assets/logo-home.png" alt="Circuits.com" width="1108" height="185"></a>
+    <span class="col-x" aria-hidden="true">&times;</span>
+    <a href="/alvexistech" class="col-pl"><img src="/assets/partners/alvexis.webp" alt="ALVEXIS" width="625" height="111"></a>
+    <span class="col-ptag">Partner showcase</span>
+  </div>
   <div class="col-top"><p class="col-kicker">For university students</p><span class="col-open">Pre-applications are open</span></div>
   <h1>Edge AI Challenge</h1>
   <p class="col-lead">University students can apply individually or as a team with a product idea that uses AI on the device. ALVEXIS supports five finalist projects with hardware design, prototyping and mentoring.</p>
