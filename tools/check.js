@@ -187,7 +187,8 @@ for (const bad of ['ab', '-lead', 'trail-', '_lead', 'trail_', 'Upper', 'has spa
 const RESERVED_IN_DB = ['about','admin','applications','browse','claim','companies','company','contact',
   'dashboard','data','directory','how-it-works','index','join','login','portal','profile',
   'privacy','register','reset','results','robots','search','server','sitemap','store','styles','talent','jobs','terms','thread','tools','welcome',
-  'resume','resumes','club','clubs','project','projects','global','parts','suppliers'];
+  'resume','resumes','club','clubs','project','projects','global','parts','suppliers',
+  'alvexis-edge-ai-challenge'];   // programme collection pages (2026-12-26)
 /* build-profiles.js writes one root page per live handle, so those files are
    named after handles on purpose, that company already owns the name. Only
    hand-written pages need reserving.
@@ -268,11 +269,23 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   const minFor = { directory: 8, recruits: 9, jobs: 6, clubs: 5, parts: 5 };
   assert.ok(!/RF Transceivers|IC Packaging|Clock Generators|Motion Control ICs/.test(pops[0][3]), 'a removed Directory Popular term is back');
   /* Search Clubs: Global Club List in the centre of five (Jacob, 2026-10-12) */
-  assert.deepStrictEqual((pops[2][3].match(/>([^<]+)<\/a>/g) || []).map(x => x.slice(1, -4)), ['Electronics Projects', 'Robotics Projects', 'Global Project Directory', 'Aerospace Projects', 'AI Projects'], 'the Projects Popular line is not the five project terms with the Global Project Directory in the middle');
+  /* plus the programme link at the end (Jacob, 2026-12-26): the ALVEXIS Edge AI Challenge showcase page */
+  assert.deepStrictEqual((pops[2][3].match(/>([^<]+)<\/a>/g) || []).map(x => x.slice(1, -4)), ['Electronics Projects', 'Robotics Projects', 'Global Project Directory', 'Aerospace Projects', 'AI Projects', 'ALVEXIS Edge AI Challenge'], 'the Projects Popular line is not the five project terms with the Global Project Directory in the middle, then the ALVEXIS Edge AI Challenge');
+  assert.ok(/<a class="pop-program" href="\/alvexis-edge-ai-challenge">/.test(pops[2][3]), 'the Projects Popular line lost the ALVEXIS Edge AI Challenge programme link');
+  /* the programme page itself: ALVEXIS copy, their pre-application as the one
+     primary button, the showcase fed by the project keyword, no form of ours */
+  const col = fs.readFileSync(path.join(ROOT, 'alvexis-edge-ai-challenge.html'), 'utf8');
+  assert.ok(/<a class="btn btn-primary col-cta" href="https:\/\/www\.alvexis\.ai\/challenge\/" target="_blank" rel="noopener">Pre-apply at ALVEXIS<\/a>/.test(col), 'the Challenge page lost its Pre-apply at ALVEXIS button');
+  assert.strictEqual((col.match(/btn-primary/g) || []).length, 1, 'the Challenge page should have exactly one primary button, the ALVEXIS pre-application');
+  assert.ok(/const COLLECTION_KW = 'alvexisedgeaichallenge'/.test(col) && /\.eq\('is_club', true\)\.eq\('status', 'Approved'\)\.eq\('paused', false\)\.eq\('keyword_norm', COLLECTION_KW\)/.test(col), 'the Challenge showcase no longer reads live, approved project keywords');
+  assert.ok(!/<form/.test(col), 'the Challenge page must not collect applications; those go to ALVEXIS');
+  /* the artwork is served from the public logos bucket, like every company logo */
+  for (const a of ['alvexis-banner-1200x300.jpg', 'alvexis-social-1200x630.jpg', 'alvexis-square.png']) assert.ok(col.includes('/storage/v1/object/public/logos/collections/' + a), `the Challenge page lost its ${a}`);
+  assert.ok(fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8').includes('https://circuits.com/alvexis-edge-ai-challenge'), 'the Challenge page is not in the sitemap');
   for (const [, index, , strip] of pops) {
     const links = strip.match(/href="([^"]+)"/g) || [];
     assert.ok(links.length >= minFor[index], `the ${index} Popular line lost some of its suggestions (${links.length})`);
-    for (const l of links) assert.ok(new RegExp(`href="/${pagesFor[index]}\\?q=`).test(l) || (index === 'clubs' && l === 'href="/clubs"') || (index === 'parts' && l === 'href="/parts"') || (index === 'directory' && l === 'href="/global"'), `the ${index} Popular line links to ${l}, every item must search /${pagesFor[index]}`);
+    for (const l of links) assert.ok(new RegExp(`href="/${pagesFor[index]}\\?q=`).test(l) || (index === 'clubs' && (l === 'href="/clubs"' || l === 'href="/alvexis-edge-ai-challenge"')) || (index === 'parts' && l === 'href="/parts"') || (index === 'directory' && l === 'href="/global"'), `the ${index} Popular line links to ${l}, every item must search /${pagesFor[index]}`);
     assert.ok(!/All Categories/.test(strip), 'a Popular line still offers All Categories, and there is no category page');
   }
   for (const f of fs.readdirSync(ROOT).filter(x => x.endsWith('.html'))) {
