@@ -19,7 +19,15 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
     4. Whether each company website loads (V.6 collection rule; SAFETY.md),
        for site_checks and the safety score. Also before the 6-hour guard;
        a site checked in the last 20 hours is skipped. A site counts as down
-       only after two failed nights (save_site_checks).
+       only after two failed nights (save_site_checks). The probe looks like
+       a browser, waits 20 seconds and also tries www., because many company
+       sites drop data-centre requests that a person's browser gets through
+       (Jacob, 2026-12-26, eastendassemblies.com loaded fine for him).
+    5. Whether each company email domain can receive mail at all (Jacob,
+       2026-12-26): an MX record, or failing that an address record, looked
+       up over DNS-over-HTTPS. Only the domain is looked up, never the
+       mailbox. A domain with neither on two nights running is flagged to
+       staff (save_email_checks) and named in the safety reasons.
 
     verify_jwt is off: it takes no input and only refreshes public lists, and
     it refuses to run again within 6 hours of the last load. */
@@ -28,6 +36,9 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const CSL_URL = "https://data.trade.gov/downloadable_consolidated_screening_list/v1/consolidated.csv";
 const IP_TABLE = (v: 4 | 6) => `https://cdn.jsdelivr.net/npm/@ip-location-db/geo-whois-asn-country/geo-whois-asn-country-ipv${v}-num.csv`;
+const DOH = (name: string, type: string) => `https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${type}`;
+const BROWSER = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+  "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "Accept-Language": "en-US,en;q=0.9" };
 const DISPOSABLE_URL = "https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/main/disposable_email_blocklist.conf";
 
 /* RFC 4180, streamed: quoted fields may hold commas, quotes ("") and
@@ -118,9 +129,10 @@ Deno.serve(async () => {
     if (error) throw error;
     const list = ((hosts as string[]) || []).slice(0, 200);
     const probe = async (host: string) => {
-      for (const url of [`https://${host}/`, `http://${host}/`]) {
+      const www = host.startsWith("www.") ? [] : [`https://www.${host}/`];
+      for (const url of [`https://${host}/`, ...www, `http://${host}/`]) {
         try {
-          const r = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(10000), headers: { "User-Agent": "Mozilla/5.0 (compatible; SiteCheck/1.0)" } });
+          const r = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(20000), headers: BROWSER });
           r.body?.cancel().catch(() => {});
           // a site that answers at all is up, even if it turns robots away
           return { host, ok: r.status < 400 || [401, 403, 405, 429].includes(r.status), status: r.status };
@@ -136,6 +148,35 @@ Deno.serve(async () => {
       ipOut.sites_checked = data; ipOut.sites_failing = rows.filter(r => !r.ok).map(r => r.host);
     }
   } catch (e) { ipOut.site_error = String((e as Error).message || e); }
+
+  try {
+    const { data: doms, error } = await db.rpc("emails_to_check");
+    if (error) throw error;
+    const list = ((doms as string[]) || []).slice(0, 300);
+    // Status 0 is an answer; 3 (NXDOMAIN) means the domain does not exist. Anything else is
+    // a lookup that failed, which is not saved, so a bad night cannot flag anyone.
+    const ask = async (name: string, type: string) => {
+      const r = await fetch(DOH(name, type), { signal: AbortSignal.timeout(10000), headers: { accept: "application/dns-json" } });
+      if (!r.ok) throw new Error("doh " + r.status);
+      const j = await r.json();
+      if (j.Status !== 0 && j.Status !== 3) throw new Error("dns status " + j.Status);
+      return (j.Answer || []).length > 0;
+    };
+    const check = async (domain: string) => {
+      try {
+        const mx = await ask(domain, "MX");
+        const ok = mx || await ask(domain, "A");
+        return { domain, ok, mx };
+      } catch { return null; }
+    };
+    const rows: { domain: string; ok: boolean; mx: boolean }[] = [];
+    for (let i = 0; i < list.length; i += 10) rows.push(...(await Promise.all(list.slice(i, i + 10).map(check))).filter(Boolean) as typeof rows);
+    if (rows.length) {
+      const { data, error: e2 } = await db.rpc("save_email_checks", { p_rows: rows });
+      if (e2) throw e2;
+      ipOut.emails_checked = data; ipOut.emails_failing = rows.filter(r => !r.ok).map(r => r.domain);
+    }
+  } catch (e) { ipOut.email_error = String((e as Error).message || e); }
 
   const { data: last } = await db.from("restricted_names").select("loaded_at").order("loaded_at", { ascending: false }).limit(1).maybeSingle();
   if (last && Date.now() - new Date(last.loaded_at).getTime() < 6 * 3600e3) {

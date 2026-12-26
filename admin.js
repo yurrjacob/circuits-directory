@@ -1043,10 +1043,17 @@ const accName = a => a.company_name || a.display_name || a.handle || 'No name';
 const accAvatar = a => isLogoUrl(a.logo) ? `<img src="${esc(a.logo)}" alt="">` : esc(accName(a).trim().slice(0, 1).toUpperCase() || '?');
 const accCur = () => ACC.list.find(x => x.user_id === ACC.sel);
 const accVal = id => { const i = $('acc-' + id); return i ? String(i.value || '').trim() : ''; };
+/* "Confirmation email sent" (Jacob, 2026-12-26): when staff last sent one to
+   an unconfirmed account, kept in this browser and shown on the account.
+   ponytail: per browser; a shared record if several staff resend often */
+const CONF_KEY = 'cx_conf_sent';
+const confSentAt = uid => { try{ return (JSON.parse(localStorage.getItem(CONF_KEY) || '{}'))[uid] || ''; }catch(e){ return ''; } };
+function markConfSent(uid){ try{ const m = JSON.parse(localStorage.getItem(CONF_KEY) || '{}'); m[uid] = new Date().toISOString(); localStorage.setItem(CONF_KEY, JSON.stringify(m)); }catch(e){} }
+const confSentText = uid => { const t = confSentAt(uid); return t ? 'Confirmation email sent ' + new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; };
 function accTags(a){
   return [botTag(...(a.page ? [a.company_slug, a.handle] : [a.user_id])),
     accJailed(a) ? '<span class="acc-tag bad">Jailed</span>' : a.suspended_at ? '<span class="acc-tag bad">Suspended</span>' : '',
-    a.page ? '<span class="acc-tag">No account</span>' : a.confirmed === false ? '<span class="acc-tag warn">Unconfirmed</span>' : '',
+    a.page ? '<span class="acc-tag">No account</span>' : a.confirmed === false ? '<span class="acc-tag warn">Unconfirmed</span>' + (confSentAt(a.user_id) ? '<span class="acc-tag ok">Email sent</span>' : '') : '',
     isNew(a.created_at) ? '<span class="acc-tag new">New</span>' : '',
     `<span class="acc-tag${a.kw_live ? ' ok' : ''}">${a.kw_live || 0} of ${KW_FREE} keywords</span>`].join('');
 }
@@ -1162,7 +1169,7 @@ ${a.page ? `
       <div class="acc-f-btn"><button type="button" class="btn btn-outline" data-acc="copy-claim">Copy claim link</button></div>
     </div>` : `
     <dl class="acc-facts">
-      <div><dt>Status</dt><dd>${a.confirmed === false ? '<b class="acc-bad">Email not confirmed</b>' : 'Confirmed'}</dd></div>
+      <div><dt>Status</dt><dd>${a.confirmed === false ? '<b class="acc-bad">Email not confirmed</b>' + (confSentText(a.user_id) ? `<br><span class="acc-sent">&#10003; ${confSentText(a.user_id)}</span>` : '') : 'Confirmed'}</dd></div>
       <div><dt>Joined</dt><dd>${new Date(a.created_at).toLocaleDateString()}</dd></div>
       <div><dt>Last sign-in</dt><dd>${a.last_sign_in ? new Date(a.last_sign_in).toLocaleString() : 'Never'}</dd></div>
       <div><dt>Password</dt><dd>Hidden. Only the owner can set it.</dd></div>
@@ -1174,7 +1181,7 @@ ${a.page ? `
       <label class="acc-f"><span>Sign-in email</span><input id="acc-signin" type="email" value="${esc(a.signin_email || '')}" autocomplete="off"></label>
       <div class="acc-f-btn"><button type="button" class="btn btn-outline" data-acc="set-email">Change sign-in email</button></div>
     </div>
-    <div class="acc-save">${a.confirmed === false ? '<button type="button" class="btn btn-outline" data-acc="resend">Resend confirmation email</button>' : ''}<button type="button" class="btn btn-primary" data-acc="send-reset">Send password reset email</button></div>
+    <div class="acc-save">${a.confirmed === false ? `<button type="button" class="btn btn-outline" data-acc="resend">${confSentAt(a.user_id) ? 'Send confirmation email again' : 'Resend confirmation email'}</button>` : ''}<button type="button" class="btn btn-primary" data-acc="send-reset">Send password reset email</button></div>
     <p class="acc-note">They sign in with the username or the email. The reset email goes to the sign-in email and lets them pick a new password. A new address breaks links printed with the old one.</p>`}
   </section>
 
@@ -1194,7 +1201,7 @@ ${club ? '' : `
     <p class="acc-note">Live in the Global Parts Directory at once, kept with their dashes and in capitals. ${a.page ? 'Nobody is told: this page has no account yet.' : esc(accName(a)) + ' gets an email and a notice on Circuits.com naming what was added.'}</p>`}
   </section>`}
 
-  <section class="acc-card">
+  <section class="acc-card" id="acc-details-card">
     <h4>Profile Details${a.company_slug ? '' : ' <span class="cell-muted">profile only: saving makes its page</span>'}</h4>
     <div class="acc-grid">
       ${field('name', 'Name (Company, Club or Org) *', v('name', a.display_name))}
@@ -1211,7 +1218,7 @@ ${club ? '' : `
         <option value="contact"${co.title_source === 'contact' ? ' selected' : ''}>Use Contact Person</option></select></label>
     </div>
     <label class="acc-f acc-f-wide"><span>About</span><textarea id="acc-description" rows="4">${v('description')}</textarea></label>
-    <div class="acc-save"><button type="button" class="btn btn-primary" data-acc="save-details">Save details</button><span class="acc-msg" id="acc-details-msg" role="status"></span></div>
+    <div class="acc-save"><button type="button" class="btn btn-primary" data-acc="save-details" disabled>No changes</button><span class="acc-msg" id="acc-details-msg" role="status"></span></div>
   </section>
 
   <section class="acc-card">
@@ -1324,6 +1331,11 @@ function wireAccounts(){
   const ed = $('acc-editor');
   ed.addEventListener('click', e => { const b = e.target.closest('[data-acc]'); if(b) accAction(b.dataset.acc, b); });
   ed.addEventListener('change', e => { const i = e.target.closest('[data-acc-file]'); if(i) accUpload(i.dataset.accFile, i); });
+  /* Save information lights up once a detail is edited (Jacob, 2026-12-26) */
+  const dirty = e => { if(!e.target.closest('#acc-details-card')) return;
+    const b = ed.querySelector('[data-acc="save-details"]'); if(b){ b.disabled = false; b.textContent = 'Save information'; }
+    const m = $('acc-details-msg'); if(m){ m.textContent = 'Unsaved changes'; m.className = 'acc-msg'; } };
+  ed.addEventListener('input', dirty); ed.addEventListener('change', dirty);
   ed.addEventListener('change', async e => {
     const s = e.target.closest('[data-acc-origin]'); if(!s) return;
     const id = s.dataset.accOrigin, page = id.startsWith('page:');
@@ -1374,7 +1386,9 @@ async function accDo(act, a, btn){
   if(act === 'resend'){
     const err = await resendConfirmation(a.signin_email, { userId: a.user_id });
     if(err){ tell(err); return; }
-    accToast('Confirmation email sent again to ' + a.signin_email + '.');
+    markConfSent(a.user_id);
+    accToast('Confirmation email sent to ' + a.signin_email + '.');
+    renderAccountList(); await openAccount(a.user_id);
     return;
   }
   if(act === 'suspend' || act === 'reinstate'){
@@ -1471,6 +1485,7 @@ async function accDo(act, a, btn){
     if(r.error){ tell('Sign-in email not changed: ' + r.error); return; }
     if(r.confirmed === false){
       const err = await resendConfirmation(e, { userId: a.user_id });
+      if(!err) markConfSent(a.user_id);
       accToast(err ? 'Changed. The confirmation email could not go yet: ' + err : 'Changed, and the confirmation email went to ' + e + '.');
     }else accToast('Sign-in email changed to ' + e + '.');
     await reloadCompanies(); await loadAccounts(true);
@@ -1505,7 +1520,7 @@ async function resendAllUnconfirmed(){
     for(const [i, a] of todo.entries()){
       btn.textContent = 'Sending ' + (i + 1) + ' of ' + todo.length + '…';
       const err = await resendConfirmation(a.signin_email, { userId: a.user_id });
-      if(err) failed.push(a.signin_email + ': ' + err);
+      if(err) failed.push(a.signin_email + ': ' + err); else markConfSent(a.user_id);
       if(i < todo.length - 1) await new Promise(r => setTimeout(r, 1200));
     }
   }finally{ ACC.busy = false; btn.disabled = false; renderAccountList(); }

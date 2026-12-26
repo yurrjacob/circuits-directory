@@ -687,6 +687,13 @@ function wireTabs(){
     next.focus(); next.click();
   });
   document.querySelectorAll('.pt-tab').forEach(b => b.addEventListener('click', () => {
+    /* Admin from inside a project (Jacob, 2026-12-26): back to your own page
+       first, so the project's labels and panels stay out of Admin; Back to
+       Dashboard then lands on Projects */
+    if(b.dataset.tab === 'admin' && PT.co && PT.co.kind === 'club' && ownPageSlug() && ownPageSlug() !== PT.slug){
+      PT.lastTab = 'projects'; try{ localStorage.setItem('cx_pt_tab', 'projects'); }catch(e){}
+      openPage(ownPageSlug(), 'admin'); return;
+    }
     document.querySelectorAll('.pt-tab').forEach(x => { const on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); x.tabIndex = on ? 0 : -1; });
     document.querySelectorAll('.pt-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + b.dataset.tab));
     /* Jobs is one tab (2026-12-01): I'm looking for work is its other half */

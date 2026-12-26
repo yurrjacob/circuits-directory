@@ -69,3 +69,77 @@ revoke execute on function public.save_site_checks(jsonb) from public, anon, aut
 -- 100 minus the warning points (100 clean, 30 or below jailed). The rules and
 -- the stored score stay in points; rescore_account's jail reason now reads
 -- "Safety score N of 100" with N = 100 - points. admin.js safe() flips the rest.
+-- Company email domains (Jacob, 2026-12-26): does the domain on a company's
+-- email address exist and accept mail? screening-sync (tools/edge-screening.ts)
+-- looks up its MX record, or failing that an address record, every night.
+-- Two failed nights flag it to staff once and name it in the safety reasons.
+-- Only the domain is looked up; no mailbox is probed and no mail is sent.
+create table if not exists public.email_checks (
+  domain text primary key, ok boolean not null, mx boolean not null default false,
+  fails int not null default 0, checked_at timestamptz not null default now());
+alter table public.email_checks enable row level security;
+drop policy if exists email_checks_staff on public.email_checks;
+create policy email_checks_staff on public.email_checks for select using (is_staff());
+
+create or replace function public.emails_to_check()
+ returns setof text language sql stable security definer set search_path to 'public'
+as $$
+  select distinct lower(split_part(email, '@', 2)) from companies
+   where email like '%@%.%' and suspended_at is null
+     and lower(split_part(email, '@', 2)) not in ('gmail.com','yahoo.com','outlook.com','hotmail.com','icloud.com','qq.com','163.com','126.com','aol.com','proton.me','protonmail.com','live.com','msn.com')
+  except select domain from email_checks where checked_at > now() - interval '20 hours';
+$$;
+
+create or replace function public.save_email_checks(p_rows jsonb)
+ returns integer language plpgsql security definer set search_path to 'public'
+as $$
+declare n int; d record;
+begin
+  insert into email_checks (domain, ok, mx, fails, checked_at)
+  select lower(r->>'domain'), (r->>'ok')::boolean, coalesce((r->>'mx')::boolean, false), case when (r->>'ok')::boolean then 0 else 1 end, now()
+    from jsonb_array_elements(p_rows) r where coalesce(r->>'domain', '') <> ''
+  on conflict (domain) do update set ok = excluded.ok, mx = excluded.mx, checked_at = now(),
+    fails = case when excluded.ok then 0 else email_checks.fails + 1 end;
+  get diagnostics n = row_count;
+  -- tell staff once, on the second failed night
+  for d in select e.domain, string_agg(c.name || ' (circuits.com/' || c.handle || ')', ', ') who
+             from email_checks e join companies c on lower(split_part(c.email, '@', 2)) = e.domain
+            where e.fails = 2 and e.domain = any(select lower(r->>'domain') from jsonb_array_elements(p_rows) r)
+            group by e.domain loop
+    perform notify_staff('Company email does not exist: @' || d.domain,
+      'The email domain ' || d.domain || ' has no mail server and no address record two nights running, so mail to it cannot arrive. Used by ' || d.who || '. Check the address with the company.',
+      '/portal#admin:companies');
+  end loop;
+  return n;
+end $$;
+revoke execute on function public.emails_to_check(), public.save_email_checks(jsonb) from public, anon, authenticated;
+
+-- the safety reasons: a website that does not answer is said plainly as
+-- maybe temporary; an email domain that does not exist is named
+create or replace function public.site_signals(p_slugs text[], out score integer, out reasons text[])
+ returns record language plpgsql stable security definer set search_path to 'public'
+as $function$
+declare own text[]; hits text[];
+  social_hosts constant text[] := array['linkedin.com','facebook.com','x.com','twitter.com','youtube.com','instagram.com','github.com','circuits.com','wa.me','t.me'];
+begin
+  score := 0; reasons := '{}';
+  if coalesce(cardinality(p_slugs), 0) = 0 then return; end if;
+  select coalesce(array_agg(distinct lower(split_part(email, '@', 2))) filter (where email like '%@%'), '{}') into hits
+    from companies where slug = any(p_slugs);
+  select coalesce(array_agg(domain order by domain), '{}') into hits from email_checks where domain = any(hits) and fails >= 2;
+  if cardinality(hits) > 0 then
+    score := score + 15; reasons := reasons || ('Email address does not exist (no mail server): @' || array_to_string(hits[1:2], ', @'));
+  end if;
+  select coalesce(array_agg(distinct url_host(website)) filter (where url_host(website) is not null), '{}') into own
+    from companies where slug = any(p_slugs);
+  if cardinality(own) = 0 then score := score + 10; reasons := reasons || 'No company website'::text; return; end if;
+  select coalesce(array_agg(host order by host), '{}') into hits from site_checks where host = any(own) and fails >= 2;
+  if cardinality(hits) > 0 then
+    score := score + 20; reasons := reasons || ('Website did not answer our nightly check (some sites block automated checks; open it to confirm): ' || array_to_string(hits[1:2], ', '));
+  end if;
+  select coalesce(array_agg(distinct name), '{}') into hits from companies
+   where url_host(website) = any(own) and not (slug = any(p_slugs)) and not (url_host(website) = any(social_hosts));
+  if cardinality(hits) > 0 then
+    score := score + 15; reasons := reasons || ('Same website as another company page: ' || array_to_string(hits[1:2], ', '));
+  end if;
+end $function$;

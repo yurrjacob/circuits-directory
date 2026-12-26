@@ -120,7 +120,8 @@ in tools/bot-jail.sql and tools/safety-checks.sql.
 
 | Sign | Points off |
 |---|---|
-| Website does not load on two nights in a row | 20 |
+| Website does not answer the nightly check two nights in a row | 20 |
+| Company email domain has no mail server, two nights in a row | 15 |
 | Same website as another company's page | 15 |
 | No company website | 10 |
 | Signs in only from outside the U.S. (accounts only) | 10 |
@@ -131,9 +132,17 @@ sanctions hold, can jail an account. This keeps real overseas companies on
 Watch instead of hidden.
 
 The website check runs in the nightly `screening-sync` job
-(tools/edge-screening.ts). A site that turns robots away (401, 403, 429) counts
-as up. Some company sites refuse requests from data centres; staff should open
-a flagged site before acting on it.
+(tools/edge-screening.ts). It asks like a browser, waits 20 seconds and tries
+www. too; a site that turns robots away (401, 403, 429) counts as up. Some
+company sites still refuse requests from data centres, so the reason reads
+"did not answer our nightly check" and staff should open the site before
+acting on it.
+
+The same job looks up each company email domain (an MX record, or failing
+that an address record) over DNS. Free mail providers are skipped. A domain
+with neither on two nights running means mail to that company cannot arrive:
+staff get one alert naming the companies that use it, and it shows in the
+safety reasons. Only the domain is looked up; no mailbox is probed.
 
 ### 2.2 Sanctions screening
 
