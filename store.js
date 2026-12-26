@@ -131,10 +131,24 @@ function normKw(s){
    wears the blue badge everywhere it is listed and appears in the showcase,
    the Global Project Directory narrowed to it. ponytail: one programme; the
    next is one more row here and one more value in the SQL check. */
+/* live: false is test mode (Jacob, 2026-12-26): only staff and the account
+   that runs the alvexistech page see the Challenge page, the showcase, the
+   badge and the Join offer (program_preview_ok, tools/collections.sql).
+   Set live: true, put the page back in the sitemap, and everyone sees it. */
 const PROGRAMS = { alvexis: { badge: 'ALVEXIS AI Challenge', showcase: 'ALVEXIS Challenge Showcase',
-  page: '/alvexis-edge-ai-challenge', list: '/clubs?showcase=alvexis' } };
+  page: '/alvexis-edge-ai-challenge', list: '/alvexis-edge-ai-challenge#showcase', live: false } };
 const programOf = co => co && co.program_ok && PROGRAMS[co.program] || null;
-const programBadgeHtml = co => { const p = programOf(co); return p ? `<a class="prog-badge" href="${p.list}" title="${escapeHtml(p.showcase)}">${escapeHtml(p.badge)}</a>` : ''; };
+const programBadgeHtml = co => { const p = programOf(co); return p && p.live ? `<a class="prog-badge" href="${p.list}" title="${escapeHtml(p.showcase)}">${escapeHtml(p.badge)}</a>` : ''; };
+let programPreview;
+async function programPreviewOk(){
+  if(PROGRAMS.alvexis.live) return true;
+  if(programPreview !== undefined) return programPreview;
+  if(!sb) return false;
+  const { data: s } = await sb.auth.getSession();
+  if(!s || !s.session) return (programPreview = false);
+  const { data, error } = await sb.rpc('program_preview_ok');
+  return (programPreview = !error && !!data);
+}
 /* the owner asks to join (or, with null, leaves); the database drops any
    approval when this changes, so asking again waits for staff */
 async function requestProgram(slug, program){

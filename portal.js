@@ -2243,6 +2243,7 @@ function renderProgram(){
   const co = PT.co;
   if(!(co && co.kind === 'club')){ host.innerHTML = ''; return; }
   const p = PROGRAMS.alvexis;
+  if(!p.live && !programPreview){ host.innerHTML = ''; programPreviewOk().then(ok => { if(ok) renderProgram(); }); return; }   // test mode
   host.innerHTML = co.program_ok && co.program === 'alvexis'
     ? `<div class="pt-prog"><span class="prog-badge">${escapeHtml(p.badge)}</span> This project is in the <a href="${p.list}" target="_blank" rel="noopener">${escapeHtml(p.showcase)}</a>.
         <button type="button" class="mini-btn" data-prog="">Leave</button></div>`

@@ -3420,8 +3420,7 @@ img.flag{width:18px;height:14px;object-fit:cover;border-radius:2px;vertical-alig
 /* the ALVEXIS AI Challenge badge (2026-12-26): solid blue, like the NEW tag */
 .prog-badge,a.prog-badge:visited{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:6px;background:#1a5fd0;color:#fff!important;font-size:.7rem;font-weight:800;letter-spacing:.02em;line-height:1.5;vertical-align:middle;white-space:nowrap;text-decoration:none}
 a.prog-badge:hover{background:#174fae;text-decoration:none}
-.pt-prog .prog-badge,.col-share .prog-badge,.club-show-note .prog-badge{margin-left:0}
-.club-show-note{margin:0 0 12px;padding:12px 16px;border:1px solid #c9dafb;border-radius:12px;background:#f3f7ff;font-size:.93rem}
+.pt-prog .prog-badge,.col-share .prog-badge{margin-left:0}
 .prog-link,.prog-link:visited{color:#1a5fd0;font-weight:700}
 
 /* homepage Featured badge (2026-12-26): one random Global Directory row, now and then */

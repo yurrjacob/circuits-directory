@@ -58,3 +58,14 @@ begin
               + (select count(*) from companies where kind = 'club' and program is not null and not program_ok),
     'rjail', (select count(*) from account_flags where status = 'jailed' and reviewed_at is null));
 end $function$;
+
+-- Test mode (Jacob, 2026-12-26): until PROGRAMS.alvexis.live is true in
+-- store.js, only staff and whoever runs the alvexistech page see the
+-- Challenge page, the showcase, the badge and the Join offer.
+create or replace function public.program_preview_ok()
+ returns boolean language sql stable security definer set search_path to 'public'
+as $$
+  select is_staff() or exists (select 1 from companies where handle = 'alvexistech' and owns_company(slug));
+$$;
+revoke execute on function public.program_preview_ok() from public, anon;
+grant execute on function public.program_preview_ok() to authenticated;
