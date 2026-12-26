@@ -2248,10 +2248,10 @@ function renderProgram(){
     ? `<div class="pt-prog"><span class="prog-badge">${escapeHtml(p.badge)}</span> This project is in the <a href="${p.list}" target="_blank" rel="noopener">${escapeHtml(p.showcase)}</a>.
         <button type="button" class="mini-btn" data-prog="">Leave</button></div>`
     : co.program === 'alvexis'
-    ? `<div class="pt-prog">Request sent: Circuits.com adds the <b>${escapeHtml(p.badge)}</b> badge once it checks your project.
+    ? `<div class="pt-prog">Request sent: once Circuits.com checks your project, it joins the <b>${escapeHtml(p.showcase)}</b> and gets the <b>${escapeHtml(p.badge)}</b> badge.
         <button type="button" class="mini-btn" data-prog="">Cancel</button></div>`
-    : `<div class="pt-prog">Entering the <a href="${p.page}" target="_blank" rel="noopener">Edge AI Challenge</a>? Get the <b>${escapeHtml(p.badge)}</b> badge and a place in the showcase.
-        <button type="button" class="btn" data-prog="alvexis"><b>Join the showcase</b></button></div>`;
+    : `<div class="pt-prog">Entering the <a href="${p.page}" target="_blank" rel="noopener">ALVEXIS Edge AI Challenge</a>? Join the <b>${escapeHtml(p.showcase)}</b> and get the blue <b>${escapeHtml(p.badge)}</b> badge on Circuits.com Global Directory.
+        <button type="button" class="btn" data-prog="alvexis"><b>Join the ${escapeHtml(p.showcase)}</b></button></div>`;
   const b = host.querySelector('[data-prog]');
   if(b) b.onclick = async () => {
     b.disabled = true;

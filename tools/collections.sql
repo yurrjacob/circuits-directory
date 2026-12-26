@@ -7,7 +7,7 @@ insert into public.reserved_handles (name) values ('alvexis-edge-ai-challenge') 
 -- asks to join by setting program; only staff set program_ok, and any change
 -- the owner makes to program drops the approval. An approved project wears
 -- the blue "ALVEXIS AI Challenge" badge and is listed in the ALVEXIS
--- Challenge Showcase (/clubs?showcase=alvexis). ponytail: one programme in
+-- Showcase Directory (a block on the Challenge page). ponytail: one programme in
 -- the check; the next one widens it.
 alter table public.companies
   add column if not exists program text check (program in ('alvexis')),
