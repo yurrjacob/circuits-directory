@@ -140,10 +140,9 @@
     <div class="popular" data-for="clubs" hidden>
       Popular:
       <a href="/clubs?q=pcb%20design">PCB Design</a>&middot;
-      <a href="/clubs?q=prototype">Prototype</a>&middot;
       <a class="pop-list-link" href="/clubs">Global Project Directory</a>&middot;
-      <a href="/clubs?q=sensor">Sensor</a>&middot;
-      <a href="/clubs?q=thermal%20design">Thermal Design</a>
+      <a href="/clubs?q=prototype">Prototype</a>&middot;
+      <a href="/clubs?q=sensor">Sensor</a>
     </div>
     </div>
 
@@ -205,8 +204,8 @@
 
 </div>
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
-<script src="store.js?v=fb5119e0d4"></script>
-<script src="app.js?v=8d4125a9e9"></script>
+<script src="store.js?v=764819d1b4"></script>
+<script src="app.js?v=8142706156"></script>
 <script>
 initHome();
 /* The box under the search follows its tab (2026-12-13): Parts shows ten
@@ -240,21 +239,22 @@ function loadHomeClubs(){
       const list = await fetchClubs();
       for(let i = list.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
       HOME_DIR.clubs = list.length ? list.slice(0, 10).map(homeClubRowHtml).join('') : '';
-      /* the Projects Popular line: the four keywords most live projects use */
+      /* the Projects Popular line: the three keywords most live projects use
+         (one went to make room for the ALVEXIS links, Jacob, 2026-12-27) */
       const n = {}, label = {};
       /* the Challenge is not a project keyword any more: an old "alvexis edge ai challenge" keyword stays out of the terms */
       list.forEach(c => (c.keywords || []).forEach(k => { const t = normKw(k); if(!t || /alvexis/i.test(t)) return; n[t] = (n[t] || 0) + 1; label[t] = label[t] || k; }));
-      const top = Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b)).slice(0, 4);
+      const top = Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b)).slice(0, 3);
       const pop = document.querySelector('.popular[data-for=clubs]');
-      if(pop && top.length >= 4 && pop.hidden){
+      if(pop && top.length >= 3 && pop.hidden){
         const title = s => String(s).replace(/\b[a-z]/g, m => m.toUpperCase()).replace(/\bPcb\b/g, 'PCB');
         const a = top.map(t => '<a href="/clubs?q=' + encodeURIComponent(label[t]) + '">' + escapeHtml(title(label[t])) + '</a>');
-        a.splice(2, 0, '<a class="pop-list-link" href="/clubs">Global Project Directory</a>');
-        /* the Challenge on the left, the Showcase Directory on the right, both
+        a.splice(1, 0, '<a class="pop-list-link" href="/clubs">Global Project Directory</a>');
+        /* the Challenge on the left, the Showcase on the right, both
            blue; test mode: staff and ALVEXIS only (Jacob, 2026-12-26) */
         if(await programPreviewOk()){
-          a.unshift('<a class="pop-list-link pop-program" href="/alvexis-edge-ai-challenge">ALVEXIS Edge AI Challenge</a>');
-          a.push('<a class="pop-list-link pop-program" href="/alvexis-edge-ai-challenge#showcase">ALVEXIS Showcase Directory</a>');
+          a.unshift('<a class="pop-list-link pop-program" href="/alvexis-edge-ai-challenge">ALVEXIS AI Challenge - Apply Here</a>');
+          a.push('<a class="pop-list-link pop-program" href="/alvexis-edge-ai-challenge#showcase">ALVEXIS Showcase</a>');
         }
         pop.innerHTML = 'Popular: ' + a.join('&middot; ');
       }
