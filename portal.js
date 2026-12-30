@@ -2244,20 +2244,16 @@ function renderProgram(){
   if(!(co && co.kind === 'club')){ host.innerHTML = ''; return; }
   const p = PROGRAMS.alvexis;
   if(!p.live && !programPreview){ host.innerHTML = ''; programPreviewOk().then(ok => { if(ok) renderProgram(); }); return; }   // test mode
-  host.innerHTML = co.program_ok && co.program === 'alvexis'
-    ? `<div class="pt-prog"><span class="prog-badge">${escapeHtml(p.badge)}</span> This project is in the <a href="${p.list}" target="_blank" rel="noopener">${escapeHtml(p.showcase)}</a>.
-        <button type="button" class="mini-btn" data-prog="">Leave</button></div>`
-    : co.program === 'alvexis'
-    ? `<div class="pt-prog">Request sent: once Circuits.com checks your project, it joins the <b>${escapeHtml(p.showcase)}</b> and gets the <b>${escapeHtml(p.badge)}</b> badge.
-        <button type="button" class="mini-btn" data-prog="">Cancel</button></div>`
-    : `<div class="pt-prog">Entering the <a href="${p.page}" target="_blank" rel="noopener">ALVEXIS Edge AI Challenge</a>? Join the <b>${escapeHtml(p.showcase)}</b> and get the blue <b>${escapeHtml(p.badge)}</b> badge on Circuits.com Global Directory.
-        <button type="button" class="btn" data-prog="alvexis"><b>Join the ${escapeHtml(p.showcase)}</b></button></div>`;
+  const on = co.program === 'alvexis';
+  host.innerHTML = `<label class="pt-prog pt-prog-check"><input type="checkbox" data-prog ${on ? 'checked' : ''}>
+      <span>Join the <a href="${p.list}" target="_blank" rel="noopener">${escapeHtml(p.showcase)}</a> and get the <span class="prog-badge">${escapeHtml(p.badge)}</span> badge on Circuits.com Global Directory.
+      ${on && !co.program_ok ? '<i class="cell-muted">Waiting for Circuits.com to check your project.</i>' : ''}</span></label>`;
   const b = host.querySelector('[data-prog]');
-  if(b) b.onclick = async () => {
+  b.onchange = async () => {
     b.disabled = true;
-    const program = b.dataset.prog || null;
+    const program = b.checked ? 'alvexis' : null;
     const err = await requestProgram(co.slug, program);
-    if(err){ b.disabled = false; if(typeof toast === 'function') toast(err); return; }
+    if(err){ b.disabled = false; b.checked = !b.checked; if(typeof toast === 'function') toast(err); return; }
     co.program = program; co.program_ok = false; renderProgram();
   };
 }
@@ -2405,6 +2401,14 @@ function renderListings(){
 function renderProjectList(){
   const host = el('pt-projects-list'); if(!host) return;
   const mine = (PT.pages || []).filter(p => p.kind === 'club');
+  /* my_pages has no published column: read it once, then draw again (2026-12-30) */
+  if(sb && mine.length && mine.some(p => p.published === undefined)){
+    sb.from('companies').select('slug, published').in('slug', mine.map(p => p.slug)).then(({ data }) => {
+      (data || []).forEach(r => { const p = mine.find(x => x.slug === r.slug); if(p) p.published = r.published; });
+      mine.forEach(p => { if(p.published === undefined) p.published = true; });
+      renderProjectList();
+    });
+  }
   host.innerHTML = mine.length ? `<div class="table-wrap"><table class="listings-table pt-ktable pt-ltable">
       <thead><tr><th class="rank">#</th><th>Project</th><th>Address</th><th></th></tr></thead>
       <tbody>${mine.map((p, i) => `<tr>
@@ -2412,8 +2416,10 @@ function renderProjectList(){
         <td data-label="Project"><b>${escapeHtml(p.name || p.handle || p.slug)}</b></td>
         <td data-label="Address" class="cell-muted">${p.handle ? 'circuits.com/' + escapeHtml(p.handle) : ''}</td>
         <td class="pt-acts-cell"><div class="row-actions">
+          <label class="switch pt-list-sw"><input type="checkbox" data-proj-live="${escapeHtml(p.slug)}" ${p.published === false ? '' : 'checked'}><span class="knob" aria-hidden="true"></span><span class="sw-text">${p.published === false ? 'Paused' : 'Live'}</span></label>
           ${p.handle ? `<a class="mini-btn" href="${escapeHtml(profileUrl(p.handle))}" target="_blank" rel="noopener">View page</a>` : ''}
           <button type="button" class="mini-btn pt-up-link" data-open-project="${escapeHtml(p.slug)}">Edit project</button>
+          <button type="button" class="mini-btn danger" data-del-project="${escapeHtml(p.slug)}">Delete</button>
         </div></td></tr>`).join('')}</tbody></table></div>`
     : `<p class="pf-note pt-lsec-empty">No projects yet. A project gets its own page at circuits.com/its-name, listed on Global Projects, with its own keywords and team members.</p>`;
 }
@@ -2444,9 +2450,32 @@ function wireProjectsUi(){
     if(PT.newProject && el('nc-name')) el('nc-name').focus();
   });
   const list = el('pt-projects-list');
-  if(list) list.addEventListener('click', e => {
+  if(list) list.addEventListener('click', async e => {
+    const d = e.target.closest('[data-del-project]');
+    if(d){
+      const p = (PT.pages || []).find(x => x.slug === d.dataset.delProject); if(!p) return;
+      if(!confirm('Are you sure you want to delete this project? Its page, keywords and team list are removed for good.')) return;
+      const typed = prompt('Type the name of the project to delete it:\n\n' + p.name);
+      if(typed === null) return;
+      if(typed.trim().toLowerCase() !== String(p.name || '').trim().toLowerCase()){ toast('The name did not match, so nothing was deleted.'); return; }
+      d.disabled = true;
+      const err = await deleteOwnProject(p.slug, typed);
+      if(err){ d.disabled = false; toast(err); return; }
+      PT.pages = PT.pages.filter(x => x.slug !== p.slug);
+      renderProjectList(); toast(p.name + ' was deleted.');
+      return;
+    }
     const b = e.target.closest('[data-open-project]'); if(!b) return;
     openPage(b.dataset.openProject, 'club');
+  });
+  if(list) list.addEventListener('change', async e => {
+    const sw = e.target.closest('[data-proj-live]'); if(!sw) return;
+    sw.disabled = true;
+    const err = await setCompanyPublished(sw.dataset.projLive, sw.checked);
+    sw.disabled = false;
+    if(err){ sw.checked = !sw.checked; toast(err); return; }
+    const p = (PT.pages || []).find(x => x.slug === sw.dataset.projLive); if(p) p.published = sw.checked;
+    renderProjectList(); toast(sw.checked ? 'The project is live again.' : 'The project is paused: hidden from Global Projects until you switch it back on.');
   });
   const back = el('pt-proj-back-btn');
   if(back) back.addEventListener('click', () => openPage(ownPageSlug(), 'projects'));

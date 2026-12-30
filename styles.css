@@ -3437,3 +3437,9 @@ tr.hd-featured td{background:#fffaf0}
 .acc-bulk-pick{cursor:pointer;display:inline-flex;margin-top:12px}
 .acc-bulk-res{margin:8px 0 0;padding-left:18px;font-size:.88rem;line-height:1.6}
 .acc-bulk-res .bad{color:#b3261e}.acc-bulk-res .warn{color:#8a5a00}.acc-bulk-res .ok{color:#2f6b00}
+/* ALVEXIS Showcase as a checkbox; account Records (2026-12-30) */
+.pt-prog-check{cursor:pointer;align-items:flex-start;flex-wrap:nowrap}
+.pt-prog-check input{margin-top:3px;width:18px;height:18px;flex:0 0 auto;accent-color:var(--green)}
+.pt-prog-check .prog-badge{margin:0 2px}
+.pt-prog-check i{display:block;margin-top:4px;font-style:normal}
+.acc-card h5{margin:14px 0 6px;font-size:.85rem}

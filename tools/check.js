@@ -293,7 +293,7 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     const sql = fs.readFileSync(path.join(ROOT, 'tools', 'collections.sql'), 'utf8');
     assert.ok(/const PROGRAMS = \{ alvexis: \{ badge: 'ALVEXIS AI Challenge'/.test(st) && /const programOf = co => co && co\.program_ok && PROGRAMS\[co\.program\]/.test(st), 'store.js lost the programme badge');
     assert.ok(/college_logo, tagline, description, team, members, program, program_ok'\)/.test(st), 'the Global Project Directory no longer reads the badge columns');
-    assert.ok(/data-prog="alvexis"><b>Join the \$\{escapeHtml\(p\.showcase\)\}<\/b>/.test(pj) && /renderProgram\(\);/.test(pj), 'a project dashboard no longer offers Join the showcase');
+    assert.ok(/<input type="checkbox" data-prog /.test(pj) && /Join the <a href="\$\{p\.list\}"/.test(pj) && /renderProgram\(\);/.test(pj), 'a project dashboard no longer offers Join the showcase as a checkbox');
     assert.ok(/\$\{badge\}\$\{programBadgeHtml\(co\)\}/.test(pfj), 'a member project page lost its ALVEXIS AI Challenge badge');
     assert.ok(/onclick="setProgramUI\(/.test(adj) && /setProgramUI, saveClubAppUI/.test(adj), 'Admin can no longer approve or set the ALVEXIS badge');
     assert.ok(/PROGRAMS\[params\.get\('showcase'\)\]\.list/.test(cl) && !/club-show/.test(cl) && /\$\{programBadgeHtml\(c\)\}/.test(cl) && /\$\{programBadgeHtml\(c\)\}/.test(ix), 'the showcase filter or the directory badge is gone');

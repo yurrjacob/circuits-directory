@@ -1114,6 +1114,28 @@ async function paintAccountIps(){
   dd.innerHTML = '<b>' + Object.entries(by).sort((x, y) => y[1] - x[1]).map(([c, n]) => place(c) + (n > 1 ? ' (' + n + ')' : '')).join(', ') + '</b>'
     + '<ul class="acc-ips">' + rows.map(r => `<li><code>${esc(r.ip)}</code> ${place(r.country)} <span class="cell-muted">${r.seen ? new Date(r.seen).toLocaleDateString() : ''}</span></li>`).join('') + '</ul>';
 }
+/* Records (2026-12-30): every sign-in email the account has had, every IP
+   with first and last seen, and what happened to it, newest first */
+const when = t => t ? new Date(t).toLocaleString() : '';
+const REC_ACTIONS = { email_change: 'Changed sign-in email', admin_set_email: 'Staff changed sign-in email', admin_set_handle: 'Staff changed address',
+  suspend_profile: 'Suspended', reinstate_profile: 'Reinstated', suspend_company: 'Page suspended', reinstate_company: 'Page reinstated', jail_account: 'Jailed',
+  confirm_resend: 'Confirmation email resent', admin_add_keywords: 'Staff added keywords', admin_add_parts: 'Staff added parts', delete_own_project: 'Deleted a project' };
+async function paintAccountRecord(){
+  const box = $('acc-record'); if(!box) return;
+  const uid = box.dataset.uid, r = await fetchAccountRecord(uid);
+  if(!$('acc-record') || $('acc-record').dataset.uid !== uid) return;
+  if(!r){ box.innerHTML = '<h4>Records</h4><p class="cell-muted">Could not load the records.</p>'; return; }
+  const place = c => c ? flag(c) + esc(ccName(c)) : 'not placed yet';
+  const detail = d => !d ? '' : d.reason ? esc(d.reason) : d.to ? esc((d.from || '?') + ' to ' + d.to) : d.keywords ? esc([].concat(d.keywords).join(', ')) : '';
+  box.innerHTML = `<h4>Records</h4>
+    <dl class="acc-facts"><div><dt>Signed up</dt><dd>${when(r.signed_up)}</dd></div><div><dt>Confirmed</dt><dd>${when(r.confirmed) || 'Not yet'}</dd></div>
+      <div><dt>Last sign-in</dt><dd>${when(r.last_sign_in) || 'Never'}</dd></div></dl>
+    <h5>Sign-in emails</h5><ul class="acc-ips"><li><code>${esc(r.email || '')}</code> now</li>${r.emails.map(e => `<li><code>${esc(e.from || '?')}</code> until ${when(e.at)}, changed by ${esc(e.by || '')}</li>`).join('')}</ul>
+    <h5>Sign-in IPs <span class="cell-muted">${r.ips.length}</span></h5>
+    ${r.ips.length ? `<ul class="acc-ips">${r.ips.map(i => `<li><code>${esc(i.ip)}</code> ${place(i.country)} <span class="cell-muted">first ${when(i.first)}, last ${when(i.last)}, ${i.hits} time${i.hits === 1 ? '' : 's'}</span></li>`).join('')}</ul>` : '<p class="cell-muted">None recorded.</p>'}
+    <h5>History</h5>
+    ${r.events.length ? `<ul class="acc-ips">${r.events.map(e => `<li>${when(e.at)}: <b>${esc(REC_ACTIONS[e.action] || e.action)}</b> by ${esc(e.by || '')} ${detail(e.detail)}</li>`).join('')}</ul>` : '<p class="cell-muted">Nothing logged yet.</p>'}`;
+}
 async function openAccount(uid){
   const a = ACC.list.find(x => x.user_id === uid); if(!a) return;
   ACC.sel = uid; ACC.co = null; ACC.kws = []; ACC.parts = [];
@@ -1126,7 +1148,7 @@ async function openAccount(uid){
     ACC.parts = (kws || []).filter(k => k.keyword && !k.is_club && k.is_part);
   }
   renderAccountEditor(a);
-  paintAccountIps();
+  paintAccountIps(); paintAccountRecord();
 }
 function renderAccountEditor(a){
   const co = ACC.co || {}, ed = $('acc-editor');
@@ -1184,6 +1206,8 @@ ${a.page ? `
     <div class="acc-save">${a.confirmed === false ? `<button type="button" class="btn btn-outline" data-acc="resend">${confSentAt(a.user_id) ? 'Send confirmation email again' : 'Resend confirmation email'}</button>` : ''}<button type="button" class="btn btn-primary" data-acc="send-reset">Send password reset email</button></div>
     <p class="acc-note">They sign in with the username or the email. The reset email goes to the sign-in email and lets them pick a new password. A new address breaks links printed with the old one.</p>`}
   </section>
+${a.page ? '' : `
+  <section class="acc-card" id="acc-record" data-uid="${esc(a.user_id)}"><h4>Records</h4><p class="cell-muted">Loading…</p></section>`}
 
   <section class="acc-card">
     <h4>Directory Keywords <span class="cell-muted">${live.length} of ${KW_FREE} live${waiting.length ? ', ' + waiting.length + ' waiting' : ''}</span></h4>
@@ -1280,7 +1304,9 @@ const splitList = (s, min) => String(s || '').split(/[,;\n]+/).map(k => k.trim()
 const BULK_COLS = [['name', 'Name *'], ['address', 'Circuits.com address (blank: made from the name)'], ['signin_email', 'Sign-in email (blank: a page they claim later)'],
   ['contact', 'Contact person'], ['email', 'Public email'], ['phone', 'Public phone'], ['website', 'Website'], ['location', 'City, state, country'],
   ['tagline', 'Tagline'], ['founded', 'Founded (year)'], ['employees', 'Employees'], ['about', 'About'],
-  ['keywords', 'Keywords, separated by commas'], ['parts', 'Part numbers, separated by commas']];
+  ['keywords', 'Keywords, separated by commas'], ['parts', 'Part numbers, separated by commas'],
+  ['logo', 'Logo (image web address)'], ['certifications', 'Certifications, separated by commas'], ['categories', 'Categories, separated by commas'],
+  ['legal_name', 'Legal name'], ['verification_status', 'Verification status (for example Verified)']];
 function parseCsv(text){
   const rows = []; let row = [], f = '', q = false;
   text = String(text).replace(/^\uFEFF/, '');
@@ -1297,7 +1323,7 @@ function parseCsv(text){
 }
 function bulkTemplate(){
   const csv = BULK_COLS.map(c => c[0]).join(',') + '\n'
-    + 'Acme Circuits,acme-circuits,,Jane Doe,sales@acme.example,+1 555 010 0100,https://acme.example,"Austin, TX, USA",Quick-turn PCB assembly,2009,50,"We build prototypes and small runs.","PCB Assembly, Box Build",LM7805CT\n';
+    + 'Acme Circuits,acme-circuits,,Jane Doe,sales@acme.example,+1 555 010 0100,https://acme.example,"Austin, TX, USA",Quick-turn PCB assembly,2009,50,"We build prototypes and small runs.","PCB Assembly, Box Build",LM7805CT,https://acme.example/logo.png,"ISO 9001, IPC-A-610","Contract Manufacturing, Prototyping",Acme Circuits LLC,Verified\n';
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'circuits-accounts-template.csv'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -1319,7 +1345,11 @@ async function bulkUpload(input){
     const name = g('name');
     const fields = { email: g('signin_email').toLowerCase(), display_name: name, handle: (g('address') || slugify(name).slice(0, 32)).toLowerCase() };
     const more = { contact: g('contact') || null, email: g('email') || null, phone: g('phone') || null, website: g('website') || null,
-      address: g('location') || null, tagline: g('tagline') || null, founded: g('founded') || null, employees: g('employees') || null, description: g('about') || null };
+      address: g('location') || null, tagline: g('tagline') || null, founded: g('founded') || null, employees: g('employees') || null, description: g('about') || null,
+      logo: /^https:\/\//i.test(g('logo')) ? g('logo') : null, legal_name: g('legal_name') || null, verification_status: g('verification_status') || null,
+      certifications: splitList(g('certifications')).map(name => ({ name })), categories: splitList(g('categories')) };
+    if(!more.certifications.length) more.certifications = null;
+    if(!more.categories.length) more.categories = null;
     const x = await addOneAccount(fields, more, splitList(g('keywords'), 2), splitList(g('parts')));
     res.push({ line: i + 2, name: name || '(no name)', ...x });
     if(fields.email && i < rows.length - 1) await new Promise(ok => setTimeout(ok, 1200));   // invite emails, a little apart
@@ -2316,8 +2346,11 @@ async function reloadJail(){
       tags: tag('Safety ' + safe(pg.score), safeLvl(pg.score)) + tag('No account') + (pg.sanctions ? tag(pg.sanctions_hold ? 'Sanctions hold' : 'Sanctions', 'bad') : '') + (pg.suspended ? tag('Hidden', 'bad') : ''),
       text: [pg.name, pg.slug, pg.handle, ...(pg.reasons || []), pg.sanctions].join(' ') }))),
     sorts: [['score', 'Lowest safety first', (a, b) => (b.r ? b.r.score : b.pg ? b.pg.score : -1) - (a.r ? a.r.score : a.pg ? a.pg.score : -1)]],
-    filters: [['jailed', 'Jailed', i => i.r && i.r.status === 'jailed'], ['suspended', 'Suspended', i => !!i.a], ['sanctions', 'Sanctions', i => (i.r && !!i.r.sanctions) || (i.pg && !!i.pg.sanctions)], ['pages', 'Pages', i => !!i.pg], ['sharedip', 'Shared IP', i => !!(i.shared && i.shared.length)],
-      ['watch', 'Watch', i => i.r && i.r.status === 'watch'], ['low', 'Low flags', i => i.r && i.r.status === 'flagged'], ['all', 'All', () => true]],
+    /* worst first: hidden (jailed, suspended), then by safety level, then by reason, then pages, then all */
+    filters: [['jailed', 'Jailed', i => i.r && i.r.status === 'jailed'], ['suspended', 'Suspended', i => !!i.a],
+      ['watch', 'Watch', i => i.r && i.r.status === 'watch'], ['low', 'Low flags', i => i.r && i.r.status === 'flagged'],
+      ['sanctions', 'Sanctions', i => (i.r && !!i.r.sanctions) || (i.pg && !!i.pg.sanctions)], ['sharedip', 'Shared IP', i => !!(i.shared && i.shared.length)],
+      ['pages', 'Pages', i => !!i.pg], ['all', 'All', () => true]],
     detail: i => {
       if(i.a) return suspendedDetail(i);
       if(i.pg){ const pg = i.pg, hold = /^hold:/.test(pg.sanctions || '');
