@@ -1268,7 +1268,7 @@ const NEW_MORE = [['contact', 'Contact person'], ['email', 'Public email', 'emai
   ['address', 'City, state, country'], ['tagline', 'Tagline'], ['founded', 'Founded (year)'], ['employees', 'Employees']];
 /* one account from the form or a spreadsheet row: makes it, then puts the
    optional details, keywords and parts on its page. Returns { id, error, problems }. */
-async function addOneAccount(fields, more, kws, parts){
+async function addOneAccount(fields, more, kws, parts, defer){
   const bad = !fields.display_name || !fields.handle ? 'Fill in the name and address.'
     : !handleFormatOk(fields.handle) ? 'Use 3 to 32 letters, numbers, dashes or underscores for the address.'
     : fields.email && !isValidEmail(fields.email) ? 'The sign-in email is not an email address.'
@@ -1279,7 +1279,7 @@ async function addOneAccount(fields, more, kws, parts){
   if(bad) return { error: bad };
   let uid = null, slug = null;
   if(fields.email){
-    const out = await adminCreateAccount(fields);
+    const out = await adminCreateAccount(defer ? Object.assign({ defer: true }, fields) : fields);
     if(out.error) return { error: out.error };
     uid = out.user_id;
   } else {
@@ -1301,7 +1301,7 @@ const splitList = (s, min) => String(s || '').split(/[,;\n]+/).map(k => k.trim()
 /* Upload many (Jacob, 2026-12-26): a CSV with a header row; Excel saves one
    with File, Save As, CSV. ponytail: CSV only, no .xlsx reader; add SheetJS if
    saving as CSV turns out to be a real hurdle */
-const BULK_COLS = [['name', 'Name *'], ['address', 'Circuits.com address (blank: made from the name)'], ['signin_email', 'Sign-in email (blank: a page they claim later)'],
+const BULK_COLS = [['name', 'Name * (no two accounts may share a name)'], ['address', 'Circuits.com address: 3 to 32 lowercase letters, numbers, dashes or underscores, not taken (blank: made from the name)'], ['signin_email', 'Sign-in email (blank: a page they claim later)'],
   ['contact', 'Contact person'], ['email', 'Public email'], ['phone', 'Public phone'], ['website', 'Website'], ['location', 'City, state, country'],
   ['tagline', 'Tagline'], ['founded', 'Founded (year)'], ['employees', 'Employees'], ['about', 'About'],
   ['keywords', 'Keywords, separated by commas'], ['parts', 'Part numbers, separated by commas'],
@@ -1337,13 +1337,16 @@ async function bulkUpload(input){
   if(!head.includes('name')){ out.innerHTML = '<p class="acc-msg bad">The first row must be the column names, with at least <b>name</b>. Download the template to see them.</p>'; return; }
   if(!rows.length){ out.innerHTML = '<p class="acc-msg bad">No accounts under the header row.</p>'; return; }
   if(rows.length > 200){ out.innerHTML = '<p class="acc-msg bad">' + rows.length + ' rows. Upload 200 or fewer at a time.</p>'; return; }
-  if(!await askConfirm('Add ' + rows.length + ' account' + (rows.length === 1 ? '' : 's') + ' from ' + f.name + '? Keywords and parts in it go live at once. Rows with a sign-in email get an invite email.', { danger: false })) return;
+  if(!await askConfirm('Add ' + rows.length + ' account' + (rows.length === 1 ? '' : 's') + ' from ' + f.name + '? Keywords and parts in it go live at once. Rows with a sign-in email get an invite email, sent a few minutes apart.', { danger: false })) return;
   const res = [];
+  const seen = new Set(ACC.list.map(a => String(accName(a)).trim().toLowerCase()));   // names cannot be duplicates
   await adminBulkStart();   // staff get one summary at the end, not an alert per account
   for(const [i, r] of rows.entries()){
     const g = k => { const j = head.indexOf(k); return j < 0 ? '' : String(r[j] || '').trim(); };
     out.innerHTML = '<p class="acc-msg">Adding ' + (i + 1) + ' of ' + rows.length + '…</p>';
-    const name = g('name');
+    const name = g('name'), key = name.trim().toLowerCase();
+    if(key && seen.has(key)){ res.push({ line: i + 2, name, error: 'That name is already on Circuits.com or earlier in this file. Names cannot be duplicates.' }); continue; }
+    seen.add(key);
     const fields = { email: g('signin_email').toLowerCase(), display_name: name, handle: (g('address') || slugify(name).slice(0, 32)).toLowerCase() };
     const more = { contact: g('contact') || null, email: g('email') || null, phone: g('phone') || null, website: g('website') || null,
       address: g('location') || null, tagline: g('tagline') || null, founded: g('founded') || null, employees: g('employees') || null, description: g('about') || null,
@@ -1351,9 +1354,8 @@ async function bulkUpload(input){
       certifications: splitList(g('certifications')).map(name => ({ name })), categories: splitList(g('categories')) };
     if(!more.certifications.length) more.certifications = null;
     if(!more.categories.length) more.categories = null;
-    const x = await addOneAccount(fields, more, splitList(g('keywords'), 2), splitList(g('parts')));
+    const x = await addOneAccount(fields, more, splitList(g('keywords'), 2), splitList(g('parts')), true);   // invites queued, paced by the database
     res.push({ line: i + 2, name: name || '(no name)', ...x });
-    if(fields.email && i < rows.length - 1) await new Promise(ok => setTimeout(ok, 1200));   // invite emails, a little apart
   }
   const made = res.filter(x => !x.error);
   await adminBulkEnd('Import finished: ' + made.length + ' of ' + res.length + ' accounts added from ' + f.name,
@@ -1361,6 +1363,8 @@ async function bulkUpload(input){
   out.innerHTML = `<p class="acc-msg ${made.length === res.length ? 'ok' : 'bad'}">Added ${made.length} of ${res.length}.</p>`
     + '<ul class="acc-bulk-res">' + res.map(x => `<li class="${x.error ? 'bad' : x.problems.length ? 'warn' : 'ok'}">Row ${x.line}, ${esc(x.name)}: `
       + (x.error ? 'not added. ' + esc(x.error) : x.problems.length ? 'added, but ' + esc(x.problems.join('; ')) : 'added') + '</li>').join('') + '</ul>';
+  const q = await adminInviteQueue();
+  if(q && q.waiting) out.insertAdjacentHTML('afterbegin', `<p class="acc-msg">${q.waiting} invite email${q.waiting === 1 ? '' : 's'} waiting; they go out a few minutes apart, the last about ${new Date(q.last_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p>`);
   await loadAccounts();
 }
 function openAddAccount(){
@@ -1389,8 +1393,9 @@ function openAddAccount(){
       <ol class="acc-bulk-how">
         <li><button type="button" class="mini-btn" id="acc-bulk-tpl">Download the template</button> and open it in Excel or Google Sheets.</li>
         <li>One account per row. Keep the first row (the column names) as it is. Only <b>name</b> is required.</li>
+        <li>Names cannot be duplicates: a row whose name is already on Circuits.com, or appears earlier in the file, is skipped. The <b>address</b> (circuits.com/<i>address</i>) is 3 to 32 lowercase letters, numbers, dashes or underscores, and must not be taken.</li>
         <li>Save it as CSV: in Excel, File, Save As, then pick <b>CSV UTF-8</b>. In Google Sheets, File, Download, <b>Comma-separated values</b>.</li>
-        <li>Upload it below. Each row is added like the form above, and you get a line for each row saying what happened.</li>
+        <li>Upload it below. Each row is added like the form above, and you get a line for each row saying what happened. Invite emails go out a few minutes apart so the email service is not overloaded; if it still says too many, they wait and try again.</li>
       </ol>
       <table class="acc-bulk-cols"><thead><tr><th>Column</th><th>What goes in it</th></tr></thead>
         <tbody>${BULK_COLS.map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</tbody></table>

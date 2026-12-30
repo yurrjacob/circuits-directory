@@ -1835,6 +1835,12 @@ async function adminSendReset(userId){
   }catch(e){ return { error: 'Could not reach the server. Try again.' }; }
 }
 /* staff: add an account; the auth function invites the person by email */
+/* invites queued by Upload many: how many wait, and when the last goes */
+async function adminInviteQueue(){
+  if(!sb) return null;
+  const { data, error } = await sb.rpc('admin_invite_queue');
+  return error || !data ? null : (Array.isArray(data) ? data[0] : data);
+}
 async function adminCreateAccount(fields){
   if(!sb) return { error: 'No connection' };
   const { data: s } = await sb.auth.getSession();
