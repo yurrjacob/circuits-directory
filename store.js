@@ -138,7 +138,7 @@ function normKw(s){
 const PROGRAMS = { alvexis: { badge: 'ALVEXIS AI Challenge', showcase: 'ALVEXIS Showcase',
   page: '/alvexis-edge-ai-challenge', list: '/alvexis-edge-ai-challenge#showcase', live: false } };
 const programOf = co => co && co.program_ok && PROGRAMS[co.program] || null;
-const programBadgeHtml = co => { const p = programOf(co); return p && p.live ? `<a class="prog-badge" href="${p.list}" title="${escapeHtml(p.showcase)}">${escapeHtml(p.badge)}</a>` : ''; };
+const programBadgeHtml = co => { const p = programOf(co); return p ? `<a class="prog-badge" href="${p.list}" title="${escapeHtml(p.showcase)}">${escapeHtml(p.badge)}</a>` : ''; };
 let programPreview;
 async function programPreviewOk(){
   if(PROGRAMS.alvexis.live) return true;
@@ -1192,6 +1192,24 @@ async function fetchAccountGeo(){
   const { data, error } = await sb.rpc('admin_account_geo');
   if(error){ console.error('fetchAccountGeo', error); return []; }
   return data || [];
+}
+/* staff: an account's record: past sign-in emails, every IP, what happened (tools/account-records.sql) */
+async function fetchAccountRecord(userId){
+  if(!sb) return null;
+  const { data, error } = await sb.rpc('admin_account_record', { p_user: userId });
+  if(error){ console.error('fetchAccountRecord', error); return null; }
+  return data;
+}
+/* owner: delete a project page by typing its name (tools/project-delete.sql) */
+async function deleteOwnProject(slug, name){
+  if(!sb) return 'Not connected.';
+  const { error } = await sb.rpc('delete_own_project', { p_slug: slug, p_name: name });
+  return error ? error.message : null;
+}
+async function setCompanyPublished(slug, published){
+  if(!sb) return 'Not connected.';
+  const { error } = await sb.from('companies').update({ published }).eq('slug', slug);
+  return error ? error.message : null;
 }
 async function fetchAccountIps(userId){
   if(!sb) return [];
