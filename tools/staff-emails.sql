@@ -151,3 +151,49 @@ begin
 end $$;
 revoke execute on function public.admin_account_geo() from public, anon;
 grant execute on function public.admin_account_geo() to authenticated;
+
+-- Imports send staff one summary (Jacob, 2026-12-30). Upload many calls
+-- admin_bulk_start() first: while the window is open, notify_staff collects
+-- each alert (new profile confirmed, page held, listing request ...) instead
+-- of emailing it. admin_bulk_end() sends one notice with the upload's result
+-- and the collected alerts. The window closes by itself after 20 minutes, so
+-- a closed tab cannot keep alerts quiet; what it held goes out with the next end.
+create table if not exists public.staff_quiet (id int primary key default 1 check (id = 1), until timestamptz, items jsonb not null default '[]');
+alter table public.staff_quiet enable row level security;
+insert into public.staff_quiet (id) values (1) on conflict do nothing;
+
+create or replace function public.notify_staff(p_subject text, p_body text, p_link text default '/portal')
+returns integer language plpgsql security definer set search_path to 'public', 'auth' as $$
+declare n int;
+begin
+  update staff_quiet set items = items || jsonb_build_array(p_subject) where id = 1 and until > now();
+  if found then return 0; end if;
+  insert into notifications (user_id, sender_name, sender_avatar, subject, body, link, audience)
+  select u.id, 'Circuits.com', 'https://circuits.com/assets/favicon.png', p_subject, p_body, p_link, 'admin'
+    from staff s join auth.users u on lower(u.email) = lower(s.email);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+create or replace function public.admin_bulk_start()
+returns void language plpgsql security definer set search_path to 'public' as $$
+begin
+  if not is_staff() then raise exception 'staff only'; end if;
+  update staff_quiet set until = now() + interval '20 minutes' where id = 1;
+end $$;
+
+create or replace function public.admin_bulk_end(p_subject text, p_body text)
+returns void language plpgsql security definer set search_path to 'public' as $$
+declare its jsonb; lines text;
+begin
+  if not is_staff() then raise exception 'staff only'; end if;
+  select items into its from staff_quiet where id = 1 for update;
+  update staff_quiet set until = null, items = '[]' where id = 1;
+  select string_agg('- ' || subj || case when n > 1 then ' (' || n || ')' else '' end, E'\n' order by first)
+    into lines from (select x subj, count(*) n, min(o) first from jsonb_array_elements_text(its) with ordinality t(x, o) group by x) y;
+  perform notify_staff(p_subject, p_body || coalesce(E'\n\nWhile it ran (' || jsonb_array_length(its) || ' alerts held):' || E'\n' || lines, ''), '/portal#admin:companies');
+end $$;
+revoke execute on function public.admin_bulk_start() from public, anon;
+revoke execute on function public.admin_bulk_end(text, text) from public, anon;
+grant execute on function public.admin_bulk_start() to authenticated;
+grant execute on function public.admin_bulk_end(text, text) to authenticated;
