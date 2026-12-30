@@ -1193,6 +1193,9 @@ async function fetchAccountGeo(){
   if(error){ console.error('fetchAccountGeo', error); return []; }
   return data || [];
 }
+/* staff: hold the admin alerts during an import, then send one summary (tools/staff-emails.sql) */
+async function adminBulkStart(){ if(sb) await sb.rpc('admin_bulk_start'); }
+async function adminBulkEnd(subject, body){ if(sb) await sb.rpc('admin_bulk_end', { p_subject: subject, p_body: body }); }
 /* staff: an account's record: past sign-in emails, every IP, what happened (tools/account-records.sql) */
 async function fetchAccountRecord(userId){
   if(!sb) return null;

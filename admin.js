@@ -1339,6 +1339,7 @@ async function bulkUpload(input){
   if(rows.length > 200){ out.innerHTML = '<p class="acc-msg bad">' + rows.length + ' rows. Upload 200 or fewer at a time.</p>'; return; }
   if(!await askConfirm('Add ' + rows.length + ' account' + (rows.length === 1 ? '' : 's') + ' from ' + f.name + '? Keywords and parts in it go live at once. Rows with a sign-in email get an invite email.', { danger: false })) return;
   const res = [];
+  await adminBulkStart();   // staff get one summary at the end, not an alert per account
   for(const [i, r] of rows.entries()){
     const g = k => { const j = head.indexOf(k); return j < 0 ? '' : String(r[j] || '').trim(); };
     out.innerHTML = '<p class="acc-msg">Adding ' + (i + 1) + ' of ' + rows.length + '…</p>';
@@ -1355,6 +1356,8 @@ async function bulkUpload(input){
     if(fields.email && i < rows.length - 1) await new Promise(ok => setTimeout(ok, 1200));   // invite emails, a little apart
   }
   const made = res.filter(x => !x.error);
+  await adminBulkEnd('Import finished: ' + made.length + ' of ' + res.length + ' accounts added from ' + f.name,
+    res.map(x => '- Row ' + x.line + ', ' + x.name + ': ' + (x.error ? 'not added. ' + x.error : x.problems.length ? 'added, but ' + x.problems.join('; ') : 'added')).join('\n'));
   out.innerHTML = `<p class="acc-msg ${made.length === res.length ? 'ok' : 'bad'}">Added ${made.length} of ${res.length}.</p>`
     + '<ul class="acc-bulk-res">' + res.map(x => `<li class="${x.error ? 'bad' : x.problems.length ? 'warn' : 'ok'}">Row ${x.line}, ${esc(x.name)}: `
       + (x.error ? 'not added. ' + esc(x.error) : x.problems.length ? 'added, but ' + esc(x.problems.join('; ')) : 'added') + '</li>').join('') + '</ul>';
