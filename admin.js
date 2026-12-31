@@ -2056,6 +2056,30 @@ function syncControls(){ document.querySelectorAll('.list-controls').forEach(bar
 /* three groups since 2026-12-21: To Review, Directory (data-group profiles), Insights (activity) */
 /* a panel with no sub-tab of its own (Send a notification) opens in whichever group is showing */
 const sideOf = g => { const b = document.querySelector(`.adm-tab[data-adm="${g}"]`); return (b && b.dataset.group) || adminMode || 'profiles'; };
+/* Patch notes (Jacob, 2026-12-31): each merged pull request is one update,
+   so the list fills itself on every merge. The repository is public; GitHub
+   allows 60 reads an hour per visitor without a key, plenty for staff.
+   ponytail: newest 100 merges; page further if the list ever needs older ones. */
+const PATCHES = { loaded: false };
+async function loadPatchNotes(){
+  const box = $('patch-list');
+  try{
+    const res = await fetch('https://api.github.com/repos/yurrjacob/circuits-directory/pulls?state=closed&sort=updated&direction=desc&per_page=100');
+    if(!res.ok) throw new Error(res.status);
+    const prs = (await res.json()).filter(p => p.merged_at).sort((a, b) => b.merged_at.localeCompare(a.merged_at));
+    /* the PR write-up, minus its headings and the generated-by footer: lists, bold and code only */
+    const md = t => esc(String(t || '').split(/\n(?:---|🤖)/)[0]).split('\n').filter(l => l.trim() && !/^#+\s/.test(l) && !/^https:\/\/claude\.ai\//.test(l.trim()))
+      .map(l => l.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'))
+      .map(l => /^\s*[-*] /.test(l) ? '<li>' + l.replace(/^\s*[-*] /, '') + '</li>' : '<p>' + l + '</p>').join('').replace(/((?:<li>.*?<\/li>)+)/g, '<ul>$1</ul>');
+    /* one line per update, the newest open; click a line for its notes */
+    box.innerHTML = prs.length ? prs.map((p, i) => `<details class="patch"${i ? '' : ' open'}>
+        <summary><span class="patch-date">${new Date(p.merged_at).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span><b>${esc(p.title)}</b></summary>
+        <div class="patch-body">${md(p.body)}<p><a class="patch-n" href="${esc(p.html_url)}" target="_blank" rel="noopener">Pull request #${p.number}</a></p></div></details>`).join('') : '<p class="empty-line">No updates yet.</p>';
+  }catch(e){
+    PATCHES.loaded = false;
+    box.innerHTML = '<p class="empty-line">Patch notes did not load (GitHub may be busy). Open the tab again in a minute.</p>';
+  }
+}
 function showAdminMode(mode){
   document.querySelectorAll('.adm-mode-btn').forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
   const tab = document.getElementById('tab-admin'); if(tab){ tab.dataset.admMode = mode; tab.classList.toggle('adm-clubs', adminClub); }
@@ -2079,6 +2103,7 @@ function showAdminGroup(g, fromClick){
   document.querySelectorAll('.adm-tab').forEach(b => b.classList.toggle('active', b.dataset.adm === g));
   document.querySelectorAll('#tab-admin .panel[data-adm]').forEach(p => p.classList.toggle('adm-on', p.dataset.adm === g));
   if(g === 'map' && !MAP.loaded){ MAP.loaded = true; reloadAccountMap(); }
+  if(g === 'patches' && !PATCHES.loaded){ PATCHES.loaded = true; loadPatchNotes(); }
   if(g === 'companies') loadAccounts(true);
   if(g === 'stats') loadStats();
   try{ localStorage.setItem('cx_admin_group', g); }catch(e){}
