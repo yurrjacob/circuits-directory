@@ -204,8 +204,8 @@
 
 </div>
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
-<script src="store.js?v=07ed623853"></script>
-<script src="app.js?v=e985aeaf96"></script>
+<script src="store.js?v=7a04ea3b10"></script>
+<script src="app.js?v=de75400a2a"></script>
 <script>
 initHome();
 /* The box under the search follows its tab (2026-12-13): Parts shows ten
@@ -246,10 +246,12 @@ function loadHomeClubs(){
       list.forEach(c => (c.keywords || []).forEach(k => { const t = normKw(k); if(!t || /alvexis/i.test(t)) return; n[t] = (n[t] || 0) + 1; label[t] = label[t] || k; }));
       const top = Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b)).slice(0, 3);
       const pop = document.querySelector('.popular[data-for=clubs]');
-      if(pop && top.length >= 3 && pop.hidden){
+      /* drawn whatever the keyword count: when paused projects left fewer than
+         three shared keywords the whole line, ALVEXIS links too, used to vanish */
+      if(pop && pop.hidden){
         const title = s => String(s).replace(/\b[a-z]/g, m => m.toUpperCase()).replace(/\bPcb\b/g, 'PCB');
         const a = top.map(t => '<a href="/clubs?q=' + encodeURIComponent(label[t]) + '">' + escapeHtml(title(label[t])) + '</a>');
-        a.splice(1, 0, '<a class="pop-list-link" href="/clubs">Global Project Directory</a>');
+        a.splice(Math.min(1, a.length), 0, '<a class="pop-list-link" href="/clubs">Global Project Directory</a>');
         /* the Challenge on the left, the Showcase on the right, both
            blue; test mode: staff and ALVEXIS only (Jacob, 2026-12-26) */
         if(await programPreviewOk()){

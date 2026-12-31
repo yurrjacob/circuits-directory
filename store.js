@@ -136,7 +136,7 @@ function normKw(s){
    badge and the Join offer (program_preview_ok, tools/collections.sql).
    Set live: true, put the page back in the sitemap, and everyone sees it. */
 const PROGRAMS = { alvexis: { badge: 'ALVEXIS AI Challenge', showcase: 'ALVEXIS Showcase',
-  page: '/alvexis-edge-ai-challenge', list: '/alvexis-edge-ai-challenge#showcase', live: false } };
+  page: '/alvexis-edge-ai-challenge', list: '/alvexis-edge-ai-challenge#showcase', live: true } };
 const programOf = co => co && co.program_ok && PROGRAMS[co.program] || null;
 const programBadgeHtml = co => { const p = programOf(co); return p ? `<a class="prog-badge" href="${p.list}" title="${escapeHtml(p.showcase)}">${escapeHtml(p.badge)}</a>` : ''; };
 let programPreview;
