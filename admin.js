@@ -2073,7 +2073,7 @@ async function loadPatchNotes(){
       .map(l => /^\s*[-*] /.test(l) ? '<li>' + l.replace(/^\s*[-*] /, '') + '</li>' : '<p>' + l + '</p>').join('').replace(/((?:<li>.*?<\/li>)+)/g, '<ul>$1</ul>');
     /* one line per update, the newest open; click a line for its notes */
     box.innerHTML = prs.length ? prs.map((p, i) => `<details class="patch"${i ? '' : ' open'}>
-        <summary><span class="patch-date">${new Date(p.merged_at).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' })}</span><b>${esc(p.title)}</b></summary>
+        <summary><span class="patch-date">${new Date(p.merged_at).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span><b>${esc(p.title)}</b></summary>
         <div class="patch-body">${md(p.body)}<p><a class="patch-n" href="${esc(p.html_url)}" target="_blank" rel="noopener">Pull request #${p.number}</a></p></div></details>`).join('') : '<p class="empty-line">No updates yet.</p>';
   }catch(e){
     PATCHES.loaded = false;

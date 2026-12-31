@@ -3437,7 +3437,7 @@ tr.hd-featured td{background:#fffaf0}
 .patch summary b{font-weight:700}
 .patch[open] summary{border-bottom:1px solid var(--line)}
 .patch-body{padding:8px 16px 12px}
-.patch-date{flex:0 0 92px;color:var(--muted);font-size:.82rem;font-weight:600}
+.patch-date{flex:0 0 160px;color:var(--muted);font-size:.82rem;font-weight:600}
 @media(max-width:640px){.patch summary{flex-direction:column;gap:2px}.patch-date{flex:none}}
 .patch-n{font-size:.8rem;font-weight:600;color:var(--muted)}
 .patch p,.patch li{font-size:.9rem;line-height:1.5;margin:4px 0}
