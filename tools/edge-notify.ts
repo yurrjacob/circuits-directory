@@ -27,6 +27,9 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
     acknowledgement from the claims row, and the sender of a contact message
     only gets a copy when the check verifiably passed, so an address typed
     into the request is never mailed on the request's say-so alone.
+    v22 (2026-12-31): send() waits and tries again when Resend says too many
+    (10 a second); a confirmation reminder that still fails is marked unsent,
+    so the next hourly run sends it.
     v21 (2026-12-18): the welcome mail's Post Projects for Free button opens
     the dashboard's Projects tab (/portal#projects); #club is the hidden
     tab of a project page and dropped an account on its Profile tab.
@@ -128,14 +131,21 @@ const row = (label: string, value: unknown) =>
   value ? `<tr><td style="padding:6px 14px 6px 0;color:#5f6368;vertical-align:top">${esc(label)}</td><td style="padding:6px 0"><b>${esc(value)}</b></td></tr>` : "";
 const note = (s: string) => `<p style="margin:18px 0 0;font-size:.82rem;color:#5f6368">${s}</p>`;
 
+/* v22 (2026-12-31): the hourly reminders and the every-minute queue hand
+   over many emails in the same second, and Resend allows 10 a second; the
+   rest came back 429 and were lost. Too many: wait a random 1 to 4 seconds
+   and try again, up to 6 times. */
 async function send(to: string, subject: string, html: string, replyTo?: string | null) {
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${RESEND_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: FROM, to: [to], reply_to: replyTo ?? undefined, subject, html })
-  });
-  if (!res.ok) console.error("resend failed", res.status, await res.text());
-  return res.ok;
+  for (let i = 0; ; i++) {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${RESEND_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: FROM, to: [to], reply_to: replyTo ?? undefined, subject, html })
+    });
+    if (res.status === 429 && i < 6) { await res.body?.cancel(); await new Promise(ok => setTimeout(ok, 1000 + Math.random() * 3000)); continue; }
+    if (!res.ok) console.error("resend failed", res.status, await res.text());
+    return res.ok;
+  }
 }
 
 /* Who is calling, according to the database rather than the request body. */
@@ -271,6 +281,8 @@ Deno.serve(async (req: Request) => {
     const action = made?.properties?.action_link;
     if (error || !action) return json({ ok: false, error: "no_link" }, 200);
     const sent = await send(to, "Confirm your email to finish your Circuits.com account", confirmMail(action));
+    /* v22: not sent, so not done; the next hourly run tries it again */
+    if (!sent) await db.from("account_nudges").update({ sent_at: null }).eq("id", id);
     return json({ ok: sent });
   }
 

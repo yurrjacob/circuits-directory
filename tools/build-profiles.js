@@ -40,8 +40,7 @@ const STATIC_PAGES = [
   ['/', 'index.html'], ['/join', 'join.html'], ['/jobs', 'jobs.html'], ['/talent', 'talent.html'],
   ['/clubs', 'clubs.html'], ['/global', 'global.html'], ['/about', 'about.html'],
   ['/contact', 'contact.html'], ['/register', 'register.html'], ['/terms', 'terms.html'], ['/privacy', 'privacy.html'],
-  ['/parts', 'parts.html'], ['/suppliers', 'suppliers.html']
-  // ['/alvexis-edge-ai-challenge', 'alvexis-edge-ai-challenge.html'] back in once the ALVEXIS showcase leaves test mode
+  ['/parts', 'parts.html'], ['/suppliers', 'suppliers.html'], ['/alvexis-edge-ai-challenge', 'alvexis-edge-ai-challenge.html']
 ];
 
 async function api(q) {

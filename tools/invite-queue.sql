@@ -91,3 +91,14 @@ returns table(waiting int, last_at timestamptz) language sql stable security def
 $$;
 revoke execute on function public.admin_invite_queue() from public, anon;
 grant execute on function public.admin_invite_queue() to authenticated;
+
+-- Reminders resend (2026-12-31). The 03:23 run handed the notify function 50
+-- confirmation reminders in one second; Resend allows 10 a second and 40 were
+-- lost. notify v22 waits and retries on 429 and puts a failed reminder back
+-- (sent_at null); send_account_nudges now posts every unsent reminder, not
+-- only the rows it just made. Applied as nudges_resend_unsent, which also
+-- reset that 03:23 batch so it goes again at the next :23.
+-- (send_account_nudges' first loop became:)
+--   insert into account_nudges (user_id, kind) select ... on conflict do nothing;
+--   for r in select id from account_nudges where kind = 'confirm' and sent_at is null loop
+--     perform net.http_post(... 'confirm_reminder' ...);

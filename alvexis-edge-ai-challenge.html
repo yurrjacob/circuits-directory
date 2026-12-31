@@ -7,7 +7,6 @@
 <meta name="description" content="University students can apply individually or as a team with a product idea that uses AI on the device. ALVEXIS supports five finalist projects with hardware design, prototyping and mentoring.">
 <meta name="keywords" content="Edge AI, embedded systems, sensors, machine vision, signal processing, hardware prototyping, PCB design, industrial IoT">
 <link rel="canonical" href="https://circuits.com/alvexis-edge-ai-challenge">
-<meta name="robots" content="noindex, nofollow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Circuits.com">
 <meta property="og:title" content="ALVEXIS Edge AI Challenge | Student Project Showcase">
@@ -29,17 +28,9 @@
    stylesheet stamp (and every page that links it) stays put */
 .col-page{max-width:960px}
 .col-closed{max-width:640px;padding-top:60px;padding-bottom:60px}
-.col-test{margin:0 0 14px;padding:8px 14px;border-radius:10px;background:#fff6e0;border:1px solid #f0c45a;font-size:.88rem;color:#6b4a00}
 .col-show{margin:0 0 28px;border:1px solid var(--line);border-radius:18px;overflow:hidden;
   background:linear-gradient(110deg,#ffffff 0%,#f6faee 45%,#eef4ff 100%);box-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px -12px rgba(26,95,208,.18)}
 .col-partner{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:20px 26px}
-.col-list{list-style:none;margin:0;padding:6px 14px 10px;border-top:1px solid #e3e9f3;background:rgba(255,255,255,.75)}
-.col-list li{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:10px}
-.col-list li + li{border-top:1px solid #eef1f6}
-.col-list a{font-weight:700;color:var(--ink)}
-.col-list .co-logo{width:34px;height:34px;flex:0 0 34px;background:#111;border:1px solid var(--line)}
-.col-list .co-logo img{width:100%;height:100%;object-fit:contain;background:#fff}
-.col-list .col-org{color:var(--muted);font-size:.88rem;margin-left:auto;text-align:right}
 .col-pl{display:block;line-height:0}
 .col-pl img{height:34px;width:auto}
 .col-partner .col-pl:first-child img{height:38px}
@@ -149,7 +140,6 @@
       <span class="col-x" aria-hidden="true">&times;</span>
       <a href="/alvexistech" class="col-pl"><img src="/assets/partners/alvexis.webp" alt="ALVEXIS" width="625" height="111"></a>
     </div>
-    <ul class="col-list" id="col-list" aria-busy="true"></ul>
   </section>
   <div class="col-top"><p class="col-kicker">For university students</p><span class="col-open">Pre-applications are open</span></div>
   <h1>ALVEXIS Edge AI Challenge</h1>
@@ -224,8 +214,8 @@
 </footer>
 
 <script src="/vendor/supabase-js-2.116.0.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP"></script>
-<script src="/store.js?v=07ed623853"></script>
-<script src="/app.js?v=e985aeaf96"></script>
+<script src="/store.js?v=7a04ea3b10"></script>
+<script src="/app.js?v=de75400a2a"></script>
 <script>
 /* the showcase: approved projects wearing the ALVEXIS badge */
 (async () => {
@@ -239,19 +229,9 @@
     if(dir) window.scrollTo(0, 0);
   };
   view(); window.addEventListener('hashchange', view);
-  if(!PROGRAMS.alvexis.live) main.insertAdjacentHTML('afterbegin', '<p class="col-test"><b>Test mode.</b> Only Circuits.com staff and the ALVEXIS account can see this page.</p>');
-  const ul = document.getElementById('col-list');
   let list = [];
   try{ const [all] = await Promise.all([fetchClubs(), loadSynonyms()]); list = all.filter(c => programOf(c) === PROGRAMS.alvexis); }catch(e){}
   for(let i = list.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
-  ul.innerHTML = list.length ? list.map(c => {
-    const h = encodeURIComponent(String(c.handle || c.slug).toLowerCase());
-    const logo = isLogoUrl(c.logo) ? `<span class="co-logo"><img src="${escapeHtml(c.logo)}" alt=""></span>`
-      : `<span class="co-logo club-logo-ph">${escapeHtml(String(c.name || 'P').slice(0, 1).toUpperCase())}</span>`;
-    return `<li>${logo}<a href="/${h}">${escapeHtml(c.name)}</a><span class="col-org">${escapeHtml(c.college_name || '')}</span></li>`;
-  }).join('') : '';
-  ul.hidden = !list.length;   // no teams yet: just the two logos, no promotion line (Jacob, 2026-12-26)
-  ul.removeAttribute('aria-busy');
   /* #showcase: searched, shuffled and revolving like the Global Directory */
   const rowsEl = document.getElementById('col-dir-rows'), none = document.getElementById('col-dir-none');
   const draw = q => {
