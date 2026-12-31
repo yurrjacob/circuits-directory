@@ -2284,14 +2284,14 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
   const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
   const tabs = [...ph.matchAll(/class="adm-tab[^"]*" data-adm="([a-z]+)" data-group="[a-z]+">(?:<svg[\s\S]*?<\/svg>)?([^<]+)</g)].map(m => m[1] + ':' + m[2]);
   assert.deepStrictEqual(tabs, ['stats:Stats', 'map:Map', 'companies:Accounts', 'listings:Keywords', 'dparts:Parts', 'applications:New listings', 'rkw:Keywords',
-    'upgrades:Upgrades', 'parts:Parts', 'employment:Hiring', 'clubs:Projects', 'djobs:Hiring', 'jail:Jail', 'clubapps:Projects', 'rjail:Jail', 'searches:Searches', 'activity:Log'],
+    'upgrades:Upgrades', 'parts:Parts', 'employment:Hiring', 'clubs:Projects', 'djobs:Hiring', 'jail:Jail', 'clubapps:Projects', 'rjail:Jail', 'searches:Searches', 'activity:Log', 'patches:Patch notes'],
     'the admin sub-tabs are out of order or renamed: ' + tabs.join(', '));
   /* Profiles Admin / Club Admin (Jacob, 2026-10-19): a switch, and the five
      club sub-tabs marked adm-club so they show only under Club Admin */
   /* four groups since 2026-12-01: each sub-tab names its group */
   { const g = Object.fromEntries([...ph.matchAll(/data-adm="([a-z]+)" data-group="([a-z]+)"/g)].map(m => [m[1], m[2]]));
     assert.deepStrictEqual(g, { map: 'activity', stats: 'activity', searches: 'activity', companies: 'profiles', listings: 'profiles', dparts: 'profiles', djobs: 'profiles', jail: 'profiles', rjail: 'review', applications: 'review', rkw: 'review', upgrades: 'review', parts: 'review', employment: 'review',
-      clubs: 'profiles', clubapps: 'review', activity: 'activity' }, 'an admin sub-tab sits in the wrong group'); }
+      clubs: 'profiles', clubapps: 'review', activity: 'activity', patches: 'activity' }, 'an admin sub-tab sits in the wrong group'); }
   assert.deepStrictEqual([...ph.matchAll(/class="adm-tab adm-club" data-adm="([a-z]+)"/g)].map(m => m[1]), ['clubs', 'clubapps'], 'the project sub-tabs are not Projects (Directory) and Projects (To Review)');
   /* 3-tab layout (2026-12-21): the panels of the old sub-tabs sit in the tab that replaced them */
   for(const [panel, tab] of [['Manage Accounts', 'companies'], ['Project Keywords', 'clubapps'], ['Project Upgrades', 'clubapps'], ['Projects', 'clubs'], ['Live Parts', 'dparts'], ['Hiring', 'djobs'], ['Jail', 'jail'], ['Talent Board', 'employment'], ['Jobs', 'employment'], ['Send a Notification', 'messages'], ['Where Accounts Are', 'map'], ['What People Search For', 'searches']]){
