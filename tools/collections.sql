@@ -24,7 +24,7 @@ begin
     new.club_status := old.club_status;
     new.kind := old.kind;
     new.club_badge := old.club_badge;
-    if new.program is distinct from old.program then new.program_ok := false; else new.program_ok := old.program_ok; end if;
+    if new.program is distinct from old.program then new.program_ok := new.program is not null; else new.program_ok := old.program_ok; end if;
   end if;
   if tg_table_name = 'jobs' then new.paid_until := old.paid_until; end if;
   return new;
@@ -34,7 +34,7 @@ create or replace function public.guard_program_insert()
  returns trigger language plpgsql security definer set search_path to 'public'
 as $function$
 begin
-  if not is_staff() then new.program_ok := false; end if;
+  if not is_staff() then new.program_ok := new.program is not null; end if;
   return new;
 end $function$;
 drop trigger if exists companies_program_insert on public.companies;
@@ -69,3 +69,8 @@ as $$
 $$;
 revoke execute on function public.program_preview_ok() from public, anon;
 grant execute on function public.program_preview_ok() to authenticated;
+
+-- Opting in is the approval (Jacob, 2026-12-31: the badge goes on every
+-- project that opts in to the showcase). Owners can still only pick a
+-- programme the check constraint allows, and leaving clears it. Applied as
+-- program_opt_in_is_approval, which also approved the opt-ins waiting then.

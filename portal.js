@@ -1565,7 +1565,7 @@ function renderProgress(){
 
 /* The three fields every listing, sponsor banner and job post shows. Empty
    ones are marked in red until they are filled (Jacob, 2026-09-21). */
-const REQUIRED_FIELDS = ['f-name', 'f-contact', 'f-email'];
+const REQUIRED_FIELDS = ['f-name', 'f-contact'];   // public email optional since 2026-12-31; the sign-up email stays required
 function markMissing(){
   REQUIRED_FIELDS.forEach(id => {
     const i = el(id); const box = i && i.closest('.auth-field');
@@ -1619,7 +1619,7 @@ function saveNote(text, ok, stay){
    to save; Website, Public Phone and Address are left red too because a
    buyer looks for them. The form boxes go red as well, until filled. */
 const PREVIEW_FIELDS = [
-  ['f-name', 'Company or Organization Name', true], ['f-contact', 'Contact Person', true], ['f-email', 'Public Email', true],
+  ['f-name', 'Company or Organization Name', true], ['f-contact', 'Contact Person', true], ['f-email', 'Public Email', false],
   ['f-website', 'Website', false], ['f-phone', 'Public Phone', false], ['f-address', 'Address', false]];
 function openProfilePreview(){
   const box = el('pv-modal'); if(!box) return;
@@ -2077,7 +2077,6 @@ async function saveProfile(){
   const clubPage = PT.co && PT.co.kind === 'club';
   /* a project page has no contact person or public email (2026-12-01) */
   if(!clubPage && !val('f-contact')){ btn.disabled = false; saveNote('Not saved: a contact person is needed. It is who buyers see on your listings.', false); el('f-contact').focus(); return; }
-  if(!clubPage && !val('f-email')){ btn.disabled = false; saveNote('Not saved: a public email is needed. It is how buyers reach you from your listings.', false); el('f-email').focus(); return; }
   if(clubPage){ const pp = pjProblem(); if(pp){ btn.disabled = false; saveNote('Not saved: ' + pp, false); return; } }
   if(handleChanged && wantHandle){
     const why = await handleAvailable(wantHandle, PT.slug, PT.user && PT.user.id);
@@ -2247,14 +2246,14 @@ function renderProgram(){
   const on = co.program === 'alvexis';
   host.innerHTML = `<label class="pt-prog pt-prog-check"><input type="checkbox" data-prog ${on ? 'checked' : ''}>
       <span>Join the <a href="${p.list}" target="_blank" rel="noopener">${escapeHtml(p.showcase)}</a> and get the <span class="prog-badge">${escapeHtml(p.badge)}</span> badge on Circuits.com Global Directory.
-      ${on && !co.program_ok ? '<i class="cell-muted">Waiting for Circuits.com to check your project.</i>' : ''}</span></label>`;
+</span></label>`;
   const b = host.querySelector('[data-prog]');
   b.onchange = async () => {
     b.disabled = true;
     const program = b.checked ? 'alvexis' : null;
     const err = await requestProgram(co.slug, program);
     if(err){ b.disabled = false; b.checked = !b.checked; if(typeof toast === 'function') toast(err); return; }
-    co.program = program; co.program_ok = false; renderProgram();
+    co.program = program; co.program_ok = !!program; renderProgram();   // opting in is the approval (2026-12-31)
   };
 }
 function renderClubKeywords(){
