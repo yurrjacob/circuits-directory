@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Search the circuits and electronics industry: suppliers, distributors, design engineers, semiconductors, PCB assembly and test. Claim your Circuits-Keyword™.">
 <meta name="twitter:image" content="https://circuits.com/assets/og-card.png">
 <link rel="icon" href="assets/favicon.png">
-<link rel="stylesheet" href="styles.css?v=ccf066a949">
+<link rel="stylesheet" href="styles.css?v=fd72366f75">
 <script src="/nav.js?v=7fde409f33"></script>
 <script type="application/ld+json">
 {
@@ -83,7 +83,7 @@
     <!-- The search stays centred in the first screen as it always was; the
          four cards wait under the fold (Jacob, 2026-10-07). -->
     <div class="home-top">
-    <a href="/" class="hero-link"><img class="logo-hero" src="assets/logo-home.png" alt="Circuits.com" width="1108" height="185" fetchpriority="high"><span class="beta-tag">BETA</span></a>
+    <a href="/" class="hero-link"><img class="logo-hero" src="assets/logo-home.png" alt="Circuits.com" width="1108" height="185" fetchpriority="high"></a>
     <!-- The H1 is visible now, one quiet line under the wordmark, so readers
          and crawlers see the same heading (SEO audit, 2026-11-10). -->
     <h1 class="home-h1">The Circuits Industry Directory for Suppliers, Parts and Engineers</h1>
@@ -338,18 +338,21 @@ fetchGlobalDirectory().then(list => {
   const sec = document.getElementById('home-dir');
   sec.removeAttribute('aria-busy');
   if(!list.length){ sec.hidden = true; popReady(); return; }
-  /* a Featured badge on one random row, homepage only, about one turn in
-     three, never the same row twice running (Jacob, 2026-12-26) */
+  /* Featured badges on three random rows (one until 2026-12-31), homepage
+     Company directory only, about one turn in three, never on the rows that
+     had them the turn before (Jacob, 2026-12-26) */
   const feature = () => {
-    const was = body.querySelector('.hd-featured');
+    const was = [...body.querySelectorAll('.hd-featured')];
     body.querySelectorAll('.hd-feat').forEach(b => b.remove());
-    body.querySelectorAll('.hd-featured').forEach(r => r.classList.remove('hd-featured'));
+    was.forEach(r => r.classList.remove('hd-featured'));
     if(Math.random() > 0.35) return;
-    const rows = [...body.children].filter(r => r !== was);
-    const r = rows[Math.floor(Math.random() * rows.length)], b = r && r.querySelector('td[data-label="Company Name"] b');
-    if(!b) return;
-    r.classList.add('hd-featured');
-    b.insertAdjacentHTML('afterend', ' <span class="hd-feat">Featured</span>');
+    const rows = [...body.children].filter(r => !was.includes(r));
+    for(let i = 0; i < 3 && rows.length; i++){
+      const r = rows.splice(Math.floor(Math.random() * rows.length), 1)[0], b = r.querySelector('td[data-label="Company Name"] b');
+      if(!b) continue;
+      r.classList.add('hd-featured');
+      b.insertAdjacentHTML('afterend', ' <span class="hd-feat">Featured</span>');
+    }
   };
   revolveRows(body, { every: 3500, more: () => {
     if(HOME_DIR.showing !== 'directory') return '';

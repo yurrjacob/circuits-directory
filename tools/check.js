@@ -297,7 +297,7 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     assert.ok(/\$\{badge\}\$\{programBadgeHtml\(co\)\}/.test(pfj), 'a member project page lost its ALVEXIS AI Challenge badge');
     assert.ok(/onclick="setProgramUI\(/.test(adj) && /setProgramUI, saveClubAppUI/.test(adj), 'Admin can no longer approve or set the ALVEXIS badge');
     assert.ok(/PROGRAMS\[params\.get\('showcase'\)\]\.list/.test(cl) && !/club-show/.test(cl) && /\$\{programBadgeHtml\(c\)\}/.test(cl) && /\$\{programBadgeHtml\(c\)\}/.test(ix), 'the showcase filter or the directory badge is gone');
-    assert.ok(/new\.program_ok := false/.test(sql) && /new\.program_ok := old\.program_ok/.test(sql), 'collections.sql lost the guard that keeps owners from approving their own badge');
+    assert.ok(/new\.program_ok := new\.program is not null/.test(sql) && /new\.program_ok := old\.program_ok/.test(sql), 'collections.sql lost the guard: opting in is the approval, nothing else may set it');
     assert.ok(!/programFor\(|keyword_norm', COLLECTION_KW|get\('program'\)/.test(st + pj + pfj + adj + col + fs.readFileSync(path.join(ROOT, 'join.html'), 'utf8')), 'the old keyword-based showcase is back');
   }
   /* the artwork is served from the public logos bucket, like every company logo */
@@ -1041,14 +1041,15 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
      they populate every listing's Contact and Email columns and the public
      page, and register_company never seeds a contact */
   const portalHtmlReq = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
-  for (const id of ['f-contact', 'f-email']) {
+  for (const id of ['f-contact']) {
     assert.ok(new RegExp(`<label for="${id}">(?:<span data-club-text="[^"]*">)?[^<]*(?:</span>)? <span class="req"(?: data-club-text="")?>\\*</span></label><input id="${id}"[^>]*\\brequired\\b`).test(portalHtmlReq),
       `Profile Details no longer marks ${id} as required`);
   }
   /* companies only since 2026-12-01: a project page has no contact person or public email */
-  assert.ok(/if\(!clubPage && !val\('f-contact'\)\)\{ btn\.disabled = false; (?:toast|saveNote)\('Not saved: a contact person is needed/.test(portalSrc)
-    && /if\(!clubPage && !val\('f-email'\)\)\{ btn\.disabled = false; (?:toast|saveNote)\('Not saved: a public email is needed/.test(portalSrc),
-    'saveProfile saves without a contact person or a public email');
+  assert.ok(/if\(!clubPage && !val\('f-contact'\)\)\{ btn\.disabled = false; (?:toast|saveNote)\('Not saved: a contact person is needed/.test(portalSrc),
+    'saveProfile saves without a contact person');
+  /* the public email is optional since 2026-12-31 (the sign-up email stays required) */
+  assert.ok(!/Not saved: a public email is needed/.test(portalSrc) && !/id="f-email"[^>]*\brequired\b/.test(portalHtmlReq), 'the dashboard requires a public email again');
   assert.ok(/isValidEmail\(val\('f-email'\)\)/.test(portalSrc) && /isValidYear\(val\('f-founded'\)\)/.test(portalSrc),
     'portal profile save no longer validates its fields');
   assert.ok(read('applications.html').includes('FIELD_RULES'),
@@ -1100,7 +1101,7 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
      the six fields buyers look for red when empty; the live page is inside it */
   assert.ok(/<button type="button" class="btn btn-outline" id="f-preview">Preview Profile<\/button>/.test(portalHtml), 'the Preview Profile button beside the address is gone');
   { const pjs = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
-    assert.ok(/const PREVIEW_FIELDS = \[\s*\['f-name', 'Company or Organization Name', true\], \['f-contact', 'Contact Person', true\], \['f-email', 'Public Email', true\],\s*\['f-website', 'Website', false\], \['f-phone', 'Public Phone', false\], \['f-address', 'Address', false\]\];/.test(pjs)
+    assert.ok(/const PREVIEW_FIELDS = \[\s*\['f-name', 'Company or Organization Name', true\], \['f-contact', 'Contact Person', true\], \['f-email', 'Public Email', false\],\s*\['f-website', 'Website', false\], \['f-phone', 'Public Phone', false\], \['f-address', 'Address', false\]\];/.test(pjs)
       && /i\.classList\.toggle\('pv-missing', !v\(id\)\)/.test(pjs), 'the preview does not mark the six fields red when empty');
     assert.ok(/saveNote\(fresh && !isClubPage \? 'Profile Saved\. Your page is at circuits\.com\/' \+ wantHandle : isClubPage \? 'Project Saved' : 'Profile Saved', true, true\)/.test(pjs), 'a save does not say Profile Saved, or Project Saved on a project page'); }
   assert.ok(/<label for="f-name"><span data-club-text="Project name">Name \(Company or Organization\)<\/span> <span class="req">\*<\/span><\/label>/.test(portalHtml) && /<label for="f-address">Address \(City, Country\)<\/label>/.test(portalHtml), 'the Name or Address label is not the 2026-10-12 wording');
@@ -1173,7 +1174,7 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
   }
   {
     const pjs = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
-    assert.ok(/const REQUIRED_FIELDS = \['f-name', 'f-contact', 'f-email'\]/.test(pjs) && /is-missing/.test(pjs), 'empty required fields are no longer marked');
+    assert.ok(/const REQUIRED_FIELDS = \['f-name', 'f-contact'\]/.test(pjs) && /is-missing/.test(pjs), 'empty required fields are no longer marked');
     assert.ok(/saveNote\(fresh && !isClubPage \? 'Profile Saved/.test(pjs), 'a saved profile no longer says so beside the button');
     const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     assert.ok(/\.auth-field\.is-missing input\{border-color:#d93025/.test(css), 'the missing-field mark is not red');
