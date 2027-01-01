@@ -5,7 +5,6 @@
   <url><loc>https://circuits.com/jobs</loc><lastmod>2026-11-10</lastmod></url>
   <url><loc>https://circuits.com/talent</loc><lastmod>2026-10-30</lastmod></url>
   <url><loc>https://circuits.com/clubs</loc><lastmod>2026-10-30</lastmod></url>
-  <url><loc>https://circuits.com/alvexis-edge-ai-challenge</loc><lastmod>2026-12-31</lastmod></url>
   <url><loc>https://circuits.com/global</loc><lastmod>2026-10-30</lastmod></url>
   <url><loc>https://circuits.com/about</loc><lastmod>2026-10-30</lastmod></url>
   <url><loc>https://circuits.com/contact</loc><lastmod>2026-10-30</lastmod></url>
@@ -14,8 +13,8 @@
   <url><loc>https://circuits.com/privacy</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://circuits.com/parts</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://circuits.com/suppliers</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://circuits.com/alvexis-edge-ai-challenge</loc><lastmod>2026-12-31</lastmod></url>
   <url><loc>https://circuits.com/parallelcascade</loc><lastmod>2026-12-15</lastmod></url>
-  <url><loc>https://circuits.com/mike-test</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://circuits.com/ruisielectronics</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/encore-electronics-inc</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://circuits.com/avaq</loc><lastmod>2026-12-27</lastmod></url>
@@ -30,14 +29,12 @@
   <url><loc>https://circuits.com/axonode</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://circuits.com/genelco-industries</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://circuits.com/davernon</loc><lastmod>2026-12-15</lastmod></url>
-  <url><loc>https://circuits.com/jacobs-project</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://circuits.com/espey-mfg-and-electronics-corp</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://circuits.com/globalfoundries</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://circuits.com/marvell</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://circuits.com/circuit-design</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/gighz</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/rjs-electronics</loc><lastmod>2026-12-15</lastmod></url>
-  <url><loc>https://circuits.com/shortageic</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://circuits.com/bzmagnetics</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://circuits.com/excel-components-and-supply-inc</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://circuits.com/pcbiot</loc><lastmod>2026-12-15</lastmod></url>
@@ -51,6 +48,7 @@
   <url><loc>https://circuits.com/powernexu</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/yulidapower</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/jcl-electronics-inc</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://circuits.com/ibm-research</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://circuits.com/island-designers</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://circuits.com/keystone-electronics-corp</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://circuits.com/summer</loc><lastmod>2026-12-15</lastmod></url>
@@ -65,11 +63,13 @@
   <url><loc>https://circuits.com/veswin</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/scj-associates</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://circuits.com/bcm-ems</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://circuits.com/360-test-labs</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://circuits.com/aa-technology-inc</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://circuits.com/emcom</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://circuits.com/pcb</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://circuits.com/carlin-systems-inc</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://circuits.com/central-semiconductor-llc</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://circuits.com/circuits-nexus</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://circuits.com/circuits-nexus</loc><lastmod>2026-12-31</lastmod></url>
   <url><loc>https://circuits.com/cet</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://circuits.com/alvexistech</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://circuits.com/daedalusdesign</loc><lastmod>2026-12-15</lastmod></url>
@@ -220,6 +220,7 @@
   <url><loc>https://circuits.com/results?q=crimp%20terminal</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://circuits.com/results?q=crps%20power%20supply</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=custom%20cable%20assembly</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://circuits.com/results?q=custom%20pcb%20design</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=custom%20pcb%20design%20service</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=custom%20solar%20panel</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=custom%20transformer</loc><lastmod>2026-12-28</lastmod></url>
@@ -290,8 +291,10 @@
   <url><loc>https://circuits.com/results?q=electronics%20prototyping</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://circuits.com/results?q=embedded</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=embedded%20linux</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://circuits.com/results?q=embedded%20linux%20development</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=embedded%20processors</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://circuits.com/results?q=embedded%20system</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://circuits.com/results?q=embedded%20systems%20design</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=emc%20compliance</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=emergency%20stop%20button</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=emi%20shielding</loc><lastmod>2026-12-30</lastmod></url>
@@ -379,6 +382,7 @@
   <url><loc>https://circuits.com/results?q=inventory%20management</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://circuits.com/results?q=iot</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://circuits.com/results?q=iot%20%26%20embedded%20product%20development</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://circuits.com/results?q=iot%20hardware%20design</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=ipc%20training</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=isolator%20switch</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=isp%20%26%205g%20telecom</loc><lastmod>2026-12-01</lastmod></url>
@@ -435,6 +439,7 @@
   <url><loc>https://circuits.com/results?q=mixed%20technology%20assembly</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://circuits.com/results?q=monitoring</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=mosfet</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://circuits.com/results?q=motor%20control%20firmware</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=multi%20layer%20pcb</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=multi-branch%20wire</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=multilayer%20boards</loc><lastmod>2026-12-01</lastmod></url>
@@ -605,6 +610,7 @@
   <url><loc>https://circuits.com/results?q=starters</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=stm32</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=stm32%20firmware</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://circuits.com/results?q=stm32%20firmware%20development</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=supply%20chain%20management</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://circuits.com/results?q=surge%20protective%20device</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://circuits.com/results?q=sustaining%20engineering</loc><lastmod>2026-12-21</lastmod></url>
