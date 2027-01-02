@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 
 /*  Circuits.com: logo finder (Jacob, 2027-01-02).
 
@@ -15,10 +16,10 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
       6. the largest icon link
 
     It then downloads the best candidate to check it is a real image and
-    reads its size. DRY RUN: results go to logo_candidates only; no file is
-    stored and no profile changes. ponytail: apply mode (copy into our
-    storage, set companies.logo and the listing rows) comes after the data
-    import, once the hit rate is agreed.
+    reads its size. Results, with the file itself (base64, b64), go to
+    logo_candidates only; no profile changes here. Staff look at every
+    file, and the approved ones are saved as PNG under assets/logos/ and
+    set on the company and its listing rows (tools/logo-finder.sql).
 
     Body: { offset, limit } (limit at most 50). verify_jwt is off like
     screening-sync: it takes no secrets, reads public pages and writes only
@@ -63,8 +64,8 @@ function candidates(html: string, base: string): Cand[] {
     add("img-logo", src, (m.index! < headerEnd ? 80 : 60) + (/\.svg/i.test(src) ? 5 : 0));
   }
   // 3. inline svg marked logo (kept as markup; counted, not downloaded)
-  const svg = html.match(/<svg\b[^>]*(class|id|aria-label)\s*=\s*["'][^"']*logo[^"']*["'][^>]*>/i);
-  if (svg) out.push({ method: "inline-svg", url: "", score: 55 });
+  const svg = html.match(/<svg\b[^>]*(class|id|aria-label)\s*=\s*["'][^"']*logo[^"']*["'][^>]*>[\s\S]*?<\/svg>/i);
+  if (svg) out.push({ method: "inline-svg", url: svg[0], score: 55 });
   // 4-6. icons and social picture
   for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
     const tag = m[0], rel = attr(tag, "rel").toLowerCase(), href = attr(tag, "href");
@@ -77,7 +78,7 @@ function candidates(html: string, base: string): Cand[] {
     if (/og:image(?!:)/i.test(attr(tag, "property") || attr(tag, "name"))) add("og-image", attr(tag, "content"), 30);
   }
   const seen = new Set<string>();
-  return out.sort((a, b) => b.score - a.score).filter(c => !c.url || !seen.has(c.url) && seen.add(c.url));
+  return out.sort((a, b) => b.score - a.score).filter(c => !seen.has(c.url) && seen.add(c.url));
 }
 
 /* width and height from the file header: PNG, GIF, JPEG, WebP, ICO; SVG counts as scalable */
@@ -123,7 +124,11 @@ async function find(slug: string, website: string) {
   if (!cands.length) { row.note = "no logo marked on the homepage"; return row; }
   const tried: string[] = [];
   for (const c of cands.slice(0, 5)) {
-    if (c.method === "inline-svg") { Object.assign(row, { status: "good", method: c.method, url: null, mime: "image/svg+xml", note: "logo drawn inline in the page" }); return row; }
+    if (c.method === "inline-svg") {
+      const b = new TextEncoder().encode(c.url);
+      Object.assign(row, { status: "good", method: c.method, url: null, mime: "image/svg+xml", bytes: b.length, b64: encodeBase64(b), note: "logo drawn inline in the page" });
+      return row;
+    }
     try {
       const r = await fetch(c.url, { redirect: "follow", headers: { ...BROWSER, Accept: "image/avif,image/webp,image/svg+xml,image/*,*/*;q=0.8" }, signal: AbortSignal.timeout(10000) });
       const mime = (r.headers.get("content-type") || "").split(";")[0].toLowerCase();
@@ -136,7 +141,8 @@ async function find(slug: string, website: string) {
       const good = isSvg || Math.max(w, h) >= 128;
       Object.assign(row, { status: good ? (c.method === "og-image" ? "check" : "good") : "small", method: c.method, url: c.url,
         mime: isSvg ? "image/svg+xml" : mime, bytes: b.length, width: w || null, height: h || null,
-        note: c.method === "og-image" ? "social picture: may be a photo, not the logo" : null });
+        note: c.method === "og-image" ? "social picture: may be a photo, not the logo" : null,
+        b64: good && b.length <= 600_000 ? encodeBase64(b) : null });
       if (good) return row;
       tried.push(c.method + " small");
     } catch (e) { tried.push(c.method + " failed"); }
@@ -147,6 +153,11 @@ async function find(slug: string, website: string) {
 
 Deno.serve(async (req) => {
   const db = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  // ponytail: temporary GET export of the found files for the staff review; removed after the logos are applied
+  if (req.method === "GET") {
+    const { data, error } = await db.from("logo_candidates").select("slug, status, method, mime, width, height, b64").not("b64", "is", null);
+    return error ? Response.json({ error: error.message }, { status: 500 }) : Response.json(data);
+  }
   const body = await req.json().catch(() => ({}));
   const { data: list, error } = await db.rpc("logos_to_find", { p_offset: body.offset ?? 0, p_limit: body.limit ?? 25 });
   if (error) return Response.json({ error: error.message }, { status: 500 });
