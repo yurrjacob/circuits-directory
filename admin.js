@@ -1072,6 +1072,7 @@ async function loadAccounts(keepSel){
       kw_live: allApps.filter(x => x.company_slug === r.company_slug && x.status === 'Approved' && !x.is_part && !x.is_club).length })))
     .sort((x, y) => String(y.created_at).localeCompare(String(x.created_at)));
   renderAccountList();
+  loadLogoReview();
   if(keepSel && ACC.sel) await openAccount(ACC.sel);
 }
 /* the filter and the search together; suspended accounts last */
@@ -1367,6 +1368,82 @@ async function bulkUpload(input){
   if(q && q.waiting) out.insertAdjacentHTML('afterbegin', `<p class="acc-msg">${q.waiting} invite email${q.waiting === 1 ? '' : 's'} waiting; they go out a few minutes apart, the last about ${new Date(q.last_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p>`);
   await loadAccounts();
 }
+/* Logos to check (Jacob, 2027-01-02). The nightly logo finder
+   (tools/edge-logos.ts) looks for the real logo of every company without
+   one, on the company's own website. Nothing goes live until staff look:
+   Approve trims the margins, centers the logo in a 256px square (a dark
+   tile for a white logo, so it shows on the white page), stores it in our
+   logos bucket and sets it on the company, its listings and its owner's
+   photo where those are empty (logo_review_decide, tools/logo-finder.sql). */
+async function loadLogoReview(){
+  const { data, error } = sb ? await sb.rpc('logo_review_list') : { data: [] };
+  if(error) console.error('logo_review_list', error);
+  ACC.logos = data || [];
+  const b = $('acc-logos'); if(!b) return;
+  b.hidden = !ACC.logos.length; $('acc-logos-n').textContent = ACC.logos.length || '';
+}
+function squareLogo(uri, dark){
+  return new Promise((ok, no) => { const img = new Image(); img.onerror = () => no(new Error('picture did not open')); img.onload = () => {
+    let w = img.naturalWidth || 1024, h = img.naturalHeight || 1024;
+    const k = Math.min(4, 1024 / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(img, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for(let y = 0; y < h; y++) for(let i = 0; i < w; i++){
+      const o = (y * w + i) * 4;   // empty: see-through, or white on a logo kept on white
+      if(d[o + 3] < 16 || (!dark && d[o] > 244 && d[o + 1] > 244 && d[o + 2] > 244)) continue;
+      if(i < x0) x0 = i; if(i > x1) x1 = i; if(y < y0) y0 = y; if(y > y1) y1 = y;
+    }
+    if(x1 < 0) return no(new Error('the picture is empty'));
+    const cw = x1 - x0 + 1, ch = y1 - y0 + 1, S = 256, f = 0.84 * S / Math.max(cw, ch);
+    const o = document.createElement('canvas'); o.width = o.height = S; const ox = o.getContext('2d');
+    if(dark){ ox.fillStyle = '#1f2937'; ox.fillRect(0, 0, S, S); }
+    ox.imageSmoothingQuality = 'high';
+    ox.drawImage(c, x0, y0, cw, ch, (S - cw * f) / 2, (S - ch * f) / 2, cw * f, ch * f);
+    o.toBlob(bl => bl ? ok(bl) : no(new Error('could not make the file')), 'image/png');
+  }; img.src = uri; });
+}
+const logoUri = l => 'data:' + l.mime + ';base64,' + l.b64;
+async function logoPreview(card){
+  const l = ACC.logos.find(x => x.slug === card.dataset.logo); if(!l) return;
+  const im = card.querySelector('.lr-sq img');
+  try{ im.src = URL.createObjectURL(await squareLogo(logoUri(l), card.querySelector('.lr-dark').checked)); }
+  catch(e){ im.removeAttribute('src'); im.alt = 'Cannot show this one: ' + e.message; }
+}
+function openLogoReview(){
+  ACC.sel = null; renderAccountList();
+  const ed = $('acc-editor');
+  ed.innerHTML = `<section class="acc-card"><h4>Logos to check</h4>
+    <p class="acc-note">Found on each company's own website. Left: the file as found. Right: how it will look on Circuits.com. Tick <b>White logo</b> when it disappears on white. Approve puts it live on the company, its listings and its owner's photo.</p>
+    <div class="lr-grid">${ACC.logos.map(l => `<div class="lr-card" data-logo="${esc(l.slug)}">
+      <div class="lr-name"><a href="/${esc(l.slug)}" target="_blank" rel="noopener">${esc(l.name || l.slug)}</a>
+        ${l.website ? `<a class="cell-muted" href="${esc(/^https?:/i.test(l.website) ? l.website : 'https://' + l.website)}" target="_blank" rel="nofollow ugc noopener">website</a>` : ''}</div>
+      <div class="lr-pics"><span class="lr-raw"><img src="${esc(logoUri(l))}" alt="found file"></span><span class="lr-sq"><img alt="preview"></span></div>
+      <label class="lr-opt"><input type="checkbox" class="lr-dark"> White logo (dark tile)</label>
+      <div class="lr-btns"><button type="button" class="btn btn-primary" data-lr="ok">Approve</button><button type="button" class="btn btn-outline" data-lr="no">Reject</button></div>
+    </div>`).join('') || '<p class="cell-muted">Nothing to check.</p>'}</div></section>`;
+  ed.querySelectorAll('.lr-card').forEach(logoPreview);
+  if(ed.dataset.lrWired) return; ed.dataset.lrWired = '1';
+  ed.addEventListener('change', e => { if(e.target.classList.contains('lr-dark')) logoPreview(e.target.closest('.lr-card')); });
+  ed.addEventListener('click', async e => {
+    const b = e.target.closest('[data-lr]'); if(!b || ACC.busy) return;
+    const card = b.closest('.lr-card'), l = ACC.logos.find(x => x.slug === card.dataset.logo); if(!l) return;
+    ACC.busy = true; card.querySelectorAll('button').forEach(x => { x.disabled = true; });
+    try{
+      let url = null;
+      if(b.dataset.lr === 'ok'){
+        const blob = await squareLogo(logoUri(l), card.querySelector('.lr-dark').checked);
+        url = await uploadLogo(new File([blob], l.slug + '.png', { type: 'image/png' }));
+        if(!url) throw new Error('the upload did not go through');
+      }
+      const { error } = await sb.rpc('logo_review_decide', { p_slug: l.slug, p_url: url });
+      if(error) throw new Error(error.message);
+      ACC.logos = ACC.logos.filter(x => x !== l); card.remove();
+      $('acc-logos').hidden = !ACC.logos.length; $('acc-logos-n').textContent = ACC.logos.length || '';
+      accToast(url ? 'Logo live for ' + (l.name || l.slug) + '.' : 'Rejected.');
+    }catch(err){ tell('Could not save it: ' + err.message); card.querySelectorAll('button').forEach(x => { x.disabled = false; }); }
+    finally{ ACC.busy = false; }
+  });
+}
 function openAddAccount(){
   ACC.sel = null; renderAccountList();
   const ed = $('acc-editor');
@@ -1445,6 +1522,7 @@ function wireAccounts(){
     pk.addEventListener('change', e => { const k = e.target.dataset.pick; if(k){ ACC[k] = e.target.value; renderAccountList(); } }); }
   $('acc-resend-all').addEventListener('click', resendAllUnconfirmed);
   $('acc-add').addEventListener('click', openAddAccount);
+  $('acc-logos').addEventListener('click', openLogoReview);
   const ed = $('acc-editor');
   ed.addEventListener('click', e => { const b = e.target.closest('[data-acc]'); if(b) accAction(b.dataset.acc, b); });
   ed.addEventListener('change', e => { const i = e.target.closest('[data-acc-file]'); if(i) accUpload(i.dataset.accFile, i); });

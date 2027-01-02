@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://ghpruernzhjwsgsezdyn.supabase.co">
-<link rel="stylesheet" href="/styles.css?v=33ebca3488">
+<link rel="stylesheet" href="/styles.css?v=d7683d2d73">
 <!-- A confirmation link is meant for /welcome, the on-boarding page. If the
      project's redirect allow list sends it here instead, forward it before
      supabase-js reads the tokens out of the address bar, hash and all, so the
@@ -849,7 +849,7 @@
        the right: keywords (live at once, the owner is told), profile
        details, logo and banner, its address and its sign-in email. -->
   <div class="panel" data-adm="companies">
-    <div class="panel-head"><h2>Manage Accounts</h2><span class="hint" id="acc-hint">Pick an account to edit it, add keywords or resend its confirmation email</span><button type="button" class="btn btn-primary acc-add" id="acc-add">+ Add account</button></div>
+    <div class="panel-head"><h2>Manage Accounts</h2><span class="hint" id="acc-hint">Pick an account to edit it, add keywords or resend its confirmation email</span><button type="button" class="btn btn-outline acc-logos" id="acc-logos" hidden>Logos to check <span class="inbox-n" id="acc-logos-n"></span></button><button type="button" class="btn btn-primary acc-add" id="acc-add">+ Add account</button></div>
     <div class="panel-body">
       <div class="acc-bar">
         <div class="acc-search"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -948,7 +948,7 @@
 <script src="/store.js?v=7a04ea3b10"></script>
 <script src="/app.js?v=de75400a2a"></script>
 <script src="/portal.js?v=8bf4edaaec"></script>
-<script src="/admin.js?v=db30c0d2fc"></script>
+<script src="/admin.js?v=a056884d2e"></script>
 <script>
 /* Save profile, Save club and Save members all run the one save. Save club
    was never wired, so pressing it did nothing (Jacob, 2026-10-12: "Save

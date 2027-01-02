@@ -1470,6 +1470,12 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
     /* since 2026-11-16 the homepage shows ten revolving Global Directory rows instead */
     assert.ok(onHome.length === 0 && onWelcome.length === 3, 'the Start cards are back on the homepage, or the welcome page lost its cards');
     assert.ok(/id="home-dir-rows"/.test(home) && /list\.slice\(0, 10\)\.map\(/.test(home) && /revolveRows\(body, \{ every: 3500, more: /.test(home), 'the homepage lost its ten revolving Global Directory rows');
+
+/* Logos to check (2027-01-02): found logos go live only through staff review */
+{ const adm = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
+  assert.ok(/function openLogoReview\(\)/.test(adm) && /rpc\('logo_review_decide'/.test(adm) && /rpc\('logo_review_list'\)/.test(adm),
+    'Admin lost the Logos to check review');
+  assert.ok(/id="acc-logos"/.test(fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8')), 'the Logos to check button left Manage Accounts'); }
     /* the box follows the search tab: Parts shows the Global Parts Directory (2026-12-13) */
     assert.ok(/async function showHomeDir\(which\)/.test(home) && /fetchGlobalParts\(\)/.test(home) && /box\.style\.minHeight = box\.offsetHeight \+ 'px'/.test(home) && /wireHomeDirSwitch\(\);/.test(home), 'the homepage box no longer switches to the Global Parts Directory on the Parts tab, or the page jumps when it does');
     assert.ok(/clubs: \{ title: 'Global Project Directory', href: '\/clubs'/.test(home) && /fetchClubs\(\)/.test(home) && /loadHomeClubs\(\);/.test(home), 'the homepage box no longer switches to the Global Project Directory on the Projects tab');

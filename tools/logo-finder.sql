@@ -43,3 +43,77 @@ update applications a set logo = 'https://circuits.com/assets/logos/' || a.compa
   from s where a.company_slug = s.slug and coalesce(a.logo, '') = '';
 -- added for the staff review of found files
 alter table public.logo_candidates add column if not exists b64 text;
+
+-- 2027-01-02, applied as migration logo_review: the finder runs nightly and
+-- staff check what it finds in Admin, Accounts, Logos to check (admin.js
+-- openLogoReview). New companies are looked at the next night; a company
+-- already looked at waits 20 days; rejected or applied ones never again.
+create or replace function public.logos_to_find(p_offset int, p_limit int)
+ returns table(slug text, website text) language sql stable security definer set search_path to 'public'
+as $$
+  select c.slug, c.website from companies c
+   left join logo_candidates l on l.slug = c.slug
+   where c.kind <> 'club' and c.suspended_at is null and coalesce(c.logo, '') = '' and coalesce(c.website, '') <> ''
+     and (l.slug is null or (l.status not in ('rejected', 'applied') and l.b64 is null and l.checked_at < now() - interval '20 days'))
+   order by c.slug offset greatest(p_offset, 0) limit least(greatest(p_limit, 1), 50);
+$$;
+create or replace function public.save_logo_candidates(p_rows jsonb)
+ returns int language plpgsql security definer set search_path to 'public'
+as $$
+declare n int; k int;
+begin
+  insert into logo_candidates (slug, website, status, method, url, mime, bytes, width, height, note, b64, checked_at)
+  select r->>'slug', r->>'website', r->>'status', r->>'method', r->>'url', r->>'mime',
+         (r->>'bytes')::int, (r->>'width')::int, (r->>'height')::int, left(r->>'note', 300), r->>'b64', now()
+    from jsonb_array_elements(p_rows) r
+  on conflict (slug) do update set website = excluded.website, status = excluded.status, method = excluded.method,
+    url = excluded.url, mime = excluded.mime, bytes = excluded.bytes, width = excluded.width, height = excluded.height,
+    note = excluded.note, b64 = excluded.b64, checked_at = now();
+  get diagnostics n = row_count;
+  select count(*) into k from jsonb_array_elements(p_rows) r where r->>'b64' is not null;
+  if k > 0 then
+    perform notify_staff('Logos to check: ' || k || ' found',
+      k || ' company logo' || case when k = 1 then ' was' else 's were' end || ' found on company websites. Check each one in Admin, Accounts, Logos to check, before it goes live.',
+      '/portal#admin:companies');
+  end if;
+  return n;
+end $$;
+revoke execute on function public.logos_to_find(int, int), public.save_logo_candidates(jsonb) from public, anon, authenticated;
+create or replace function public.logo_review_list()
+ returns table(slug text, name text, website text, method text, mime text, b64 text, checked_at timestamptz)
+ language sql stable security definer set search_path to 'public'
+as $$
+  select l.slug, c.name, c.website, l.method, l.mime, l.b64, l.checked_at
+    from logo_candidates l join companies c on c.slug = l.slug
+   where is_staff() and l.b64 is not null and l.status in ('good', 'check')
+     and coalesce(c.logo, '') = '' and c.suspended_at is null
+   order by l.checked_at desc, l.slug;
+$$;
+create or replace function public.logo_review_decide(p_slug text, p_url text)
+ returns text language plpgsql security definer set search_path to 'public'
+as $$
+begin
+  if not is_staff() then raise exception 'staff only'; end if;
+  if p_url is null then
+    update logo_candidates set status = 'rejected', b64 = null where slug = p_slug;
+    return 'rejected';
+  end if;
+  if p_url !~ '^https://[a-z0-9]+\.supabase\.co/storage/v1/object/public/logos/' then raise exception 'not a Circuits.com logo file'; end if;
+  update companies set logo = p_url where slug = p_slug and coalesce(logo, '') = '';
+  update applications set logo = p_url where company_slug = p_slug and coalesce(logo, '') = '';
+  update profiles p set photo_url = p_url from company_users cu
+   where cu.company_slug = p_slug and p.user_id = cu.user_id and coalesce(p.photo_url, '') = '';
+  update logo_candidates set status = 'applied', b64 = null, url = p_url where slug = p_slug;
+  return 'applied';
+end $$;
+revoke execute on function public.logo_review_list(), public.logo_review_decide(text, text) from public, anon;
+grant execute on function public.logo_review_list(), public.logo_review_decide(text, text) to authenticated;
+update logo_candidates l set status = 'applied', b64 = null from companies c
+ where c.slug = l.slug and c.logo like 'https://circuits.com/assets/logos/%';
+update logo_candidates set status = 'rejected', b64 = null
+ where slug in ('delojama-technologies','ibm-research','mast-distributors','schlegel-electronic-materials','yankee-tronics','gem-cap-components','ansen','ansen-corporation','sherburn-electronics');
+select cron.schedule('logo-finder', '23 6 * * *', $$
+  select net.http_post(url := 'https://ghpruernzhjwsgsezdyn.supabase.co/functions/v1/logo-finder',
+    body := jsonb_build_object('offset', o, 'limit', 50), headers := '{"Content-Type": "application/json"}'::jsonb,
+    timeout_milliseconds := 300000) from generate_series(0, 100, 50) o
+$$);
