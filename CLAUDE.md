@@ -18,7 +18,7 @@ security decides everything. There is no build step.
   (audit-hardening.sql, recruiting-free.sql, bot-signup-guard.sql,
   grouped-listing-notifications.sql, profile-sync.sql, clubs.sql,
   staff-alerts.sql, search-plurals.sql, parts.sql, bot-jail.sql,
-  account-map.sql, record-origin.sql, import-ny-pcb.sql, search-boundary.sql, ip-log.sql, notify-grouping.sql, page-listings.sql, jail-review.sql, safety-checks.sql, staff-emails.sql, logo-finder.sql). Edge functions
+  account-map.sql, record-origin.sql, import-ny-pcb.sql, search-boundary.sql, ip-log.sql, notify-grouping.sql, page-listings.sql, jail-review.sql, safety-checks.sql, staff-emails.sql, account-records.sql, project-delete.sql, invite-queue.sql, logo-finder.sql). Edge functions
   live at tools/edge-auth.ts, tools/edge-notify.ts, tools/edge-screening.ts and tools/edge-logos.ts;
   deploy after editing.
 - The Ideas panel, notifications and every email derive their recipient from

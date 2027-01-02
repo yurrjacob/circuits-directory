@@ -1114,6 +1114,28 @@ async function paintAccountIps(){
   dd.innerHTML = '<b>' + Object.entries(by).sort((x, y) => y[1] - x[1]).map(([c, n]) => place(c) + (n > 1 ? ' (' + n + ')' : '')).join(', ') + '</b>'
     + '<ul class="acc-ips">' + rows.map(r => `<li><code>${esc(r.ip)}</code> ${place(r.country)} <span class="cell-muted">${r.seen ? new Date(r.seen).toLocaleDateString() : ''}</span></li>`).join('') + '</ul>';
 }
+/* Records (2026-12-30): every sign-in email the account has had, every IP
+   with first and last seen, and what happened to it, newest first */
+const when = t => t ? new Date(t).toLocaleString() : '';
+const REC_ACTIONS = { email_change: 'Changed sign-in email', admin_set_email: 'Staff changed sign-in email', admin_set_handle: 'Staff changed address',
+  suspend_profile: 'Suspended', reinstate_profile: 'Reinstated', suspend_company: 'Page suspended', reinstate_company: 'Page reinstated', jail_account: 'Jailed',
+  confirm_resend: 'Confirmation email resent', admin_add_keywords: 'Staff added keywords', admin_add_parts: 'Staff added parts', delete_own_project: 'Deleted a project' };
+async function paintAccountRecord(){
+  const box = $('acc-record'); if(!box) return;
+  const uid = box.dataset.uid, r = await fetchAccountRecord(uid);
+  if(!$('acc-record') || $('acc-record').dataset.uid !== uid) return;
+  if(!r){ box.innerHTML = '<h4>Records</h4><p class="cell-muted">Could not load the records.</p>'; return; }
+  const place = c => c ? flag(c) + esc(ccName(c)) : 'not placed yet';
+  const detail = d => !d ? '' : d.reason ? esc(d.reason) : d.to ? esc((d.from || '?') + ' to ' + d.to) : d.keywords ? esc([].concat(d.keywords).join(', ')) : '';
+  box.innerHTML = `<h4>Records</h4>
+    <dl class="acc-facts"><div><dt>Signed up</dt><dd>${when(r.signed_up)}</dd></div><div><dt>Confirmed</dt><dd>${when(r.confirmed) || 'Not yet'}</dd></div>
+      <div><dt>Last sign-in</dt><dd>${when(r.last_sign_in) || 'Never'}</dd></div></dl>
+    <h5>Sign-in emails</h5><ul class="acc-ips"><li><code>${esc(r.email || '')}</code> now</li>${r.emails.map(e => `<li><code>${esc(e.from || '?')}</code> until ${when(e.at)}, changed by ${esc(e.by || '')}</li>`).join('')}</ul>
+    <h5>Sign-in IPs <span class="cell-muted">${r.ips.length}</span></h5>
+    ${r.ips.length ? `<ul class="acc-ips">${r.ips.map(i => `<li><code>${esc(i.ip)}</code> ${place(i.country)} <span class="cell-muted">first ${when(i.first)}, last ${when(i.last)}, ${i.hits} time${i.hits === 1 ? '' : 's'}</span></li>`).join('')}</ul>` : '<p class="cell-muted">None recorded.</p>'}
+    <h5>History</h5>
+    ${r.events.length ? `<ul class="acc-ips">${r.events.map(e => `<li>${when(e.at)}: <b>${esc(REC_ACTIONS[e.action] || e.action)}</b> by ${esc(e.by || '')} ${detail(e.detail)}</li>`).join('')}</ul>` : '<p class="cell-muted">Nothing logged yet.</p>'}`;
+}
 async function openAccount(uid){
   const a = ACC.list.find(x => x.user_id === uid); if(!a) return;
   ACC.sel = uid; ACC.co = null; ACC.kws = []; ACC.parts = [];
@@ -1126,7 +1148,7 @@ async function openAccount(uid){
     ACC.parts = (kws || []).filter(k => k.keyword && !k.is_club && k.is_part);
   }
   renderAccountEditor(a);
-  paintAccountIps();
+  paintAccountIps(); paintAccountRecord();
 }
 function renderAccountEditor(a){
   const co = ACC.co || {}, ed = $('acc-editor');
@@ -1184,6 +1206,8 @@ ${a.page ? `
     <div class="acc-save">${a.confirmed === false ? `<button type="button" class="btn btn-outline" data-acc="resend">${confSentAt(a.user_id) ? 'Send confirmation email again' : 'Resend confirmation email'}</button>` : ''}<button type="button" class="btn btn-primary" data-acc="send-reset">Send password reset email</button></div>
     <p class="acc-note">They sign in with the username or the email. The reset email goes to the sign-in email and lets them pick a new password. A new address breaks links printed with the old one.</p>`}
   </section>
+${a.page ? '' : `
+  <section class="acc-card" id="acc-record" data-uid="${esc(a.user_id)}"><h4>Records</h4><p class="cell-muted">Loading…</p></section>`}
 
   <section class="acc-card">
     <h4>Directory Keywords <span class="cell-muted">${live.length} of ${KW_FREE} live${waiting.length ? ', ' + waiting.length + ' waiting' : ''}</span></h4>
@@ -1244,7 +1268,7 @@ const NEW_MORE = [['contact', 'Contact person'], ['email', 'Public email', 'emai
   ['address', 'City, state, country'], ['tagline', 'Tagline'], ['founded', 'Founded (year)'], ['employees', 'Employees']];
 /* one account from the form or a spreadsheet row: makes it, then puts the
    optional details, keywords and parts on its page. Returns { id, error, problems }. */
-async function addOneAccount(fields, more, kws, parts){
+async function addOneAccount(fields, more, kws, parts, defer){
   const bad = !fields.display_name || !fields.handle ? 'Fill in the name and address.'
     : !handleFormatOk(fields.handle) ? 'Use 3 to 32 letters, numbers, dashes or underscores for the address.'
     : fields.email && !isValidEmail(fields.email) ? 'The sign-in email is not an email address.'
@@ -1255,7 +1279,7 @@ async function addOneAccount(fields, more, kws, parts){
   if(bad) return { error: bad };
   let uid = null, slug = null;
   if(fields.email){
-    const out = await adminCreateAccount(fields);
+    const out = await adminCreateAccount(defer ? Object.assign({ defer: true }, fields) : fields);
     if(out.error) return { error: out.error };
     uid = out.user_id;
   } else {
@@ -1277,10 +1301,12 @@ const splitList = (s, min) => String(s || '').split(/[,;\n]+/).map(k => k.trim()
 /* Upload many (Jacob, 2026-12-26): a CSV with a header row; Excel saves one
    with File, Save As, CSV. ponytail: CSV only, no .xlsx reader; add SheetJS if
    saving as CSV turns out to be a real hurdle */
-const BULK_COLS = [['name', 'Name *'], ['address', 'Circuits.com address (blank: made from the name)'], ['signin_email', 'Sign-in email (blank: a page they claim later)'],
+const BULK_COLS = [['name', 'Name * (no two accounts may share a name)'], ['address', 'Circuits.com address: 3 to 32 lowercase letters, numbers, dashes or underscores, not taken (blank: made from the name)'], ['signin_email', 'Sign-in email (blank: a page they claim later)'],
   ['contact', 'Contact person'], ['email', 'Public email'], ['phone', 'Public phone'], ['website', 'Website'], ['location', 'City, state, country'],
   ['tagline', 'Tagline'], ['founded', 'Founded (year)'], ['employees', 'Employees'], ['about', 'About'],
-  ['keywords', 'Keywords, separated by commas'], ['parts', 'Part numbers, separated by commas']];
+  ['keywords', 'Keywords, separated by commas'], ['parts', 'Part numbers, separated by commas'],
+  ['logo', 'Logo (image web address)'], ['certifications', 'Certifications, separated by commas'], ['categories', 'Categories, separated by commas'],
+  ['legal_name', 'Legal name'], ['verification_status', 'Verification status (for example Verified)']];
 function parseCsv(text){
   const rows = []; let row = [], f = '', q = false;
   text = String(text).replace(/^\uFEFF/, '');
@@ -1297,7 +1323,7 @@ function parseCsv(text){
 }
 function bulkTemplate(){
   const csv = BULK_COLS.map(c => c[0]).join(',') + '\n'
-    + 'Acme Circuits,acme-circuits,,Jane Doe,sales@acme.example,+1 555 010 0100,https://acme.example,"Austin, TX, USA",Quick-turn PCB assembly,2009,50,"We build prototypes and small runs.","PCB Assembly, Box Build",LM7805CT\n';
+    + 'Acme Circuits,acme-circuits,,Jane Doe,sales@acme.example,+1 555 010 0100,https://acme.example,"Austin, TX, USA",Quick-turn PCB assembly,2009,50,"We build prototypes and small runs.","PCB Assembly, Box Build",LM7805CT,https://acme.example/logo.png,"ISO 9001, IPC-A-610","Contract Manufacturing, Prototyping",Acme Circuits LLC,Verified\n';
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'circuits-accounts-template.csv'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -1311,23 +1337,34 @@ async function bulkUpload(input){
   if(!head.includes('name')){ out.innerHTML = '<p class="acc-msg bad">The first row must be the column names, with at least <b>name</b>. Download the template to see them.</p>'; return; }
   if(!rows.length){ out.innerHTML = '<p class="acc-msg bad">No accounts under the header row.</p>'; return; }
   if(rows.length > 200){ out.innerHTML = '<p class="acc-msg bad">' + rows.length + ' rows. Upload 200 or fewer at a time.</p>'; return; }
-  if(!await askConfirm('Add ' + rows.length + ' account' + (rows.length === 1 ? '' : 's') + ' from ' + f.name + '? Keywords and parts in it go live at once. Rows with a sign-in email get an invite email.', { danger: false })) return;
+  if(!await askConfirm('Add ' + rows.length + ' account' + (rows.length === 1 ? '' : 's') + ' from ' + f.name + '? Keywords and parts in it go live at once. Rows with a sign-in email get an invite email, sent a few minutes apart.', { danger: false })) return;
   const res = [];
+  const seen = new Set(ACC.list.map(a => String(accName(a)).trim().toLowerCase()));   // names cannot be duplicates
+  await adminBulkStart();   // staff get one summary at the end, not an alert per account
   for(const [i, r] of rows.entries()){
     const g = k => { const j = head.indexOf(k); return j < 0 ? '' : String(r[j] || '').trim(); };
     out.innerHTML = '<p class="acc-msg">Adding ' + (i + 1) + ' of ' + rows.length + '…</p>';
-    const name = g('name');
+    const name = g('name'), key = name.trim().toLowerCase();
+    if(key && seen.has(key)){ res.push({ line: i + 2, name, error: 'That name is already on Circuits.com or earlier in this file. Names cannot be duplicates.' }); continue; }
+    seen.add(key);
     const fields = { email: g('signin_email').toLowerCase(), display_name: name, handle: (g('address') || slugify(name).slice(0, 32)).toLowerCase() };
     const more = { contact: g('contact') || null, email: g('email') || null, phone: g('phone') || null, website: g('website') || null,
-      address: g('location') || null, tagline: g('tagline') || null, founded: g('founded') || null, employees: g('employees') || null, description: g('about') || null };
-    const x = await addOneAccount(fields, more, splitList(g('keywords'), 2), splitList(g('parts')));
+      address: g('location') || null, tagline: g('tagline') || null, founded: g('founded') || null, employees: g('employees') || null, description: g('about') || null,
+      logo: /^https:\/\//i.test(g('logo')) ? g('logo') : null, legal_name: g('legal_name') || null, verification_status: g('verification_status') || null,
+      certifications: splitList(g('certifications')).map(name => ({ name })), categories: splitList(g('categories')) };
+    if(!more.certifications.length) more.certifications = null;
+    if(!more.categories.length) more.categories = null;
+    const x = await addOneAccount(fields, more, splitList(g('keywords'), 2), splitList(g('parts')), true);   // invites queued, paced by the database
     res.push({ line: i + 2, name: name || '(no name)', ...x });
-    if(fields.email && i < rows.length - 1) await new Promise(ok => setTimeout(ok, 1200));   // invite emails, a little apart
   }
   const made = res.filter(x => !x.error);
+  await adminBulkEnd('Import finished: ' + made.length + ' of ' + res.length + ' accounts added from ' + f.name,
+    res.map(x => '- Row ' + x.line + ', ' + x.name + ': ' + (x.error ? 'not added. ' + x.error : x.problems.length ? 'added, but ' + x.problems.join('; ') : 'added')).join('\n'));
   out.innerHTML = `<p class="acc-msg ${made.length === res.length ? 'ok' : 'bad'}">Added ${made.length} of ${res.length}.</p>`
     + '<ul class="acc-bulk-res">' + res.map(x => `<li class="${x.error ? 'bad' : x.problems.length ? 'warn' : 'ok'}">Row ${x.line}, ${esc(x.name)}: `
       + (x.error ? 'not added. ' + esc(x.error) : x.problems.length ? 'added, but ' + esc(x.problems.join('; ')) : 'added') + '</li>').join('') + '</ul>';
+  const q = await adminInviteQueue();
+  if(q && q.waiting) out.insertAdjacentHTML('afterbegin', `<p class="acc-msg">${q.waiting} invite email${q.waiting === 1 ? '' : 's'} waiting; they go out a few minutes apart, the last about ${new Date(q.last_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p>`);
   await loadAccounts();
 }
 function openAddAccount(){
@@ -1356,8 +1393,9 @@ function openAddAccount(){
       <ol class="acc-bulk-how">
         <li><button type="button" class="mini-btn" id="acc-bulk-tpl">Download the template</button> and open it in Excel or Google Sheets.</li>
         <li>One account per row. Keep the first row (the column names) as it is. Only <b>name</b> is required.</li>
+        <li>Names cannot be duplicates: a row whose name is already on Circuits.com, or appears earlier in the file, is skipped. The <b>address</b> (circuits.com/<i>address</i>) is 3 to 32 lowercase letters, numbers, dashes or underscores, and must not be taken.</li>
         <li>Save it as CSV: in Excel, File, Save As, then pick <b>CSV UTF-8</b>. In Google Sheets, File, Download, <b>Comma-separated values</b>.</li>
-        <li>Upload it below. Each row is added like the form above, and you get a line for each row saying what happened.</li>
+        <li>Upload it below. Each row is added like the form above, and you get a line for each row saying what happened. Invite emails go out a few minutes apart so the email service is not overloaded; if it still says too many, they wait and try again.</li>
       </ol>
       <table class="acc-bulk-cols"><thead><tr><th>Column</th><th>What goes in it</th></tr></thead>
         <tbody>${BULK_COLS.map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</tbody></table>
@@ -2018,6 +2056,30 @@ function syncControls(){ document.querySelectorAll('.list-controls').forEach(bar
 /* three groups since 2026-12-21: To Review, Directory (data-group profiles), Insights (activity) */
 /* a panel with no sub-tab of its own (Send a notification) opens in whichever group is showing */
 const sideOf = g => { const b = document.querySelector(`.adm-tab[data-adm="${g}"]`); return (b && b.dataset.group) || adminMode || 'profiles'; };
+/* Patch notes (Jacob, 2026-12-31): each merged pull request is one update,
+   so the list fills itself on every merge. The repository is public; GitHub
+   allows 60 reads an hour per visitor without a key, plenty for staff.
+   ponytail: newest 100 merges; page further if the list ever needs older ones. */
+const PATCHES = { loaded: false };
+async function loadPatchNotes(){
+  const box = $('patch-list');
+  try{
+    const res = await fetch('https://api.github.com/repos/yurrjacob/circuits-directory/pulls?state=closed&sort=updated&direction=desc&per_page=100');
+    if(!res.ok) throw new Error(res.status);
+    const prs = (await res.json()).filter(p => p.merged_at).sort((a, b) => b.merged_at.localeCompare(a.merged_at));
+    /* the PR write-up, minus its headings and the generated-by footer: lists, bold and code only */
+    const md = t => esc(String(t || '').split(/\n(?:---|🤖)/)[0]).split('\n').filter(l => l.trim() && !/^#+\s/.test(l) && !/^https:\/\/claude\.ai\//.test(l.trim()))
+      .map(l => l.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'))
+      .map(l => /^\s*[-*] /.test(l) ? '<li>' + l.replace(/^\s*[-*] /, '') + '</li>' : '<p>' + l + '</p>').join('').replace(/((?:<li>.*?<\/li>)+)/g, '<ul>$1</ul>');
+    /* one line per update, the newest open; click a line for its notes */
+    box.innerHTML = prs.length ? prs.map((p, i) => `<details class="patch"${i ? '' : ' open'}>
+        <summary><span class="patch-date">${new Date(p.merged_at).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span><b>${esc(p.title)}</b></summary>
+        <div class="patch-body">${md(p.body)}<p><a class="patch-n" href="${esc(p.html_url)}" target="_blank" rel="noopener">Pull request #${p.number}</a></p></div></details>`).join('') : '<p class="empty-line">No updates yet.</p>';
+  }catch(e){
+    PATCHES.loaded = false;
+    box.innerHTML = '<p class="empty-line">Patch notes did not load (GitHub may be busy). Open the tab again in a minute.</p>';
+  }
+}
 function showAdminMode(mode){
   document.querySelectorAll('.adm-mode-btn').forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
   const tab = document.getElementById('tab-admin'); if(tab){ tab.dataset.admMode = mode; tab.classList.toggle('adm-clubs', adminClub); }
@@ -2041,6 +2103,7 @@ function showAdminGroup(g, fromClick){
   document.querySelectorAll('.adm-tab').forEach(b => b.classList.toggle('active', b.dataset.adm === g));
   document.querySelectorAll('#tab-admin .panel[data-adm]').forEach(p => p.classList.toggle('adm-on', p.dataset.adm === g));
   if(g === 'map' && !MAP.loaded){ MAP.loaded = true; reloadAccountMap(); }
+  if(g === 'patches' && !PATCHES.loaded){ PATCHES.loaded = true; loadPatchNotes(); }
   if(g === 'companies') loadAccounts(true);
   if(g === 'stats') loadStats();
   try{ localStorage.setItem('cx_admin_group', g); }catch(e){}
@@ -2316,8 +2379,11 @@ async function reloadJail(){
       tags: tag('Safety ' + safe(pg.score), safeLvl(pg.score)) + tag('No account') + (pg.sanctions ? tag(pg.sanctions_hold ? 'Sanctions hold' : 'Sanctions', 'bad') : '') + (pg.suspended ? tag('Hidden', 'bad') : ''),
       text: [pg.name, pg.slug, pg.handle, ...(pg.reasons || []), pg.sanctions].join(' ') }))),
     sorts: [['score', 'Lowest safety first', (a, b) => (b.r ? b.r.score : b.pg ? b.pg.score : -1) - (a.r ? a.r.score : a.pg ? a.pg.score : -1)]],
-    filters: [['jailed', 'Jailed', i => i.r && i.r.status === 'jailed'], ['suspended', 'Suspended', i => !!i.a], ['sanctions', 'Sanctions', i => (i.r && !!i.r.sanctions) || (i.pg && !!i.pg.sanctions)], ['pages', 'Pages', i => !!i.pg], ['sharedip', 'Shared IP', i => !!(i.shared && i.shared.length)],
-      ['watch', 'Watch', i => i.r && i.r.status === 'watch'], ['low', 'Low flags', i => i.r && i.r.status === 'flagged'], ['all', 'All', () => true]],
+    /* worst first: hidden (jailed, suspended), then by safety level, then by reason, then pages, then all */
+    filters: [['jailed', 'Jailed', i => i.r && i.r.status === 'jailed'], ['suspended', 'Suspended', i => !!i.a],
+      ['watch', 'Watch', i => i.r && i.r.status === 'watch'], ['low', 'Low flags', i => i.r && i.r.status === 'flagged'],
+      ['sanctions', 'Sanctions', i => (i.r && !!i.r.sanctions) || (i.pg && !!i.pg.sanctions)], ['sharedip', 'Shared IP', i => !!(i.shared && i.shared.length)],
+      ['pages', 'Pages', i => !!i.pg], ['all', 'All', () => true]],
     detail: i => {
       if(i.a) return suspendedDetail(i);
       if(i.pg){ const pg = i.pg, hold = /^hold:/.test(pg.sanctions || '');

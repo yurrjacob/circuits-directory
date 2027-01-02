@@ -266,14 +266,14 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   assert.ok(!pops[0][2] && pops[1][2] && pops[2][2], 'only the Directory Popular line may show before a choice is made');
   const pagesFor = { directory: 'results', recruits: 'talent', jobs: 'jobs', clubs: 'clubs', parts: 'parts' };
   /* the four least searched Directory terms went (Jacob, 2026-10-12) */
-  const minFor = { directory: 8, recruits: 9, jobs: 6, clubs: 5, parts: 5 };
+  const minFor = { directory: 8, recruits: 9, jobs: 6, clubs: 4, parts: 5 };
   assert.ok(!/RF Transceivers|IC Packaging|Clock Generators|Motion Control ICs/.test(pops[0][3]), 'a removed Directory Popular term is back');
   /* Search Clubs: Global Club List in the centre of five (Jacob, 2026-10-12) */
   /* the terms are live project keywords, the Global Project Directory in the
-     middle; ALVEXIS Edge AI Challenge and ALVEXIS Showcase Directory are added last, blue, for those who may see it (test mode, 2026-12-26) */
-  assert.deepStrictEqual((pops[2][3].match(/>([^<]+)<\/a>/g) || []).map(x => x.slice(1, -4)), ['PCB Design', 'Prototype', 'Global Project Directory', 'Sensor', 'Thermal Design'], 'the Projects Popular line is not four project keywords with the Global Project Directory in the middle, then the ALVEXIS Challenge Showcase');
+     middle; ALVEXIS Edge AI Challenge and ALVEXIS Showcase are added last, blue, for those who may see it (test mode, 2026-12-26) */
+  assert.deepStrictEqual((pops[2][3].match(/>([^<]+)<\/a>/g) || []).map(x => x.slice(1, -4)), ['PCB Design', 'Global Project Directory', 'Prototype', 'Sensor'], 'the Projects Popular line is not three project keywords and the Global Project Directory (Jacob, 2026-12-27)');
   { const ixs = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    assert.ok(/if\(await programPreviewOk\(\)\)\{\s*a\.unshift\('<a class="pop-list-link pop-program" href="\/alvexis-edge-ai-challenge">ALVEXIS Edge AI Challenge<\/a>'\);\s*a\.push\('<a class="pop-list-link pop-program" href="\/alvexis-edge-ai-challenge#showcase">ALVEXIS Showcase Directory<\/a>'\);/.test(ixs) && !/pop-program/.test(pops[2][3]), 'the Projects Popular line should open with the blue ALVEXIS Edge AI Challenge and close with the blue ALVEXIS Showcase Directory, for those who may see them only'); }
+    assert.ok(/if\(await programPreviewOk\(\)\)\{\s*a\.unshift\('<a class="pop-list-link pop-program" href="\/alvexis-edge-ai-challenge">ALVEXIS AI Challenge - Apply Here<\/a>'\);\s*a\.push\('<a class="pop-list-link pop-program" href="\/alvexis-edge-ai-challenge#showcase">ALVEXIS Showcase<\/a>'\);/.test(ixs) && !/pop-program/.test(pops[2][3]), 'the Projects Popular line should open with the blue ALVEXIS AI Challenge - Apply Here and close with the blue ALVEXIS Showcase, for those who may see them only'); }
   /* the programme page: their wording, their pre-application as the one
      primary button, About ALVEXIS in blue to their Circuits.com page, the
      showcase link, no form and no lists of ours */
@@ -281,7 +281,8 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
   assert.ok(/<a class="btn btn-blue col-cta" href="https:\/\/www\.alvexis\.ai\/challenge\/#on-basvuru" target="_blank" rel="noopener"><b>Pre-apply now<\/b><\/a>/.test(col), 'the Challenge page lost its blue Pre-apply now button to ALVEXIS');
   assert.ok(!/About ALVEXIS<\/b>|col-ptag/.test(col) && (col.match(/btn-primary/g) || []).length === 1 && /<a class="btn btn-primary" href="\/portal#projects"><b>Share your project<\/b><\/a>/.test(col), 'the Challenge page should have a blue Pre-apply now, a green Share your project, no About ALVEXIS button and no label beside the logos (Jacob, 2026-12-26)');
   assert.ok(/<section class="col-show" id="showcase"[^>]*>\s*<div class="col-partner">/.test(col) && /programOf\(c\) === PROGRAMS\.alvexis/.test(col) && !/About the organizer|Student projects|id="col-grid"|clubs\?showcase/.test(col), 'the Challenge page should list its showcase teams under the Circuits.com x ALVEXIS panel, with no organizer section');
-  assert.ok(!/<form/.test(col), 'the Challenge page must not collect applications; those go to ALVEXIS');
+  assert.ok(/<div id="col-dir" hidden>[\s\S]*?<div class="subbar">[\s\S]*?<div class="listings">/.test(col) && /revolveRows\(rowsEl/.test(col), 'the ALVEXIS Showcase no longer looks like the Global Directory (Jacob, 2026-12-27)');
+  assert.ok(!/<form(?! id="col-dir-form")/.test(col), 'the Challenge page must not collect applications; those go to ALVEXIS');
   /* membership is a badge, not a keyword (Jacob, 2026-12-26): the owner asks
      from the project dashboard, staff approve, the badge shows in the lists
      and on the page, and the showcase is a block on the Challenge page */
@@ -292,11 +293,11 @@ assert.ok(!fs.existsSync(path.join(ROOT, 'directory')),
     const sql = fs.readFileSync(path.join(ROOT, 'tools', 'collections.sql'), 'utf8');
     assert.ok(/const PROGRAMS = \{ alvexis: \{ badge: 'ALVEXIS AI Challenge'/.test(st) && /const programOf = co => co && co\.program_ok && PROGRAMS\[co\.program\]/.test(st), 'store.js lost the programme badge');
     assert.ok(/college_logo, tagline, description, team, members, program, program_ok'\)/.test(st), 'the Global Project Directory no longer reads the badge columns');
-    assert.ok(/data-prog="alvexis"><b>Join the \$\{escapeHtml\(p\.showcase\)\}<\/b>/.test(pj) && /renderProgram\(\);/.test(pj), 'a project dashboard no longer offers Join the showcase');
+    assert.ok(/<input type="checkbox" data-prog /.test(pj) && /Join the <a href="\$\{p\.list\}"/.test(pj) && /renderProgram\(\);/.test(pj), 'a project dashboard no longer offers Join the showcase as a checkbox');
     assert.ok(/\$\{badge\}\$\{programBadgeHtml\(co\)\}/.test(pfj), 'a member project page lost its ALVEXIS AI Challenge badge');
     assert.ok(/onclick="setProgramUI\(/.test(adj) && /setProgramUI, saveClubAppUI/.test(adj), 'Admin can no longer approve or set the ALVEXIS badge');
     assert.ok(/PROGRAMS\[params\.get\('showcase'\)\]\.list/.test(cl) && !/club-show/.test(cl) && /\$\{programBadgeHtml\(c\)\}/.test(cl) && /\$\{programBadgeHtml\(c\)\}/.test(ix), 'the showcase filter or the directory badge is gone');
-    assert.ok(/new\.program_ok := false/.test(sql) && /new\.program_ok := old\.program_ok/.test(sql), 'collections.sql lost the guard that keeps owners from approving their own badge');
+    assert.ok(/new\.program_ok := new\.program is not null/.test(sql) && /new\.program_ok := old\.program_ok/.test(sql), 'collections.sql lost the guard: opting in is the approval, nothing else may set it');
     assert.ok(!/programFor\(|keyword_norm', COLLECTION_KW|get\('program'\)/.test(st + pj + pfj + adj + col + fs.readFileSync(path.join(ROOT, 'join.html'), 'utf8')), 'the old keyword-based showcase is back');
   }
   /* the artwork is served from the public logos bucket, like every company logo */
@@ -1040,14 +1041,15 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
      they populate every listing's Contact and Email columns and the public
      page, and register_company never seeds a contact */
   const portalHtmlReq = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
-  for (const id of ['f-contact', 'f-email']) {
+  for (const id of ['f-contact']) {
     assert.ok(new RegExp(`<label for="${id}">(?:<span data-club-text="[^"]*">)?[^<]*(?:</span>)? <span class="req"(?: data-club-text="")?>\\*</span></label><input id="${id}"[^>]*\\brequired\\b`).test(portalHtmlReq),
       `Profile Details no longer marks ${id} as required`);
   }
   /* companies only since 2026-12-01: a project page has no contact person or public email */
-  assert.ok(/if\(!clubPage && !val\('f-contact'\)\)\{ btn\.disabled = false; (?:toast|saveNote)\('Not saved: a contact person is needed/.test(portalSrc)
-    && /if\(!clubPage && !val\('f-email'\)\)\{ btn\.disabled = false; (?:toast|saveNote)\('Not saved: a public email is needed/.test(portalSrc),
-    'saveProfile saves without a contact person or a public email');
+  assert.ok(/if\(!clubPage && !val\('f-contact'\)\)\{ btn\.disabled = false; (?:toast|saveNote)\('Not saved: a contact person is needed/.test(portalSrc),
+    'saveProfile saves without a contact person');
+  /* the public email is optional since 2026-12-31 (the sign-up email stays required) */
+  assert.ok(!/Not saved: a public email is needed/.test(portalSrc) && !/id="f-email"[^>]*\brequired\b/.test(portalHtmlReq), 'the dashboard requires a public email again');
   assert.ok(/isValidEmail\(val\('f-email'\)\)/.test(portalSrc) && /isValidYear\(val\('f-founded'\)\)/.test(portalSrc),
     'portal profile save no longer validates its fields');
   assert.ok(read('applications.html').includes('FIELD_RULES'),
@@ -1099,7 +1101,7 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
      the six fields buyers look for red when empty; the live page is inside it */
   assert.ok(/<button type="button" class="btn btn-outline" id="f-preview">Preview Profile<\/button>/.test(portalHtml), 'the Preview Profile button beside the address is gone');
   { const pjs = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
-    assert.ok(/const PREVIEW_FIELDS = \[\s*\['f-name', 'Company or Organization Name', true\], \['f-contact', 'Contact Person', true\], \['f-email', 'Public Email', true\],\s*\['f-website', 'Website', false\], \['f-phone', 'Public Phone', false\], \['f-address', 'Address', false\]\];/.test(pjs)
+    assert.ok(/const PREVIEW_FIELDS = \[\s*\['f-name', 'Company or Organization Name', true\], \['f-contact', 'Contact Person', true\], \['f-email', 'Public Email', false\],\s*\['f-website', 'Website', false\], \['f-phone', 'Public Phone', false\], \['f-address', 'Address', false\]\];/.test(pjs)
       && /i\.classList\.toggle\('pv-missing', !v\(id\)\)/.test(pjs), 'the preview does not mark the six fields red when empty');
     assert.ok(/saveNote\(fresh && !isClubPage \? 'Profile Saved\. Your page is at circuits\.com\/' \+ wantHandle : isClubPage \? 'Project Saved' : 'Profile Saved', true, true\)/.test(pjs), 'a save does not say Profile Saved, or Project Saved on a project page'); }
   assert.ok(/<label for="f-name"><span data-club-text="Project name">Name \(Company or Organization\)<\/span> <span class="req">\*<\/span><\/label>/.test(portalHtml) && /<label for="f-address">Address \(City, Country\)<\/label>/.test(portalHtml), 'the Name or Address label is not the 2026-10-12 wording');
@@ -1172,7 +1174,7 @@ for (const id of ['c-name', 'c-company', 'c-email', 'c-message']) {
   }
   {
     const pjs = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
-    assert.ok(/const REQUIRED_FIELDS = \['f-name', 'f-contact', 'f-email'\]/.test(pjs) && /is-missing/.test(pjs), 'empty required fields are no longer marked');
+    assert.ok(/const REQUIRED_FIELDS = \['f-name', 'f-contact'\]/.test(pjs) && /is-missing/.test(pjs), 'empty required fields are no longer marked');
     assert.ok(/saveNote\(fresh && !isClubPage \? 'Profile Saved/.test(pjs), 'a saved profile no longer says so beside the button');
     const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     assert.ok(/\.auth-field\.is-missing input\{border-color:#d93025/.test(css), 'the missing-field mark is not red');
@@ -2282,14 +2284,14 @@ assert.ok(/appPriceYear\(a\)/.test(fs.readFileSync(path.join(ROOT, 'applications
   const ph = fs.readFileSync(path.join(ROOT, 'portal.html'), 'utf8');
   const tabs = [...ph.matchAll(/class="adm-tab[^"]*" data-adm="([a-z]+)" data-group="[a-z]+">(?:<svg[\s\S]*?<\/svg>)?([^<]+)</g)].map(m => m[1] + ':' + m[2]);
   assert.deepStrictEqual(tabs, ['stats:Stats', 'map:Map', 'companies:Accounts', 'listings:Keywords', 'dparts:Parts', 'applications:New listings', 'rkw:Keywords',
-    'upgrades:Upgrades', 'parts:Parts', 'employment:Hiring', 'clubs:Projects', 'djobs:Hiring', 'jail:Jail', 'clubapps:Projects', 'rjail:Jail', 'searches:Searches', 'activity:Log'],
+    'upgrades:Upgrades', 'parts:Parts', 'employment:Hiring', 'clubs:Projects', 'djobs:Hiring', 'jail:Jail', 'clubapps:Projects', 'rjail:Jail', 'searches:Searches', 'activity:Log', 'patches:Patch notes'],
     'the admin sub-tabs are out of order or renamed: ' + tabs.join(', '));
   /* Profiles Admin / Club Admin (Jacob, 2026-10-19): a switch, and the five
      club sub-tabs marked adm-club so they show only under Club Admin */
   /* four groups since 2026-12-01: each sub-tab names its group */
   { const g = Object.fromEntries([...ph.matchAll(/data-adm="([a-z]+)" data-group="([a-z]+)"/g)].map(m => [m[1], m[2]]));
     assert.deepStrictEqual(g, { map: 'activity', stats: 'activity', searches: 'activity', companies: 'profiles', listings: 'profiles', dparts: 'profiles', djobs: 'profiles', jail: 'profiles', rjail: 'review', applications: 'review', rkw: 'review', upgrades: 'review', parts: 'review', employment: 'review',
-      clubs: 'profiles', clubapps: 'review', activity: 'activity' }, 'an admin sub-tab sits in the wrong group'); }
+      clubs: 'profiles', clubapps: 'review', activity: 'activity', patches: 'activity' }, 'an admin sub-tab sits in the wrong group'); }
   assert.deepStrictEqual([...ph.matchAll(/class="adm-tab adm-club" data-adm="([a-z]+)"/g)].map(m => m[1]), ['clubs', 'clubapps'], 'the project sub-tabs are not Projects (Directory) and Projects (To Review)');
   /* 3-tab layout (2026-12-21): the panels of the old sub-tabs sit in the tab that replaced them */
   for(const [panel, tab] of [['Manage Accounts', 'companies'], ['Project Keywords', 'clubapps'], ['Project Upgrades', 'clubapps'], ['Projects', 'clubs'], ['Live Parts', 'dparts'], ['Hiring', 'djobs'], ['Jail', 'jail'], ['Talent Board', 'employment'], ['Jobs', 'employment'], ['Send a Notification', 'messages'], ['Where Accounts Are', 'map'], ['What People Search For', 'searches']]){

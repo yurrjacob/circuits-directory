@@ -3437,3 +3437,22 @@ tr.hd-featured td{background:#fffaf0}
 .acc-bulk-pick{cursor:pointer;display:inline-flex;margin-top:12px}
 .acc-bulk-res{margin:8px 0 0;padding-left:18px;font-size:.88rem;line-height:1.6}
 .acc-bulk-res .bad{color:#b3261e}.acc-bulk-res .warn{color:#8a5a00}.acc-bulk-res .ok{color:#2f6b00}
+/* ALVEXIS Showcase as a checkbox; account Records (2026-12-30) */
+.pt-prog-check{cursor:pointer;align-items:flex-start;flex-wrap:nowrap}
+.pt-prog-check input{margin-top:3px;width:18px;height:18px;flex:0 0 auto;accent-color:var(--green)}
+.pt-prog-check .prog-badge{margin:0 2px}
+.pt-prog-check i{display:block;margin-top:4px;font-style:normal}
+.acc-card h5{margin:14px 0 6px;font-size:.85rem}
+/* Admin, Insights > Patch notes (2026-12-31) */
+.patch-list{display:grid;gap:8px}
+.patch{border:1px solid var(--line);border-radius:10px;background:#fff}
+.patch summary{cursor:pointer;padding:11px 14px;font-size:.95rem;line-height:1.35;display:flex;gap:12px;align-items:baseline}
+.patch summary b{font-weight:700}
+.patch[open] summary{border-bottom:1px solid var(--line)}
+.patch-body{padding:8px 16px 12px}
+.patch-date{flex:0 0 160px;color:var(--muted);font-size:.82rem;font-weight:600}
+@media(max-width:640px){.patch summary{flex-direction:column;gap:2px}.patch-date{flex:none}}
+.patch-n{font-size:.8rem;font-weight:600;color:var(--muted)}
+.patch p,.patch li{font-size:.9rem;line-height:1.5;margin:4px 0}
+.patch ul{margin:4px 0;padding-left:20px}
+.patch code{font-size:.82rem;background:var(--bg-soft);padding:1px 4px;border-radius:4px}

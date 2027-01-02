@@ -36,6 +36,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 const INVALID = { error: { message: "Invalid login credentials" } };
+const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
 
 /* handle -> account email, service role. A person's handle resolves through
    profiles; a company's handle through the durable company_users link first
@@ -178,10 +179,16 @@ Deno.serve(async (req: Request) => {
       db.from("companies").select("slug").ilike("handle", handle).maybeSingle()
     ]);
     if (p1 || c1) return json({ error: "circuits.com/" + handle + " is taken." }, 400);
-    const { data, error } = await db.auth.admin.inviteUserByEmail(mail, {
-      redirectTo: SITE + "/portal",
-      data: { handle, display_name: name, account_type: type }
-    });
+    /* defer (v8, 2026-12-30, Upload many): make the account with no email and
+       queue its invite; the database spaces the invites out (queue_invite) and
+       the notify function sends each one when it is due (invite_due) */
+    const defer = payload.defer === true;
+    const { data, error } = defer
+      ? await db.auth.admin.createUser({ email: mail, email_confirm: false, user_metadata: { handle, display_name: name, account_type: type } })
+      : await db.auth.admin.inviteUserByEmail(mail, {
+          redirectTo: SITE + "/portal",
+          data: { handle, display_name: name, account_type: type }
+        });
     if (error || !data?.user) {
       const m = String(error?.message ?? "");
       return json({ error: /already|exists|registered/i.test(m) ? "An account already signs in with that email." : /reserved/i.test(m) ? "That address is reserved for a page of the site." : m || "The account was not made." }, 400);
@@ -189,8 +196,51 @@ Deno.serve(async (req: Request) => {
     await db.from("record_origin").upsert({ kind: "account", ref: data.user.id, origin: "manual", note: "Added in Admin", set_by: caller });
     /* scored again now it is marked staff-made, so "skipped the form" does not count */
     await db.rpc("rescore_account", { p_user: data.user.id });
-    await db.from("security_log").insert({ actor: caller, action: "admin_create_account", target: data.user.id, detail: { email: mail, handle } });
-    return json({ ok: true, user_id: data.user.id, handle });
+    let invite_at: string | null = null;
+    if (defer) { const { data: t } = await db.rpc("queue_invite", { p_user: data.user.id }); invite_at = t ?? null; }
+    await db.from("security_log").insert({ actor: caller, action: "admin_create_account", target: data.user.id, detail: { email: mail, handle, invite_at } });
+    return json({ ok: true, user_id: data.user.id, handle, invite_at });
+  }
+
+  /* ---------- an imported account's invite, when it is due (v8, 2026-12-30) ----------
+     Called by the database every minute (send_due_invites) for invite_queue
+     rows whose time has come; nothing else can make it send. The recipient is
+     the account's own email, read by its id. The link is a one-time password
+     link to /reset (it also confirms the email). If Resend answers 429 (too
+     many), invite_backoff() makes this invite and the ones behind it wait ten
+     minutes, and it goes again then, until it gets through. */
+  if (action === "invite_due") {
+    const uid = String(payload.user_id ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(uid)) return json({ error: "user_id required" }, 400);
+    const now = new Date().toISOString();
+    const { data: rows } = await db.from("invite_queue").update({ sent_at: now })
+      .eq("user_id", uid).is("sent_at", null).lte("send_after", now).select("user_id");
+    if (!rows?.length) return json({ ok: false, error: "nothing_to_send" });
+    const { data: u } = await db.auth.admin.getUserById(uid);
+    const to = String(u?.user?.email ?? "").trim();
+    if (!to || u?.user?.email_confirmed_at) return json({ ok: false, error: "nothing_to_send" });
+    const meta = (u?.user?.user_metadata ?? {}) as Record<string, unknown>;
+    const handle = esc(String(meta.handle ?? "").slice(0, 40)), name = esc(String(meta.display_name ?? "").slice(0, 80) || "your company");
+    const { data: made, error } = await db.auth.admin.generateLink({ type: "recovery", email: to, options: { redirectTo: SITE + "/reset" } });
+    const link = made?.properties?.action_link;
+    if (error || !link) { await db.rpc("invite_backoff", { p_user: uid }); return json({ ok: false, error: "no_link" }); }
+    const html = `<!doctype html><html><body style="margin:0;background:#f7f8fa;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1a1a1a">
+  <div style="max-width:560px;margin:0 auto;padding:28px 20px"><div style="background:#fff;border:1px solid #e3e5e8;border-radius:14px;padding:26px">
+  <p style="margin:0 0 4px;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#5f9b00;font-weight:700">Welcome to Circuits.com</p>
+  <h1 style="margin:0 0 12px;font-size:1.25rem">We set up a page for ${name}</h1>
+  <p style="margin:0 0 12px;font-size:.95rem;line-height:1.55">Circuits.com made your page at <b>circuits.com/${handle}</b>, so buyers searching the Directory can find you. Choose a password to sign in, check your details and add keywords.</p>
+  <p style="margin:14px 0 0"><a href="${esc(link)}" style="display:inline-block;background:#76c000;color:#0f0f0f;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:9px">Choose My Password</a></p>
+  <p style="margin:18px 0 0;font-size:.82rem;color:#5f6368">The button works once. If it has expired, use Forgot password at circuits.com/portal with this email address. If this page is not yours, ignore this email.</p>
+  </div><p style="text-align:center;font-size:.75rem;color:#5f6368;margin:18px 0 0">Sent by Circuits.com</p></div></body></html>`;
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY") ?? ""}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: Deno.env.get("NOTIFY_FROM") ?? "Circuits.com <notifications@circuits.com>", to: [to],
+        subject: `Your page on Circuits.com is ready: circuits.com/${String(meta.handle ?? "")}`, html })
+    });
+    if (res.status === 429 || res.status >= 500) { await db.rpc("invite_backoff", { p_user: uid }); return json({ ok: false, error: "rate_limited_retrying" }); }
+    if (!res.ok) console.error("invite mail failed", res.status, await res.text());
+    return json({ ok: res.ok });
   }
 
   /* ---------- staff: send an account its password-reset email (2026-12-21) ----------
