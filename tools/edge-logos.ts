@@ -20,6 +20,8 @@ import { encodeBase64 } from "jsr:@std/encoding@1/base64";
     logo_candidates only; no profile changes here. Staff look at every
     file, and the approved ones are saved as PNG under assets/logos/ and
     set on the company and its listing rows (tools/logo-finder.sql).
+    2027-01-02 run: 72 applied. The review export route used then is gone:
+    read the files with execute_sql, or add the route back for a run.
 
     Body: { offset, limit } (limit at most 50). verify_jwt is off like
     screening-sync: it takes no secrets, reads public pages and writes only
@@ -153,11 +155,6 @@ async function find(slug: string, website: string) {
 
 Deno.serve(async (req) => {
   const db = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
-  // ponytail: temporary GET export of the found files for the staff review; removed after the logos are applied
-  if (req.method === "GET") {
-    const { data, error } = await db.from("logo_candidates").select("slug, status, method, mime, width, height, b64").not("b64", "is", null);
-    return error ? Response.json({ error: error.message }, { status: 500 }) : Response.json(data);
-  }
   const body = await req.json().catch(() => ({}));
   const { data: list, error } = await db.rpc("logos_to_find", { p_offset: body.offset ?? 0, p_limit: body.limit ?? 25 });
   if (error) return Response.json({ error: error.message }, { status: 500 });
